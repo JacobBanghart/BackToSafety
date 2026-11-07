@@ -6,8 +6,14 @@
 # Where it runs: the self-hosted runner `the self-hosted runner`, on the dev machine under its `the runner user`
 # user, so it uses no Actions minutes. It's persistent, not a fresh VM: mise's toolchains, the
 # Android SDK packages, ~/.cargo's git checkouts and the twinui CLI (~/.cache/twinui-cli, one per
-# twinui commit) stay between runs. A job there is trusted code: only this private repository's
-# own branches should run on it.
+# twinui commit) stay between runs, and so does twinui/target (the checkout doesn't clean it). A
+# job there is trusted code: only this private repository's own branches should run on it.
+#
+# No GitHub caches (mise-action's, rust-cache): the runner user's home is shared by the runners of
+# twinui, this repository and voice-message-assistant, which run at the same time. mise-action's
+# cache would upload all of ~/.local/share/mise (4.9 GB on 2026-11-07, other repositories' tools
+# among it) and unpack it over tools another job is using; rust-cache's save deletes the crate
+# sources in ~/.cargo/registry that this workspace doesn't use, under another job's build.
 #
 # twinui is private, and the runner user has no GitHub credentials of its own: the TWINUI_READ_TOKEN
 # secret (read access to JacobBanghart/twinui's contents, nothing else) is what cargo's git
@@ -54,6 +60,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          # twinui/target stays from the last run: the dependencies are built once, not each run.
+          clean: false
 
       # For this job's git commands only (the runner's own git config stays empty): an
       # Authorization header on requests to twinui's repository.
@@ -73,6 +82,9 @@ jobs:
 
       - name: Setup Rust, Java, the Android SDK and cargo-ndk (mise.toml)
         uses: jdx/mise-action@v5
+        with:
+          # The tools stay in the runner user's home (above).
+          cache: false
 
       - name: Android SDK packages (licenses, the NDK cargo-ndk uses, the compile SDK)
         run: |
@@ -83,12 +95,6 @@ jobs:
           sdk="$(mise where android-sdk)"
           echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_HOME=$sdk/ndk/29.0.14206865" >> "$GITHUB_ENV"
-
-      # The checkout's clean removes twinui/target between runs; this brings its dependencies back.
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: twinui -> target
-          shared-key: twinui-app
 
       - name: Check (tests, doctor, goldens, Android build)
         run: BUILD=1 twinui/scripts/check
