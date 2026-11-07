@@ -74,7 +74,7 @@ twinui::screen! {
             // xl around, xxxl on top (xl + 24).
             Scroll(gap: 0, padding: xl, background: background, scrolled: scrolled, padding_top: xxxl) {
                 Column(align: center, fill: true, margin_bottom: xxl) {
-                    Image(asset: "logo_full.png", decorative: true, size: 180, margin_bottom: xl)
+                    Image(asset: "logo_full.webp", decorative: true, size: 180, margin_bottom: xl)
                     Text(t("onboarding:welcome.title"), style: welcome_title, color: text, align: center,
                          margin_bottom: lg)
                     Text(t("onboarding:welcome.description"), style: body_large, color: text_secondary, align: center)
