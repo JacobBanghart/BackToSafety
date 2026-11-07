@@ -82,6 +82,7 @@ twinui::screen! {
                     // A search running under this: nothing of it may go off now.
                     crate::emergency::search_over();
                     crate::emergency::EmergencyModel::shared().update(|e| e.forget());
+                    crate::onboarding::forget();
                     analytics::event(Event::SettingsAccountDeleted);
                     twinui::navigation::reset(crate::onboarding::Welcome::ROUTE);
                 }

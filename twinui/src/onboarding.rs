@@ -9,6 +9,16 @@ use crate::analytics::{self, Event};
 use crate::store;
 use twinui::t;
 
+/// Deleting everything: the steps' models are the process's, so they forget what was typed and
+/// onboarding starts again empty, as nijii's steps (their state in `remember`) do.
+pub(crate) fn forget() {
+    WelcomeModel::shared().update(|s| *s = Welcome::default());
+    NameModel::shared().update(|s| *s = Name::default());
+    PhotoModel::shared().update(|s| *s = Photo::default());
+    AppearanceModel::shared().update(|s| *s = Appearance::default());
+    ContactModel::shared().update(|s| *s = Contact::default());
+}
+
 twinui::screen! {
     /// The first step (WelcomeScreen.kt): what the app does, the theme, Get Started.
     pub struct Welcome {

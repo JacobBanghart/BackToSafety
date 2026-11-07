@@ -1032,6 +1032,31 @@ mod tests {
         assert!(app.phone.ongoing.lock().unwrap().is_none());
     }
 
+    /// Onboarding's models are the process's: after Delete Account, onboarding starts again with
+    /// nothing of the deleted person in it, as nijii's steps (state in `remember`) do.
+    #[test]
+    fn deleting_everything_empties_onboarding() {
+        use crate::onboarding::{AppearanceModel, ContactModel, NameModel};
+        let _app = app();
+        let name = NameModel::shared();
+        name.set_name("Ada".into());
+        name.set_nickname("Addie".into());
+        name.save();
+        let appearance = AppearanceModel::shared();
+        appearance.set_hair("Gray".into());
+        appearance.set_marks("A scar".into());
+        let contact = ContactModel::shared();
+        contact.set_name("Bea".into());
+        contact.set_phone("5550100".into());
+        assert_eq!(store().profile().unwrap().map(|p| p.name), Some("Ada".into()));
+
+        crate::settings::SettingsModel::shared().update(|s| s.delete_everything());
+
+        assert_eq!((name.name(), name.nickname()), (String::new(), String::new()));
+        assert_eq!((appearance.hair(), appearance.marks()), (String::new(), String::new()));
+        assert_eq!((contact.name(), contact.phone()), (String::new(), String::new()));
+    }
+
     /// The 911 fallback hangs on the phone's answer, which an iPad gives only after trying.
     #[test]
     fn a_phone_that_cant_dial_says_so() {
