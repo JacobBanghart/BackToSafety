@@ -18,7 +18,7 @@ icon-background = "#FFFFFF"
 # nijii's catalog (i18next JSON v4), shared with nijii-core and the hand-written apps: every
 # t("…") in a view and t!("…") in Rust is checked against its English when the crate compiles.
 [i18n]
-catalog = "../../../nijii-rust/i18n/locales"
+catalog = "../i18n/locales"
 source = "en"
 # Spanish waits for a native speaker's review (nijii's SHIPPED_LANGUAGES); debug builds offer it.
 shipped = ["en"]
@@ -32,6 +32,6 @@ ongoing-reason = "Emergency search countdown: while a search the user started ru
 
 [photos]
 # iOS asks with these (nijii's own words, ios/project.yml). They stay English until the catalog has
-# keys for them (it's nijii-rust's, read only here); then `camera-reason = { t = "ns:key" }`.
+# keys for them (../i18n/locales); then `camera-reason = { t = "ns:key" }`.
 camera-reason = "Allow Back to Safety to use your camera to take a profile photo for emergency identification."
 library-reason = "Allow Back to Safety to access your photos so you can choose or update a profile picture for emergency identification."

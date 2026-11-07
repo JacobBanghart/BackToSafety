@@ -30,12 +30,12 @@ struct Nijii {
     away: Arc<EmergencyAway>,
 }
 
-/// nijii's catalog (nijii-rust's i18n/locales; twinui.toml [i18n]), compiled in once.
+/// nijii's catalog (../i18n/locales; twinui.toml [i18n]), compiled in once.
 static CATALOG: &twinui::i18n::Catalog = twinui::catalog!();
 
 static NIJII: OnceLock<Nijii> = OnceLock::new();
 
-/// At launch (twinui.toml `start`): nijii's catalog (nijii-rust's i18n/locales, twinui.toml
+/// At launch (twinui.toml `start`): nijii's catalog (../i18n/locales, twinui.toml
 /// [i18n]), and the database where the RN, KMP and rust-port apps keep it (so an update keeps the
 /// data, and ui-diff-seed's rows show).
 #[uniffi::export]
