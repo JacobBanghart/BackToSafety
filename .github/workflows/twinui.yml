@@ -23,7 +23,7 @@ name: twinui app
 
 on:
   push:
-    branches: [rust-port]
+    branches: [rust-port, twinui-app]
     paths: &paths
       - 'twinui/**'
       - 'core/**'
