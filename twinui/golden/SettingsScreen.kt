@@ -659,13 +659,13 @@ private fun ColumnScope.SettingsPart7(store: SettingsStore) {
                     Icon(
                         imageVector = Icons.Filled.Delete,
                         contentDescription = null,
-                        tint = Tokens.onPrimary,
+                        tint = Tokens.onStatus,
                         modifier = Modifier.size(18.dp),
                     )
                     Text(
                         text = store.deleteWords,
                         style = Tokens.bodyBold,
-                        color = Tokens.onPrimary,
+                        color = Tokens.onStatus,
                     )
                 }
             },

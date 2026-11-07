@@ -639,7 +639,7 @@ private struct ContactsPart5: View {
                 .resizable()
                 .scaledToFit()
                 .frame(width: 16, height: 16)
-                .foregroundStyle(Tokens.onPrimary)
+                .foregroundStyle(Tokens.onStatus)
                 .accessibilityLabel(translated("contacts:actions.call"))
                 .frame(width: 44, height: 44)
                 .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.success))

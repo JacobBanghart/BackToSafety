@@ -551,13 +551,13 @@ private fun ColumnScope.PlacesPart2(store: PlacesStore) {
                     Icon(
                         imageVector = twinIcon(category.icon),
                         contentDescription = null,
-                        tint = (if (category.chosen) Tokens.onPrimary else Tokens.icon),
+                        tint = (if (!category.chosen) Tokens.icon else (if (category.water) Tokens.onStatus else Tokens.onPrimary)),
                         modifier = Modifier.size(14.dp),
                     )
                     Text(
                         text = category.words,
                         style = Tokens.caption,
-                        color = (if (category.chosen) Tokens.onPrimary else Tokens.text),
+                        color = (if (!category.chosen) Tokens.text else (if (category.water) Tokens.onStatus else Tokens.onPrimary)),
                         fontWeight = FontWeight.Medium,
                     )
                 }
@@ -624,7 +624,7 @@ private fun ColumnScope.PlacesPart2(store: PlacesStore) {
             Text(
                 text = translated("destinations:riskLevels.high"),
                 style = Tokens.body,
-                color = (if (store.formRiskIsHigh) Tokens.onPrimary else Tokens.error),
+                color = (if (store.formRiskIsHigh) Tokens.onStatus else Tokens.error),
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f).testTag("destinations-form-risk-high").clip(RoundedCornerShape(8.dp)).background((if (store.formRiskIsHigh) Tokens.error else Tokens.clear)).border(2.dp, Tokens.error, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormRiskToHigh() }.padding(vertical = 12.dp),
@@ -632,7 +632,7 @@ private fun ColumnScope.PlacesPart2(store: PlacesStore) {
             Text(
                 text = translated("destinations:riskLevels.medium"),
                 style = Tokens.body,
-                color = (if (store.formRiskIsMedium) Tokens.onPrimary else Tokens.warning),
+                color = (if (store.formRiskIsMedium) Tokens.onStatus else Tokens.warning),
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f).testTag("destinations-form-risk-medium").clip(RoundedCornerShape(8.dp)).background((if (store.formRiskIsMedium) Tokens.warning else Tokens.clear)).border(2.dp, Tokens.warning, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormRiskToMedium() }.padding(vertical = 12.dp),
@@ -640,7 +640,7 @@ private fun ColumnScope.PlacesPart2(store: PlacesStore) {
             Text(
                 text = translated("destinations:riskLevels.low"),
                 style = Tokens.body,
-                color = (if (store.formRiskIsLow) Tokens.onPrimary else Tokens.success),
+                color = (if (store.formRiskIsLow) Tokens.onStatus else Tokens.success),
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f).testTag("destinations-form-risk-low").clip(RoundedCornerShape(8.dp)).background((if (store.formRiskIsLow) Tokens.success else Tokens.clear)).border(2.dp, Tokens.success, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormRiskToLow() }.padding(vertical = 12.dp),
@@ -918,7 +918,7 @@ private fun ColumnScope.PlacesPart5(store: PlacesStore, place: PlacesPlacesRow, 
                 Text(
                     text = place.address,
                     style = Tokens.caption,
-                    color = Tokens.palettePurple700,
+                    color = Tokens.accent,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

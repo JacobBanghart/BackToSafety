@@ -40,28 +40,35 @@ text = { light = "neutral.900", dark = "neutral.50" }
 text_secondary = { light = "neutral.600", dark = "neutral.400" }
 border = { light = "neutral.200", dark = "neutral.800" }
 primary = { light = "purple.900", dark = "purple.300" }
-on_primary = "white"
-error = { light = "red.500", on = "on_primary" }
+# Content on the purple fills (primary, tint, accent). Dark mode's are light purples, where white
+# was 2.21:1, under WCAG AA's 4.5:1: neutral.900 there is 8.11:1.
+on_primary = { light = "white", dark = "neutral.900" }
+# Content on the fills that are the same color in both modes (error, success, warning, the timer,
+# the emergency button): white, and its washes below.
+on_status = "white"
+error = { light = "red.500", on = "on_status" }
 # nijii's own.
 surface_variant = { light = "neutral.50", dark = "neutral.800" }
 primary_light = { light = "purple.100", dark = "purple.900" }
-tint = { light = "purple.700", dark = "purple.300" }
-# Icons, hints and the chosen category on the places and emergency screens.
-accent = "purple.600"
+tint = { light = "purple.700", dark = "purple.300", on = "on_primary" }
+# Icons, hints and the chosen category on the places and emergency screens. purple.700 in light
+# mode and purple.300 in dark (purple.600 was 4.15:1 under white text and 4.32:1 as text on dark
+# mode's surface).
+accent = { light = "purple.700", dark = "purple.300", on = "on_primary" }
 # The emergency's countdown card while there's time.
-timer = { light = "purple.700", on = "on_primary" }
-on_primary_soft = "white@80%"
-on_primary_faint = "white@70%"
-on_primary_75 = "white@75%"
-on_primary_90 = "white@90%"
-on_primary_25 = "white@25%"
-emergency_idle = "red.500"
-emergency_active = "red.700"
+timer = { light = "purple.700", on = "on_status" }
+on_status_soft = "white@80%"
+on_status_faint = "white@70%"
+on_status_75 = "white@75%"
+on_status_90 = "white@90%"
+on_status_25 = "white@25%"
+emergency_idle = { light = "red.500", on = "on_status" }
+emergency_active = { light = "red.700", on = "on_status" }
 clear = "#00000000"
 # What dims the screen under the emergency's dialogs (design tokens' overlay).
 overlay = { light = "black@40%", dark = "black@60%" }
-success = "green.500"
-warning = "amber.500"
+success = { light = "green.500", on = "on_status" }
+warning = { light = "amber.500", on = "on_status" }
 text_disabled = { light = "neutral.400", dark = "neutral.600" }
 input_background = { light = "white", dark = "neutral.900" }
 input_border = { light = "neutral.300", dark = "neutral.700" }
@@ -242,7 +249,7 @@ background = "green.500@12.5%"
 padding = 0
 
 # Home's emergency button: its icon on a white wash.
-[look.on_primary_circle]
+[look.on_status_circle]
 frame = 44
 radius = "round"
 background = "white@20%"
@@ -284,7 +291,7 @@ padding = 10
 
 [look.address]
 style = "caption"
-color = "purple.700"
+color = "accent"
 lines = 1
 
 # Readout: the amber note, the info rows' rule.

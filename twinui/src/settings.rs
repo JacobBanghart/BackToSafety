@@ -184,8 +184,8 @@ twinui::screen! {
                              words: t("settings:sections.deleteAccount.description")) {
                     Row(gap: sm, justify: center, action: delete_account, id: "settings-delete-account",
                         radius: radius_md, background: error, padding_x: 20, padding_y: 14, dimmed: deleting) {
-                        Icon("trash.fill", size: 18, color: on_primary, decorative: true)
-                        Text(delete_words, style: body_bold, color: on_primary)
+                        Icon("trash.fill", size: 18, color: on_status, decorative: true)
+                        Text(delete_words, style: body_bold, color: on_status)
                     }
                 }
                 if dev_mode {

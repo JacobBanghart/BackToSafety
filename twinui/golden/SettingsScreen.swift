@@ -540,10 +540,10 @@ private struct SettingsPart7: View {
                                 .resizable()
                                 .scaledToFit()
                                 .frame(width: 18, height: 18)
-                                .foregroundStyle(Tokens.onPrimary)
+                                .foregroundStyle(Tokens.onStatus)
                                 .accessibilityHidden(true)
                             Text(store.deleteWords)
-                                .foregroundStyle(Tokens.onPrimary)
+                                .foregroundStyle(Tokens.onStatus)
                                 .twinFont(Tokens.bodyBold)
                         }
                             .padding(.horizontal, 20).padding(.vertical, 14)

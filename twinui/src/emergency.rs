@@ -430,7 +430,7 @@ twinui::screen! {
     // A modal's full-width button.
     component ModalButton(words, tag, tone, tap) {
         Row(look: [card, dialog_button], gap: 0, justify: center, action: tap, id: tag, background: tone) {
-            Text(words, style: body_bold, color: on_primary)
+            Text(words, style: body_bold)
         }
     }
 
@@ -452,12 +452,12 @@ twinui::screen! {
             Scroll(gap: lg, padding: lg, background: background, padding_bottom: xxxl) {
                 // The timer card: red when time's up.
                 Card(look: timer, background: if expired { error } else { timer }) {
-                    Text(timer_label, style: caption, weight: semibold, tracking: 1, upper: true, color: on_primary_75,
+                    Text(timer_label, style: caption, weight: semibold, tracking: 1, upper: true, color: on_status_75,
                          id: "emergency-timer-label")
-                    Text(timer, style: countdown, color: on_primary, id: "emergency-timer")
-                    Text(timer_hint, color: on_primary_90, align: center, margin_bottom: md)
-                    Progress(progress, height: 6, radius: 3, color: on_primary, track: on_primary_25)
-                    Text(t("emergency:timer.stepsProgress", checked: self.steps_done(), total: steps.len()), style: caption, color: on_primary_90, align: center, id: "emergency-progress")
+                    Text(timer, style: countdown, color: on_status, id: "emergency-timer")
+                    Text(timer_hint, color: on_status_90, align: center, margin_bottom: md)
+                    Progress(progress, height: 6, radius: 3, color: on_status, track: on_status_25)
+                    Text(t("emergency:timer.stepsProgress", checked: self.steps_done(), total: steps.len()), style: caption, color: on_status_90, align: center, id: "emergency-progress")
                 }
                 if self.direction().is_some() {
                     Card(look: direction) {
@@ -482,12 +482,12 @@ twinui::screen! {
                 Column(gap: sm) {
                     Row(look: [card, big_action], gap: sm, justify: center, action: found, id: "emergency-found",
                         background: success) {
-                        Icon("checkmark.circle.fill", size: 22, color: on_primary, decorative: true)
-                        Text(t("emergency:actions.foundSafe"), style: action, color: on_primary)
+                        Icon("checkmark.circle.fill", size: 22, color: on_status, decorative: true)
+                        Text(t("emergency:actions.foundSafe"), style: action, color: on_status)
                     }
                     // Outlined until time's up, then filled (big_action's shadow and padding).
                     Text(t("emergency:actions.call911"), look: card, style: action,
-                         color: if expired { on_primary } else { error }, action: call, id: "emergency-call-911",
+                         color: if expired { on_status } else { error }, action: call, id: "emergency-call-911",
                          background: if expired { error } else { clear }, border: error,
                          border_width: if expired { 1 } else { 2 }, shadow: if expired { 2 } else { 0 }, padding_x: xl,
                          padding_y: if expired { lg } else { 18 }, align: center)
@@ -534,7 +534,7 @@ twinui::screen! {
                                         Row(gap: sm) {
                                             Text(step.title, style: body_bold, color: text, fill: true)
                                             Text(t("emergency:checklist.priority"), style: small, weight: bold,
-                                                 tracking: 0.5, color: on_primary, radius: radius_sm,
+                                                 tracking: 0.5, color: on_status, radius: radius_sm,
                                                  background: error, padding_x: sm, padding_y: xxs)
                                         }
                                     } else {

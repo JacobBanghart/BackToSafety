@@ -183,13 +183,13 @@ twinui::screen! {
              radius: radius_xl, background: tone, progress: sweep, progress_color: emergency_idle, shadow: 4,
              padding_x: xl, padding_y: lg) {
             Row(gap: md) {
-                Icon("exclamationmark.triangle.fill", look: [card, on_primary_circle], size: 28, color: on_primary,
+                Icon("exclamationmark.triangle.fill", look: [card, on_status_circle], size: 28, color: on_status,
                      decorative: true)
                 Column(gap: 2, fill: true) {
-                    Text(button_title, style: body_bold, color: on_primary)
-                    Text(button_subtitle, style: caption, color: on_primary_soft)
+                    Text(button_title, style: body_bold, color: on_status)
+                    Text(button_subtitle, style: caption, color: on_status_soft)
                 }
-                Icon("chevron.right", size: 20, color: on_primary_faint, decorative: true)
+                Icon("chevron.right", size: 20, color: on_status_faint, decorative: true)
             }
         }
     }

@@ -286,7 +286,7 @@ fun EmergencyScreen(modifier: Modifier = Modifier, store: EmergencyStore = Emerg
                     Text(
                         text = translated("common:ok"),
                         style = Tokens.bodyBold,
-                        color = Tokens.onPrimary,
+                        color = Tokens.onStatus,
                     )
                 }
             },
@@ -306,7 +306,7 @@ fun EmergencyScreen(modifier: Modifier = Modifier, store: EmergencyStore = Emerg
                     Text(
                         text = translated("common:ok"),
                         style = Tokens.bodyBold,
-                        color = Tokens.onPrimary,
+                        color = (if (store.exprModalEqCatchUpExpired) Tokens.onStatus else Tokens.onPrimary),
                     )
                 }
             },
@@ -447,19 +447,19 @@ private fun ColumnScope.EmergencyPart3(store: EmergencyStore) {
             Icon(
                 imageVector = Icons.Filled.CheckCircle,
                 contentDescription = null,
-                tint = Tokens.onPrimary,
+                tint = Tokens.onStatus,
                 modifier = Modifier.size(22.dp),
             )
             Text(
                 text = translated("emergency:actions.foundSafe"),
                 style = Tokens.action,
-                color = Tokens.onPrimary,
+                color = Tokens.onStatus,
             )
         }
         Text(
             text = translated("emergency:actions.call911"),
             style = Tokens.action,
-            color = (if (store.expired) Tokens.onPrimary else Tokens.error),
+            color = (if (store.expired) Tokens.onStatus else Tokens.error),
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().testTag("emergency-call-911").shadow((if (store.expired) 2.dp else 0.dp), RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp)).background((if (store.expired) Tokens.error else Tokens.clear)).border((if (store.expired) 1.dp else 2.dp), Tokens.error, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.call() }.padding(horizontal = 24.dp, vertical = (if (store.expired) 16.dp else 18.dp)),
         )
@@ -517,7 +517,7 @@ private fun RowScope.EmergencyPart4(store: EmergencyStore, step: EmergencyStepsR
                 Text(
                     text = translated("emergency:checklist.priority"),
                     style = Tokens.small,
-                    color = Tokens.onPrimary,
+                    color = Tokens.onStatus,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.5.sp,
                     modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Tokens.error).padding(horizontal = 8.dp, vertical = 2.dp),
@@ -630,7 +630,7 @@ private fun ColumnScope.EmergencyPart6(store: EmergencyStore) {
             Text(
                 text = store.timerLabel.uppercase(),
                 style = Tokens.caption,
-                color = Tokens.onPrimary75,
+                color = Tokens.onStatus75,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 1.sp,
                 modifier = Modifier.testTag("emergency-timer-label"),
@@ -638,23 +638,23 @@ private fun ColumnScope.EmergencyPart6(store: EmergencyStore) {
             Text(
                 text = store.timer,
                 style = Tokens.countdown,
-                color = Tokens.onPrimary,
+                color = Tokens.onStatus,
                 modifier = Modifier.testTag("emergency-timer"),
             )
             Text(
                 text = store.timerHint,
                 style = Tokens.body,
-                color = Tokens.onPrimary90,
+                color = Tokens.onStatus90,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
             )
-            Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(Tokens.onPrimary25)) {
-                Box(Modifier.fillMaxWidth(store.progress.toFloat().coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(Tokens.onPrimary))
+            Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(Tokens.onStatus25)) {
+                Box(Modifier.fillMaxWidth(store.progress.toFloat().coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(Tokens.onStatus))
             }
             Text(
                 text = store.tEmergencyTimerStepsProgress,
                 style = Tokens.caption,
-                color = Tokens.onPrimary90,
+                color = Tokens.onStatus90,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().testTag("emergency-progress"),
             )

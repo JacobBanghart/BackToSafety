@@ -265,17 +265,17 @@ private struct HomePart2: View {
                     .resizable()
                     .scaledToFit()
                     .frame(width: 28, height: 28)
-                    .foregroundStyle(Tokens.onPrimary)
+                    .foregroundStyle(Tokens.onStatus)
                     .accessibilityHidden(true)
                     .frame(width: 44, height: 44)
                     .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.paletteWhiteA20))
                     .clipShape(RoundedRectangle(cornerRadius: 9999))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(store.buttonTitle)
-                        .foregroundStyle(Tokens.onPrimary)
+                        .foregroundStyle(Tokens.onStatus)
                         .twinFont(Tokens.bodyBold)
                     Text(store.buttonSubtitle)
-                        .foregroundStyle(Tokens.onPrimarySoft)
+                        .foregroundStyle(Tokens.onStatusSoft)
                         .twinFont(Tokens.caption)
                 }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -283,7 +283,7 @@ private struct HomePart2: View {
                     .resizable()
                     .scaledToFit()
                     .frame(width: 20, height: 20)
-                    .foregroundStyle(Tokens.onPrimaryFaint)
+                    .foregroundStyle(Tokens.onStatusFaint)
                     .accessibilityHidden(true)
             }
         }

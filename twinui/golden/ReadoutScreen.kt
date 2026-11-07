@@ -856,13 +856,13 @@ private fun ColumnScope.ReadoutPart8(store: ReadoutStore, contact: ContactRow, i
             Icon(
                 imageVector = Icons.Filled.Phone,
                 contentDescription = null,
-                tint = Tokens.onPrimary,
+                tint = Tokens.onStatus,
                 modifier = Modifier.size(14.dp),
             )
             Text(
                 text = contact.phone,
                 style = Tokens.bodyBold,
-                color = Tokens.onPrimary,
+                color = Tokens.onStatus,
             )
         }
     }
@@ -952,7 +952,7 @@ private fun ColumnScope.ReadoutPart10(store: ReadoutStore) {
         Text(
             text = translated("readout:callButton"),
             style = Tokens.bodyLarge,
-            color = Tokens.onPrimary,
+            color = Tokens.onStatus,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().testTag("readout-call-911").shadow(2.dp, RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp)).background(Tokens.error).clickable(role = Role.Button) { store.model.call911() }.padding(vertical = 16.dp),

@@ -43,7 +43,7 @@ twinui::components! {
 
     // The 44 dp colored circles with a white icon (Contacts' call and edit).
     component CircleAction(symbol, tone, tap, tag, heading) {
-        Icon(symbol, size: 16, color: on_primary, label: heading, action: tap, id: tag, frame: 44, radius: round,
+        Icon(symbol, size: 16, label: heading, action: tap, id: tag, frame: 44, radius: round,
              background: tone)
     }
 

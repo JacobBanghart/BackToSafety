@@ -44,7 +44,7 @@ struct CompleteScreen: View {
                 VStack(alignment: .leading, spacing: 0) {
                     VStack(alignment: .center, spacing: 0) {
                         Text(translated("onboarding:complete.icon"))
-                            .foregroundStyle(Tokens.onPrimary)
+                            .foregroundStyle(Tokens.onStatus)
                             .twinFont(Tokens.iconLarge)
                             .frame(width: 100, height: 100)
                             .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.success))
