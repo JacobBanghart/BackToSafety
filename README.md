@@ -147,6 +147,8 @@ runner; the flows stay on the dev machine.
 5. `BUILD=1 scripts/check`, then `scripts/flows` on an emulator (all 14 pass), and the iOS build on
    the Mac when the change touches the Swift side.
 
+See [twinui/docs/exact-alarms.md](twinui/docs/exact-alarms.md) for how to check the exact-alarm prompt on a release build (the flows run debug builds, which skip it).
+
 ## Releases
 
 Push a `v*` tag: CI builds and signs both apps, uploads iOS to App Store Connect and attaches
