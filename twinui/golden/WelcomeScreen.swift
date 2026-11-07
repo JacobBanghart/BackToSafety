@@ -69,7 +69,7 @@ struct WelcomeScreen: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     VStack(alignment: .center, spacing: 0) {
-                        Image("twin_asset_logo_full")
+                        Image(uiImage: UIImage(named: "twin_asset_logo_full.webp") ?? UIImage())
                             .resizable()
                             .scaledToFill()
                             .frame(width: 180, height: 180)
