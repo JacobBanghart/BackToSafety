@@ -19,6 +19,9 @@ concurrency:
 
 jobs:
   deploy:
+    # The site is the public BackToSafety's: this private copy doesn't publish it (Pages for a
+    # private repository needs a paid plan, and the job would take hosted minutes). Skipped here.
+    if: github.repository == 'JacobBanghart/BackToSafety'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

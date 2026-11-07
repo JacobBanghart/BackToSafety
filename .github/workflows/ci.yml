@@ -13,15 +13,20 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# mise installs tools from GitHub releases; unauthenticated, the shared runner IPs hit the
-# 60-requests-an-hour API limit.
+# Where it runs: the Linux jobs on the self-hosted runner `the self-hosted runner` (the dev machine, under its
+# `the runner user` user), so this private repository uses no Actions minutes. It's persistent, not a
+# fresh VM: mise's toolchains, the Android SDK packages and CARGO_TARGET_DIR (mise.toml, under
+# the runner user's home) stay between runs. kotlin-ios needs the Mac's runner: see the job.
+#
+# mise installs tools from GitHub releases; unauthenticated, it's held to the API's
+# 60-requests-an-hour limit.
 env:
   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
 jobs:
   contracts:
     name: Spec contracts (testIDs, features)
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, dev-machine]
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -33,7 +38,7 @@ jobs:
 
   lint:
     name: Lint (ktlint, SwiftFormat, actionlint)
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, dev-machine]
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -48,7 +53,7 @@ jobs:
 
   rust-core:
     name: Rust core (spec vectors, store, migrations)
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, dev-machine]
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -65,31 +70,31 @@ jobs:
 
   kotlin-android:
     name: Kotlin Android app (build)
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, dev-machine]
     env:
-      # The Gradle build runs cargo through scripts/heavy.sh's queue, meant for the shared
-      # devbox; this runner is its own.
+      # The Gradle build runs cargo through scripts/heavy.sh's queue, meant for interactive work
+      # on the dev machine; the runner's service has its own memory cap (and runs one job at a time).
       NIJII_HEAVY: '1'
     steps:
       - name: Checkout
         uses: actions/checkout@v6
 
       # Java for Gradle; Rust with the Android targets (mise.toml) and cargo-ndk for the core,
-      # which Gradle builds for the device ABIs and for the JVM snapshot tests.
-      - name: Setup Java, Rust and cargo-ndk (mise.toml)
+      # which Gradle builds for the device ABIs and for the JVM snapshot tests; the Android SDK.
+      - name: Setup Java, Rust, cargo-ndk and the Android SDK (mise.toml)
         uses: jdx/mise-action@v5
         with:
-          install_args: java rust cargo-binstall cargo:cargo-ndk
+          install_args: java rust cargo-binstall cargo:cargo-ndk android-sdk
 
-      - name: Install the Android NDK
+      - name: Android SDK packages (licenses, the NDK, the compile SDK)
         run: |
           set -euo pipefail
-          ndk="ndk;29.0.14206865"
-          # The runner's preinstalled SDK; its sdkmanager isn't on PATH.
-          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$sdkmanager" --licenses >/dev/null || true
-          "$sdkmanager" "$ndk"
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager --install "ndk;29.0.14206865" "platforms;android-37.0" >/dev/null
+          # mise's SDK, where sdkmanager just installed (only a hosted image has one of its own).
+          sdk="$(mise where android-sdk)"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$sdk/ndk/29.0.14206865" >> "$GITHUB_ENV"
 
       - name: Build
         working-directory: android
@@ -114,8 +119,11 @@ jobs:
 
   kotlin-ios:
     name: SwiftUI iOS app (build)
-    # GitHub-hosted: macOS minutes are free for public repositories.
-    runs-on: macos-15
+    # On the Mac's self-hosted runner: hosted macOS minutes are free only for public repositories,
+    # and this one is private. It runs once that runner is registered to this repository and the
+    # repository variable MAC_RUNNER is `true`; until then it's skipped, not queued.
+    if: vars.MAC_RUNNER == 'true'
+    runs-on: [self-hosted, macOS]
     steps:
       - name: Checkout
         uses: actions/checkout@v6

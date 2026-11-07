@@ -1,0 +1,5 @@
+# Labels of the self-hosted runners: the self-hosted runner (self-hosted, Linux, X64, dev-machine) on the dev
+# machine, and the Mac's (self-hosted, macOS).
+self-hosted-runner:
+  labels:
+    - dev-machine

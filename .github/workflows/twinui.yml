@@ -1,0 +1,104 @@
+# The twinui app (twinui/): its tests (the model, analytics parity against spec/), twinui doctor,
+# its generated Compose, SwiftUI and Tokens against twinui/golden/, and the Android build for the
+# emulator (x86_64). All of it is `BUILD=1 twinui/scripts/check`, as on the dev machine. The
+# Maestro flows (twinui/scripts/flows) need an emulator and stay on the dev machine.
+#
+# Where it runs: the self-hosted runner `the self-hosted runner`, on the dev machine under its `the runner user`
+# user, so it uses no Actions minutes. It's persistent, not a fresh VM: mise's toolchains, the
+# Android SDK packages, ~/.cargo's git checkouts and the twinui CLI (~/.cache/twinui-cli, one per
+# twinui commit) stay between runs. A job there is trusted code: only this private repository's
+# own branches should run on it.
+#
+# twinui is private, and the runner user has no GitHub credentials of its own: the TWINUI_READ_TOKEN
+# secret (read access to JacobBanghart/twinui's contents, nothing else) is what cargo's git
+# fetches (and `cargo install --git` of the CLI) send there.
+
+name: twinui app
+
+on:
+  push:
+    branches: [rust-port]
+    paths: &paths
+      - 'twinui/**'
+      - 'core/**'
+      - 'i18n/**'
+      - 'spec/**'
+      - 'mise.toml'
+      - '.github/workflows/twinui.yml'
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: twinui-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  # mise installs tools from GitHub releases; authenticated, it isn't held to 60 requests an hour.
+  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  # The repository's tools the app doesn't use (linters, Maestro, size analysis).
+  MISE_DISABLE_TOOLS: gitleaks,maestro,ktlint,actionlint,swiftformat,shellcheck,cargo:cargo-bloat
+  # twinui/mise.toml (the app's target directory) beside the repository's.
+  MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+
+jobs:
+  app:
+    name: twinui app (tests, goldens, Android build)
+    runs-on: [self-hosted, linux, dev-machine]
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      # For this job's git commands only (the runner's own git config stays empty): an
+      # Authorization header on requests to twinui's repository.
+      - name: Access to twinui (private)
+        env:
+          TOKEN: ${{ secrets.TWINUI_READ_TOKEN }}
+        run: |
+          set -euo pipefail
+          [ -n "$TOKEN" ] || { echo "::error::the TWINUI_READ_TOKEN secret isn't set: read access to JacobBanghart/twinui"; exit 1; }
+          auth="$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          {
+            echo "GIT_CONFIG_COUNT=1"
+            echo "GIT_CONFIG_KEY_0=http.https://github.com/JacobBanghart/twinui.extraheader"
+            echo "GIT_CONFIG_VALUE_0=AUTHORIZATION: basic $auth"
+          } >> "$GITHUB_ENV"
+
+      - name: Setup Rust, Java, the Android SDK and cargo-ndk (mise.toml)
+        uses: jdx/mise-action@v5
+
+      - name: Android SDK packages (licenses, the NDK cargo-ndk uses, the compile SDK)
+        run: |
+          set -euo pipefail
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager --install "ndk;29.0.14206865" "platforms;android-37.0" "build-tools;36.0.0" > /dev/null
+          # mise's SDK, where sdkmanager just installed.
+          sdk="$(mise where android-sdk)"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$sdk/ndk/29.0.14206865" >> "$GITHUB_ENV"
+
+      # The checkout's clean removes twinui/target between runs; this brings its dependencies back.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: twinui -> target
+          shared-key: twinui-app
+
+      - name: Check (tests, doctor, goldens, Android build)
+        run: BUILD=1 twinui/scripts/check
+
+      - name: Upload the generated code on a golden difference
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: twinui-generated
+          path: |
+            twinui/target/twinui/nijii/android/app/src/main/kotlin/
+            twinui/target/twinui/nijii/ios/Sources/Screens/
+          if-no-files-found: ignore

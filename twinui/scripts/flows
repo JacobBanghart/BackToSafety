@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Runs nijii's own Maestro flows (../maestro/flows), unchanged, against the twinui app: each on a
+# fresh emulator (scripts/flow-emulator), one at a time. They're the hand-written apps' flows too;
+# the twinui app has the same app id and test IDs. Prints a Markdown table and writes it, with
+# each flow's output and the app's log (logcat, tag twinui), under target/flows/.
+#
+#   scripts/flows                      every flow in ../maestro/flows
+#   scripts/flows settings readout     just these
+#   PORT=5582 scripts/flows            on another emulator, beside one on 5580
+set -uo pipefail
+app="$(cd "$(dirname "$0")/.." && pwd)"
+repo="$(dirname "$app")"
+PORT="${PORT:-5580}"; export PORT
+serial="emulator-$PORT"
+# OUT moves the results.
+out="${OUT:-$app/target/flows$([ "$PORT" = 5580 ] || echo "-$PORT")}"
+mkdir -p "$out"
+if [ $# -gt 0 ]; then
+  flows=("$@")
+else
+  flows=()
+  for f in "$repo"/maestro/flows/*.yaml; do flows+=("$(basename "$f" .yaml)"); done
+fi
+ADB="${ANDROID_HOME:-$HOME/.local/share/mise/installs/android-sdk/23.0}/platform-tools/adb"
+table="$out/results.md"
+printf '| flow | result | seconds |\n|---|---|---|\n' > "$table"
+for flow in "${flows[@]}"; do
+  # Once more on a fresh emulator if Maestro lost the device before the flow ran (seen while
+  # another port's emulator was booting or stopping): that's the harness, not the app.
+  for attempt in 1 2; do
+    "$app/scripts/flow-emulator" > "$out/$flow.setup.txt" 2>&1
+    timeout 30 "$ADB" -s "$serial" logcat -c >/dev/null 2>&1
+    start=$(date +%s)
+    (cd "$repo" && timeout 1200 mise exec -- maestro --device "$serial" test --no-ansi "maestro/flows/$flow.yaml") \
+      > "$out/$flow.txt" 2>&1
+    code=$?
+    [ $code -ne 0 ] && grep -q "was requested, but it is not connected" "$out/$flow.txt" || break
+  done
+  # What the app logged (twinui's tag: Rust's log, e.g. nijii's analytics events in a debug build).
+  timeout 60 "$ADB" -s "$serial" logcat -d -s twinui > "$out/$flow.logcat.txt" 2>&1
+  result=$([ $code -eq 0 ] && echo pass || echo "**fail** ($(grep -m1 FAILED "$out/$flow.txt" | sed 's/^ *//; s/|/\\|/g'))")
+  printf '| %s | %s | %s |\n' "$flow" "$result" "$(( $(date +%s) - start ))" | tee -a "$table"
+done
+timeout 30 "$ADB" -s "$serial" emu kill >/dev/null 2>&1
+cat "$table"
