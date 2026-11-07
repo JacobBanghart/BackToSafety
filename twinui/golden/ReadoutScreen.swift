@@ -722,10 +722,10 @@ private struct ReadoutPart8: View {
                                 .resizable()
                                 .scaledToFit()
                                 .frame(width: 14, height: 14)
-                                .foregroundStyle(Tokens.onPrimary)
+                                .foregroundStyle(Tokens.onStatus)
                                 .accessibilityHidden(true)
                             Text(contact.phone)
-                                .foregroundStyle(Tokens.onPrimary)
+                                .foregroundStyle(Tokens.onStatus)
                                 .twinFont(Tokens.bodyBold)
                         }
                             .padding(.horizontal, 12).padding(.vertical, 8)
@@ -818,7 +818,7 @@ private struct ReadoutPart10: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 Text(translated("readout:callButton"))
-                    .foregroundStyle(Tokens.onPrimary)
+                    .foregroundStyle(Tokens.onStatus)
                     .twinFont(Tokens.bodyLarge, weight: .bold)
                     .multilineTextAlignment(.center)
                     .padding(.vertical, 16)

@@ -251,7 +251,7 @@ fun HomeScreen(modifier: Modifier = Modifier, store: HomeStore = HomeStore.share
                 Icon(
                     imageVector = Icons.Filled.Warning,
                     contentDescription = null,
-                    tint = Tokens.onPrimary,
+                    tint = Tokens.onStatus,
                     modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.paletteWhiteA20).wrapContentSize().size(28.dp),
                 )
                 Column(
@@ -261,18 +261,18 @@ fun HomeScreen(modifier: Modifier = Modifier, store: HomeStore = HomeStore.share
                     Text(
                         text = store.buttonTitle,
                         style = Tokens.bodyBold,
-                        color = Tokens.onPrimary,
+                        color = Tokens.onStatus,
                     )
                     Text(
                         text = store.buttonSubtitle,
                         style = Tokens.caption,
-                        color = Tokens.onPrimarySoft,
+                        color = Tokens.onStatusSoft,
                     )
                 }
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = null,
-                    tint = Tokens.onPrimaryFaint,
+                    tint = Tokens.onStatusFaint,
                     modifier = Modifier.size(20.dp),
                 )
             }

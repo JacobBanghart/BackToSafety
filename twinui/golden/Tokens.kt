@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.sp
 
 /** The app's theme.toml: colors follow the system's light or dark mode. */
 object Tokens {
-    val accent: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF8A6EBF) else Color(0xFF8A6EBF)
+    val accent: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFFB8A6DA) else Color(0xFF785AB0)
     val background: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF0A0A0A) else Color(0xFFFFFFFF)
     val border: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF262626) else Color(0xFFE5E5E5)
     val clear: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x00000000) else Color(0x00000000)
@@ -28,12 +28,13 @@ object Tokens {
     val inputBackground: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF171717) else Color(0xFFFFFFFF)
     val inputBorder: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF404040) else Color(0xFFD4D4D4)
     val inputPlaceholder: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF737373) else Color(0xFFA3A3A3)
-    val onPrimary: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFFFFFFFF) else Color(0xFFFFFFFF)
-    val onPrimary25: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x40FFFFFF) else Color(0x40FFFFFF)
-    val onPrimary75: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xBFFFFFFF) else Color(0xBFFFFFFF)
-    val onPrimary90: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xE6FFFFFF) else Color(0xE6FFFFFF)
-    val onPrimaryFaint: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xB3FFFFFF) else Color(0xB3FFFFFF)
-    val onPrimarySoft: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xCCFFFFFF) else Color(0xCCFFFFFF)
+    val onPrimary: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF171717) else Color(0xFFFFFFFF)
+    val onStatus: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFFFFFFFF) else Color(0xFFFFFFFF)
+    val onStatus25: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x40FFFFFF) else Color(0x40FFFFFF)
+    val onStatus75: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xBFFFFFFF) else Color(0xBFFFFFFF)
+    val onStatus90: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xE6FFFFFF) else Color(0xE6FFFFFF)
+    val onStatusFaint: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xB3FFFFFF) else Color(0xB3FFFFFF)
+    val onStatusSoft: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xCCFFFFFF) else Color(0xCCFFFFFF)
     val optionBg: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x1AFFFFFF) else Color(0xFFF5F5F5)
     val overlay: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x99000000) else Color(0x66000000)
     val paletteAmber500A10: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x1AF59E0B) else Color(0x1AF59E0B)
@@ -48,7 +49,6 @@ object Tokens {
     val paletteGreen500A333: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x5522C55E) else Color(0x5522C55E)
     val palettePurple300: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFFB8A6DA) else Color(0xFFB8A6DA)
     val palettePurple600A82: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x158A6EBF) else Color(0x158A6EBF)
-    val palettePurple700: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF785AB0) else Color(0xFF785AB0)
     val palettePurple800: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF5C4193) else Color(0xFF5C4193)
     val paletteRed500A10: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x1AEF4444) else Color(0x1AEF4444)
     val paletteRed500A333: Color @Composable get() = if (isSystemInDarkTheme()) Color(0x55EF4444) else Color(0x55EF4444)
@@ -130,7 +130,7 @@ object Tokens {
         primary = primary,
         onPrimary = onPrimary,
         error = error,
-        onError = onPrimary,
+        onError = onStatus,
     )
 
     /** The theme's type roles as Material's typography, over [base]. */

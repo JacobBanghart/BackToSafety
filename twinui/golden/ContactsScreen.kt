@@ -726,7 +726,7 @@ private fun ColumnScope.ContactsPart5(store: ContactsStore, contact: ContactsCon
             Icon(
                 imageVector = Icons.Filled.Phone,
                 contentDescription = translated("contacts:actions.call"),
-                tint = Tokens.onPrimary,
+                tint = Tokens.onStatus,
                 modifier = Modifier.padding(end = 8.dp).size(44.dp).testTag(contact.exprFormatContactsItemIndexCall).clip(RoundedCornerShape(9999.dp)).background(Tokens.success).clickable(role = Role.Button) { store.model.call(index.toUInt()) }.wrapContentSize().size(16.dp),
             )
             Icon(

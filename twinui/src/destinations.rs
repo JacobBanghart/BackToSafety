@@ -315,7 +315,7 @@ twinui::screen! {
     }
 
     component RiskChoice(words, tag, chosen, tap, tone) {
-        Text(words, look: card, weight: semibold, color: if chosen { on_primary } else { tone }, action: tap, id: tag,
+        Text(words, look: card, weight: semibold, color: if chosen { on_status } else { tone }, action: tap, id: tag,
              radius: radius_md, background: if chosen { tone } else { clear }, border: tone, border_width: 2,
              padding_x: 0, padding_y: md, align: center)
     }
@@ -346,8 +346,8 @@ twinui::screen! {
                                 background: if !category.chosen { input_background } else if category.water { warning } else { accent },
                                 border: if !category.chosen { input_border } else if category.water { warning } else { accent },
                                 padding_x: md, padding_y: sm) {
-                                Icon(category.icon, size: 14, color: if category.chosen { on_primary } else { icon }, decorative: true)
-                                Text(category.words, style: caption, weight: medium, color: if category.chosen { on_primary } else { text })
+                                Icon(category.icon, size: 14, color: if !category.chosen { icon } else if category.water { on_status } else { on_primary }, decorative: true)
+                                Text(category.words, style: caption, weight: medium, color: if !category.chosen { text } else if category.water { on_status } else { on_primary })
                             }
                         }
                     }

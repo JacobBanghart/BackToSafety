@@ -168,7 +168,7 @@ fun CompleteScreen(modifier: Modifier = Modifier, store: CompleteStore = Complet
                 Text(
                     text = translated("onboarding:complete.icon"),
                     style = Tokens.iconLarge,
-                    color = Tokens.onPrimary,
+                    color = Tokens.onStatus,
                     modifier = Modifier.padding(bottom = 32.dp).size(100.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.success).wrapContentSize(),
                 )
                 Text(

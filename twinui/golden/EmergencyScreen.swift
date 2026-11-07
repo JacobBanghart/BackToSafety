@@ -232,7 +232,7 @@ struct EmergencyScreen: View {
                     content: {
                         HStack(spacing: 0) {
                             Text(translated("common:ok"))
-                                .foregroundStyle(Tokens.onPrimary)
+                                .foregroundStyle(Tokens.onStatus)
                                 .twinFont(Tokens.bodyBold)
                         }
                             .padding(.horizontal, 16).padding(.vertical, 12)
@@ -252,7 +252,7 @@ struct EmergencyScreen: View {
                     content: {
                         HStack(spacing: 0) {
                             Text(translated("common:ok"))
-                                .foregroundStyle(Tokens.onPrimary)
+                                .foregroundStyle((store.exprModalEqCatchUpExpired ? Tokens.onStatus : Tokens.onPrimary))
                                 .twinFont(Tokens.bodyBold)
                         }
                             .padding(.horizontal, 16).padding(.vertical, 12)
@@ -355,10 +355,10 @@ private struct EmergencyPart2: View {
                     .resizable()
                     .scaledToFit()
                     .frame(width: 22, height: 22)
-                    .foregroundStyle(Tokens.onPrimary)
+                    .foregroundStyle(Tokens.onStatus)
                     .accessibilityHidden(true)
                 Text(translated("emergency:actions.foundSafe"))
-                    .foregroundStyle(Tokens.onPrimary)
+                    .foregroundStyle(Tokens.onStatus)
                     .twinFont(Tokens.action)
             }
                 .padding(.horizontal, 24).padding(.vertical, 16)
@@ -369,7 +369,7 @@ private struct EmergencyPart2: View {
                 .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.found() }
                 .accessibilityIdentifier("emergency-found")
             Text(translated("emergency:actions.call911"))
-                .foregroundStyle((store.expired ? Tokens.onPrimary : Tokens.error))
+                .foregroundStyle((store.expired ? Tokens.onStatus : Tokens.error))
                 .twinFont(Tokens.action)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 24).padding(.vertical, (store.expired ? 16 : 18))
@@ -424,7 +424,7 @@ private struct EmergencyPart3: View {
                         .twinFont(Tokens.bodyBold)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Text(translated("emergency:checklist.priority"))
-                        .foregroundStyle(Tokens.onPrimary)
+                        .foregroundStyle(Tokens.onStatus)
                         .twinFont(Tokens.small, weight: .bold, tracking: 0.5)
                         .padding(.horizontal, 8).padding(.vertical, 2)
                         .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.error))
@@ -531,27 +531,27 @@ private struct EmergencyPart5: View {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .center, spacing: 4) {
                     Text(store.timerLabel)
-                        .foregroundStyle(Tokens.onPrimary75)
+                        .foregroundStyle(Tokens.onStatus75)
                         .twinFont(Tokens.caption, weight: .semibold, tracking: 1)
                         .textCase(.uppercase)
                         .accessibilityIdentifier("emergency-timer-label")
                     Text(store.timer)
-                        .foregroundStyle(Tokens.onPrimary)
+                        .foregroundStyle(Tokens.onStatus)
                         .twinFont(Tokens.countdown)
                         .accessibilityIdentifier("emergency-timer")
                     Text(store.timerHint)
-                        .foregroundStyle(Tokens.onPrimary90)
+                        .foregroundStyle(Tokens.onStatus90)
                         .twinFont(Tokens.body)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity, alignment: .center)
                         .padding(.bottom, 12)
-                    RoundedRectangle(cornerRadius: 3).fill(Tokens.onPrimary25)
-                        .overlay(alignment: .leading) { GeometryReader { g in RoundedRectangle(cornerRadius: 3).fill(Tokens.onPrimary).frame(width: g.size.width * min(max(store.progress, 0), 1)) } }
+                    RoundedRectangle(cornerRadius: 3).fill(Tokens.onStatus25)
+                        .overlay(alignment: .leading) { GeometryReader { g in RoundedRectangle(cornerRadius: 3).fill(Tokens.onStatus).frame(width: g.size.width * min(max(store.progress, 0), 1)) } }
                         .frame(height: 6)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .clipShape(RoundedRectangle(cornerRadius: 3))
                     Text(store.tEmergencyTimerStepsProgress)
-                        .foregroundStyle(Tokens.onPrimary90)
+                        .foregroundStyle(Tokens.onStatus90)
                         .twinFont(Tokens.caption)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity, alignment: .center)

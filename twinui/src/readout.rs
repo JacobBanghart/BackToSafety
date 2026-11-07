@@ -250,7 +250,7 @@ twinui::screen! {
         Column(background: background) {
             ScreenHeader(heading: t("readout:screenTitle"), tag: "readout-title", back_tag: "readout-back")
             Scroll(gap: md, padding: lg, background: background, padding_bottom: 28) {
-                Text(t("readout:callButton"), look: card, style: body_large, weight: bold, color: on_primary,
+                Text(t("readout:callButton"), look: card, style: body_large, weight: bold, color: on_status,
                      action: call_911, id: "readout-call-911", background: error, shadow: 2, padding_x: 0,
                      padding_y: lg, align: center)
                 Card(border_width: 0.5, padding: lg, gap: xs) {
@@ -357,8 +357,8 @@ twinui::screen! {
                                 }
                                 Row(gap: xs, action: call_contact(index), id: contact.tag, radius: radius_md,
                                     background: success, padding_x: md, padding_y: sm) {
-                                    Icon("phone.fill", size: 14, color: on_primary, decorative: true)
-                                    Text(contact.phone, style: body_bold, color: on_primary)
+                                    Icon("phone.fill", size: 14, color: on_status, decorative: true)
+                                    Text(contact.phone, style: body_bold, color: on_status)
                                 }
                             }
                         }

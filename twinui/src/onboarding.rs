@@ -480,7 +480,7 @@ twinui::screen! {
         Column(background: background) {
             Scroll(gap: 0, padding_x: xl, padding_y: 0, background: background, padding_top: 60) {
                 Column(align: center, fill: true, padding_bottom: xxl) {
-                    Text(t("onboarding:complete.icon"), style: icon_large, color: on_primary, frame: 100,
+                    Text(t("onboarding:complete.icon"), style: icon_large, color: on_status, frame: 100,
                          radius: round, background: success, margin_bottom: xxl)
                     Text(t("onboarding:complete.title"), style: display, color: text, align: center, margin_bottom: lg)
                     Text(t("onboarding:complete.description"), color: text_secondary, align: center)

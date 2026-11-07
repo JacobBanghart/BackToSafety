@@ -372,10 +372,10 @@ private struct PlacesPart2: View {
                                 .resizable()
                                 .scaledToFit()
                                 .frame(width: 14, height: 14)
-                                .foregroundStyle((category.chosen ? Tokens.onPrimary : Tokens.icon))
+                                .foregroundStyle((!category.chosen ? Tokens.icon : (category.water ? Tokens.onStatus : Tokens.onPrimary)))
                                 .accessibilityHidden(true)
                             Text(category.words)
-                                .foregroundStyle((category.chosen ? Tokens.onPrimary : Tokens.text))
+                                .foregroundStyle((!category.chosen ? Tokens.text : (category.water ? Tokens.onStatus : Tokens.onPrimary)))
                                 .twinFont(Tokens.caption, weight: .medium)
                         }
                             .padding(.horizontal, 12).padding(.vertical, 8)
@@ -431,7 +431,7 @@ private struct PlacesPart2: View {
                     .padding(EdgeInsets(top: 16, leading: 0, bottom: 4, trailing: 0))
                 HStack(spacing: 12) {
                     Text(translated("destinations:riskLevels.high"))
-                        .foregroundStyle((store.formRiskIsHigh ? Tokens.onPrimary : Tokens.error))
+                        .foregroundStyle((store.formRiskIsHigh ? Tokens.onStatus : Tokens.error))
                         .twinFont(Tokens.body, weight: .semibold)
                         .multilineTextAlignment(.center)
                         .padding(.vertical, 12)
@@ -442,7 +442,7 @@ private struct PlacesPart2: View {
                         .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.setFormRiskToHigh() }
                         .accessibilityIdentifier("destinations-form-risk-high")
                     Text(translated("destinations:riskLevels.medium"))
-                        .foregroundStyle((store.formRiskIsMedium ? Tokens.onPrimary : Tokens.warning))
+                        .foregroundStyle((store.formRiskIsMedium ? Tokens.onStatus : Tokens.warning))
                         .twinFont(Tokens.body, weight: .semibold)
                         .multilineTextAlignment(.center)
                         .padding(.vertical, 12)
@@ -453,7 +453,7 @@ private struct PlacesPart2: View {
                         .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.setFormRiskToMedium() }
                         .accessibilityIdentifier("destinations-form-risk-medium")
                     Text(translated("destinations:riskLevels.low"))
-                        .foregroundStyle((store.formRiskIsLow ? Tokens.onPrimary : Tokens.success))
+                        .foregroundStyle((store.formRiskIsLow ? Tokens.onStatus : Tokens.success))
                         .twinFont(Tokens.body, weight: .semibold)
                         .multilineTextAlignment(.center)
                         .padding(.vertical, 12)
@@ -668,7 +668,7 @@ private struct PlacesPart3: View {
                         .foregroundStyle(Tokens.accent)
                         .accessibilityHidden(true)
                     Text(place.address)
-                        .foregroundStyle(Tokens.palettePurple700)
+                        .foregroundStyle(Tokens.accent)
                         .twinFont(Tokens.caption)
                         .lineLimit(1)
                 }
