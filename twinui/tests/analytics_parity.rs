@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 fn nijii() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../nijii-rust")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("..")
 }
 
 fn sources(dir: &Path) -> Vec<String> {

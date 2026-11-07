@@ -1,3 +1,8 @@
+# twinui is a private repository: cargo fetches it (and `cargo install --git` the CLI) with the git
+# CLI, so git's own credentials (a credential helper, gh auth, an SSH key) reach it.
+[net]
+git-fetch-with-cli = true
+
 # The same SQLite trim as nijii's core/.cargo/config.toml (cargo reads this from the directory it
 # runs in; the twinui CLI runs it here).
 [env]
