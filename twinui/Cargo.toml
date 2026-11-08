@@ -15,13 +15,13 @@ crate-type = ["lib", "cdylib", "staticlib"]
 # installs it from the commit in Cargo.lock). The repository is private: .cargo/config.toml has
 # cargo fetch it with the git CLI, so git's own credentials reach it. Bumping it: README.md, "The
 # twinui app".
-twinui = { git = "https://github.com/JacobBanghart/twinui", rev = "23de5e372e6f6e487ca5c9ea809057453e0aa529" }
-twinui-links = { git = "https://github.com/JacobBanghart/twinui", rev = "23de5e372e6f6e487ca5c9ea809057453e0aa529" }
-twinui-contacts = { git = "https://github.com/JacobBanghart/twinui", rev = "23de5e372e6f6e487ca5c9ea809057453e0aa529" }
-twinui-photos = { git = "https://github.com/JacobBanghart/twinui", rev = "23de5e372e6f6e487ca5c9ea809057453e0aa529" }
-twinui-notifications = { git = "https://github.com/JacobBanghart/twinui", rev = "23de5e372e6f6e487ca5c9ea809057453e0aa529" }
-twinui-posthog = { git = "https://github.com/JacobBanghart/twinui", rev = "23de5e372e6f6e487ca5c9ea809057453e0aa529" }
-twinui-haptics = { git = "https://github.com/JacobBanghart/twinui", rev = "23de5e372e6f6e487ca5c9ea809057453e0aa529" }
+twinui = { git = "https://github.com/JacobBanghart/twinui", rev = "3174e0bdc53f3fd6817195dc123667d9403b2a75" }
+twinui-links = { git = "https://github.com/JacobBanghart/twinui", rev = "3174e0bdc53f3fd6817195dc123667d9403b2a75" }
+twinui-contacts = { git = "https://github.com/JacobBanghart/twinui", rev = "3174e0bdc53f3fd6817195dc123667d9403b2a75" }
+twinui-photos = { git = "https://github.com/JacobBanghart/twinui", rev = "3174e0bdc53f3fd6817195dc123667d9403b2a75" }
+twinui-notifications = { git = "https://github.com/JacobBanghart/twinui", rev = "3174e0bdc53f3fd6817195dc123667d9403b2a75" }
+twinui-posthog = { git = "https://github.com/JacobBanghart/twinui", rev = "3174e0bdc53f3fd6817195dc123667d9403b2a75" }
+twinui-haptics = { git = "https://github.com/JacobBanghart/twinui", rev = "3174e0bdc53f3fd6817195dc123667d9403b2a75" }
 uniffi = "0.32.2"
 # nijii's core, beside this app in the repository: the store, rules and emergency logic the
 # hand-written apps (../android, ../ios) use. twinui.toml's [i18n] reads ../i18n/locales,

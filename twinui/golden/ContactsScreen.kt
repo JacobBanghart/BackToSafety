@@ -259,7 +259,7 @@ fun ContactsScreen(modifier: Modifier = Modifier, store: ContactsStore = Contact
         modifier = modifier.fillMaxSize().background(Tokens.background),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
-        ContactsPart8(store)
+        ContactsPart9(store)
     }
 }
 
@@ -441,203 +441,204 @@ private fun ColumnScope.ContactsPart2(store: ContactsStore) {
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
 private fun ColumnScope.ContactsPart3(store: ContactsStore) {
+    Text(
+        text = store.formTitle,
+        style = Tokens.headline,
+        color = Tokens.text,
+        modifier = Modifier.padding(bottom = 24.dp),
+    )
     Column(
-        modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).imePadding().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 56.dp),
+        modifier = Modifier.padding(bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Text(
-            text = store.formTitle,
-            style = Tokens.headline,
-            color = Tokens.text,
-            modifier = Modifier.padding(bottom = 24.dp),
-        )
-        Column(
-            modifier = Modifier.padding(bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            Text(
-                text = store.exprFormatTContactsFormNamelabel,
-                style = Tokens.bodyBold,
-                color = Tokens.text,
-                modifier = Modifier.padding(bottom = 4.dp),
-            )
-            BasicTextField(
-                value = store.formName,
-                onValueChange = { store.model.setFormName(it) },
-                singleLine = true,
-                textStyle = Tokens.field.copy(color = Tokens.text),
-                cursorBrush = SolidColor(Tokens.text),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                modifier = Modifier.fillMaxWidth().height(44.dp).testTag("contacts-form-name").clip(RoundedCornerShape(8.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(8.dp)),
-                decorationBox = { inner ->
-                    Box(Modifier.padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
-                        if (store.formName.isEmpty()) Text(translated("contacts:form.namePlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
-                        inner()
-                    }
-                }
-            )
-        }
-        Column(
-            modifier = Modifier.padding(bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            Text(
-                text = store.exprFormatTContactsFormPhonelabel,
-                style = Tokens.bodyBold,
-                color = Tokens.text,
-                modifier = Modifier.padding(bottom = 4.dp),
-            )
-            var formPhoneField by remember { mutableStateOf(TextFieldValue(store.formPhone, TextRange(store.formPhone.length))) }
-            if (formPhoneField.text != store.formPhone) formPhoneField = TextFieldValue(store.formPhone, TextRange(store.formPhone.length))
-            BasicTextField(
-                value = formPhoneField,
-                onValueChange = { formPhoneField = it; store.model.setFormPhone(it.text); store.model.formatPhone() },
-                singleLine = true,
-                textStyle = Tokens.field.copy(color = Tokens.text),
-                cursorBrush = SolidColor(Tokens.text),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                modifier = Modifier.fillMaxWidth().height(44.dp).testTag("contacts-form-phone").clip(RoundedCornerShape(8.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(8.dp)),
-                decorationBox = { inner ->
-                    Box(Modifier.padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
-                        if (store.formPhone.isEmpty()) Text(translated("contacts:form.phonePlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
-                        inner()
-                    }
-                }
-            )
-        }
-        Column(
-            modifier = Modifier.padding(bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            Text(
-                text = translated("contacts:form.relationshipLabel"),
-                style = Tokens.bodyBold,
-                color = Tokens.text,
-                modifier = Modifier.padding(bottom = 4.dp),
-            )
-            BasicTextField(
-                value = store.formRelationship,
-                onValueChange = { store.model.setFormRelationship(it) },
-                singleLine = true,
-                textStyle = Tokens.field.copy(color = Tokens.text),
-                cursorBrush = SolidColor(Tokens.text),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                modifier = Modifier.fillMaxWidth().height(44.dp).testTag("contacts-form-relationship").clip(RoundedCornerShape(8.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(8.dp)),
-                decorationBox = { inner ->
-                    Box(Modifier.padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
-                        if (store.formRelationship.isEmpty()) Text(translated("contacts:form.relationshipPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
-                        inner()
-                    }
-                }
-            )
-        }
-        Column(
-            modifier = Modifier.padding(bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            Text(
-                text = translated("contacts:form.addressLabel"),
-                style = Tokens.bodyBold,
-                color = Tokens.text,
-                modifier = Modifier.padding(bottom = 4.dp),
-            )
-            BasicTextField(
-                value = store.formAddress,
-                onValueChange = { store.model.setFormAddress(it) },
-                singleLine = false,
-                textStyle = Tokens.field.copy(color = Tokens.text),
-                cursorBrush = SolidColor(Tokens.text),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("contacts-form-address").clip(RoundedCornerShape(8.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(8.dp)),
-                decorationBox = { inner ->
-                    Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
-                        if (store.formAddress.isEmpty()) Text(translated("contacts:form.addressPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
-                        inner()
-                    }
-                }
-            )
-        }
-        Text(
-            text = translated("contacts:form.roleLabel"),
+            text = store.exprFormatTContactsFormNamelabel,
             style = Tokens.bodyBold,
             color = Tokens.text,
             modifier = Modifier.padding(bottom = 4.dp),
         )
-        ContactsPart2(store)
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp).testTag("contacts-form-notify").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.toggleNotify() }.padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = translated("contacts:notifyInEmergency"),
-                    style = Tokens.bodyLarge,
-                    color = Tokens.text,
-                    fontWeight = FontWeight.Medium,
-                )
-                Text(
-                    text = translated("contacts:notifyHint"),
-                    style = Tokens.caption,
-                    color = Tokens.textSecondary,
-                )
-            }
-            Row(
-                modifier = Modifier.width(50.dp).height(30.dp).clip(RoundedCornerShape(15.dp)).background((if (store.formNotify) Tokens.success else Tokens.border)).padding(3.dp),
-                horizontalArrangement = Arrangement.spacedBy(0.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(modifier = Modifier.padding(start = (if (store.formNotify) 20.dp else 0.dp)).size(24.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.paletteWhite), contentAlignment = Alignment.Center) {
+        BasicTextField(
+            value = store.formName,
+            onValueChange = { store.model.setFormName(it) },
+            singleLine = true,
+            textStyle = Tokens.field.copy(color = Tokens.text),
+            cursorBrush = SolidColor(Tokens.text),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            modifier = Modifier.fillMaxWidth().height(44.dp).testTag("contacts-form-name").clip(RoundedCornerShape(8.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(8.dp)),
+            decorationBox = { inner ->
+                Box(Modifier.padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
+                    if (store.formName.isEmpty()) Text(translated("contacts:form.namePlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                    inner()
                 }
             }
-        }
+        )
+    }
+    Column(
+        modifier = Modifier.padding(bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+    ) {
+        Text(
+            text = store.exprFormatTContactsFormPhonelabel,
+            style = Tokens.bodyBold,
+            color = Tokens.text,
+            modifier = Modifier.padding(bottom = 4.dp),
+        )
+        var formPhoneField by remember { mutableStateOf(TextFieldValue(store.formPhone, TextRange(store.formPhone.length))) }
+        if (formPhoneField.text != store.formPhone) formPhoneField = TextFieldValue(store.formPhone, TextRange(store.formPhone.length))
+        BasicTextField(
+            value = formPhoneField,
+            onValueChange = { formPhoneField = it; store.model.setFormPhone(it.text); store.model.formatPhone() },
+            singleLine = true,
+            textStyle = Tokens.field.copy(color = Tokens.text),
+            cursorBrush = SolidColor(Tokens.text),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+            modifier = Modifier.fillMaxWidth().height(44.dp).testTag("contacts-form-phone").clip(RoundedCornerShape(8.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(8.dp)),
+            decorationBox = { inner ->
+                Box(Modifier.padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
+                    if (store.formPhone.isEmpty()) Text(translated("contacts:form.phonePlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                    inner()
+                }
+            }
+        )
+    }
+    Column(
+        modifier = Modifier.padding(bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+    ) {
+        Text(
+            text = translated("contacts:form.relationshipLabel"),
+            style = Tokens.bodyBold,
+            color = Tokens.text,
+            modifier = Modifier.padding(bottom = 4.dp),
+        )
+        BasicTextField(
+            value = store.formRelationship,
+            onValueChange = { store.model.setFormRelationship(it) },
+            singleLine = true,
+            textStyle = Tokens.field.copy(color = Tokens.text),
+            cursorBrush = SolidColor(Tokens.text),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            modifier = Modifier.fillMaxWidth().height(44.dp).testTag("contacts-form-relationship").clip(RoundedCornerShape(8.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(8.dp)),
+            decorationBox = { inner ->
+                Box(Modifier.padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
+                    if (store.formRelationship.isEmpty()) Text(translated("contacts:form.relationshipPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                    inner()
+                }
+            }
+        )
+    }
+    Column(
+        modifier = Modifier.padding(bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+    ) {
+        Text(
+            text = translated("contacts:form.addressLabel"),
+            style = Tokens.bodyBold,
+            color = Tokens.text,
+            modifier = Modifier.padding(bottom = 4.dp),
+        )
+        BasicTextField(
+            value = store.formAddress,
+            onValueChange = { store.model.setFormAddress(it) },
+            singleLine = false,
+            textStyle = Tokens.field.copy(color = Tokens.text),
+            cursorBrush = SolidColor(Tokens.text),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("contacts-form-address").clip(RoundedCornerShape(8.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(8.dp)),
+            decorationBox = { inner ->
+                Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
+                    if (store.formAddress.isEmpty()) Text(translated("contacts:form.addressPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                    inner()
+                }
+            }
+        )
+    }
+    Text(
+        text = translated("contacts:form.roleLabel"),
+        style = Tokens.bodyBold,
+        color = Tokens.text,
+        modifier = Modifier.padding(bottom = 4.dp),
+    )
+    ContactsPart2(store)
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp).testTag("contacts-form-notify").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.toggleNotify() }.padding(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Column(
-            modifier = Modifier.padding(bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
-                text = translated("contacts:form.notesLabel"),
-                style = Tokens.bodyBold,
+                text = translated("contacts:notifyInEmergency"),
+                style = Tokens.bodyLarge,
                 color = Tokens.text,
-                modifier = Modifier.padding(bottom = 4.dp),
+                fontWeight = FontWeight.Medium,
             )
-            BasicTextField(
-                value = store.formNotes,
-                onValueChange = { store.model.setFormNotes(it) },
-                singleLine = false,
-                textStyle = Tokens.field.copy(color = Tokens.text),
-                cursorBrush = SolidColor(Tokens.text),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("contacts-form-notes").clip(RoundedCornerShape(8.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(8.dp)),
-                decorationBox = { inner ->
-                    Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
-                        if (store.formNotes.isEmpty()) Text(translated("contacts:form.notesPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
-                        inner()
-                    }
-                }
+            Text(
+                text = translated("contacts:notifyHint"),
+                style = Tokens.caption,
+                color = Tokens.textSecondary,
             )
         }
-        if (store.exprEditingIsSome) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp).testTag("contacts-form-delete").clip(RoundedCornerShape(8.dp)).background(Tokens.clear).border(1.dp, Tokens.error, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.delete() }.padding(horizontal = 12.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TwinIcon(
-                    imageVector = Icons.Filled.Delete,
-                    contentDescription = null,
-                    tint = Tokens.error,
-                    modifier = Modifier.size(14.dp),
-                )
-                Text(
-                    text = translated("contacts:deleteModal.title"),
-                    style = Tokens.bodyBold,
-                    color = Tokens.error,
-                )
+        Row(
+            modifier = Modifier.width(50.dp).height(30.dp).clip(RoundedCornerShape(15.dp)).background((if (store.formNotify) Tokens.success else Tokens.border)).padding(3.dp),
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(modifier = Modifier.padding(start = (if (store.formNotify) 20.dp else 0.dp)).size(24.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.paletteWhite), contentAlignment = Alignment.Center) {
             }
+        }
+    }
+}
+
+/** ContactsScreen's piece with `contacts-form-notes`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.ContactsPart4(store: ContactsStore) {
+    Column(
+        modifier = Modifier.padding(bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+    ) {
+        Text(
+            text = translated("contacts:form.notesLabel"),
+            style = Tokens.bodyBold,
+            color = Tokens.text,
+            modifier = Modifier.padding(bottom = 4.dp),
+        )
+        BasicTextField(
+            value = store.formNotes,
+            onValueChange = { store.model.setFormNotes(it) },
+            singleLine = false,
+            textStyle = Tokens.field.copy(color = Tokens.text),
+            cursorBrush = SolidColor(Tokens.text),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("contacts-form-notes").clip(RoundedCornerShape(8.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(8.dp)),
+            decorationBox = { inner ->
+                Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
+                    if (store.formNotes.isEmpty()) Text(translated("contacts:form.notesPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                    inner()
+                }
+            }
+        )
+    }
+    if (store.exprEditingIsSome) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp).testTag("contacts-form-delete").clip(RoundedCornerShape(8.dp)).background(Tokens.clear).border(1.dp, Tokens.error, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.delete() }.padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TwinIcon(
+                imageVector = Icons.Filled.Delete,
+                contentDescription = null,
+                tint = Tokens.error,
+                modifier = Modifier.size(14.dp),
+            )
+            Text(
+                text = translated("contacts:deleteModal.title"),
+                style = Tokens.bodyBold,
+                color = Tokens.error,
+            )
         }
     }
 }
@@ -645,7 +646,7 @@ private fun ColumnScope.ContactsPart3(store: ContactsStore) {
 /** ContactsScreen's piece with `contacts-empty-add`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.ContactsPart4(store: ContactsStore) {
+private fun ColumnScope.ContactsPart5(store: ContactsStore) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -695,7 +696,7 @@ private fun ColumnScope.ContactsPart4(store: ContactsStore) {
 /** ContactsScreen's piece. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.ContactsPart5(store: ContactsStore, contact: ContactsContactsRow, index: Int) {
+private fun ColumnScope.ContactsPart6(store: ContactsStore, contact: ContactsContactsRow, index: Int) {
     Box(modifier = Modifier.padding(bottom = 2.dp), contentAlignment = Alignment.TopEnd) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(start = 17.dp, top = 17.dp, end = 17.dp, bottom = 25.dp),
@@ -767,7 +768,7 @@ private fun ColumnScope.ContactsPart5(store: ContactsStore, contact: ContactsCon
 /** ContactsScreen's piece with `contacts-add`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.ContactsPart6(store: ContactsStore) {
+private fun ColumnScope.ContactsPart7(store: ContactsStore) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(top = 18.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -817,7 +818,7 @@ private fun ColumnScope.ContactsPart6(store: ContactsStore) {
 /** ContactsScreen's piece with `contacts-empty-add`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.ContactsPart7(store: ContactsStore) {
+private fun ColumnScope.ContactsPart8(store: ContactsStore) {
     if (store.exprContactsIsEmpty) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(start = 32.dp, top = 60.dp, end = 32.dp, bottom = 32.dp),
@@ -844,7 +845,7 @@ private fun ColumnScope.ContactsPart7(store: ContactsStore) {
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(bottom = 20.dp),
             )
-            ContactsPart4(store)
+            ContactsPart5(store)
         }
     } else {
         Text(
@@ -861,20 +862,26 @@ private fun ColumnScope.ContactsPart7(store: ContactsStore) {
         )
         TwinReorderable(store.contacts, onMove = { from, to -> store.model.moveContact(from.toUInt(), to.toUInt()) }) { index, contact ->
             Column(Modifier.fillMaxWidth()) {
-                ContactsPart5(store, contact, index)
+                ContactsPart6(store, contact, index)
             }
         }
-        ContactsPart6(store)
+        ContactsPart7(store)
     }
 }
 
 /** ContactsScreen's piece with `contacts-title`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.ContactsPart8(store: ContactsStore) {
+private fun ColumnScope.ContactsPart9(store: ContactsStore) {
     if (store.showForm) {
         ContactsPart1(store)
-        ContactsPart3(store)
+        Column(
+            modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).imePadding().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 56.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            ContactsPart3(store)
+            ContactsPart4(store)
+        }
     } else {
         Row(
             modifier = Modifier.padding(12.dp).padding(end = 44.dp),
@@ -912,7 +919,7 @@ private fun ColumnScope.ContactsPart8(store: ContactsStore) {
             modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).imePadding().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 56.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
-            ContactsPart7(store)
+            ContactsPart8(store)
         }
     }
 }
