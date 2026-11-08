@@ -383,48 +383,11 @@ fun PlacesScreen(modifier: Modifier = Modifier, store: PlacesStore = PlacesStore
         modifier = modifier.fillMaxSize().background(Tokens.background),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
-        if (store.showForm) {
-            PlacesPart1(store)
-            PlacesPart2(store)
-        } else {
-            Row(
-                modifier = Modifier.padding(12.dp).padding(end = 44.dp),
-                horizontalArrangement = Arrangement.spacedBy(0.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(
-                    modifier = Modifier.testTag("destinations-back").clickable(role = Role.Button) { store.model.back() }.padding(end = 22.dp),
-                    horizontalArrangement = Arrangement.spacedBy(0.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TwinIcon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                        contentDescription = translated("common:back"),
-                        tint = Tokens.tint,
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
-                Row(
-                    modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = store.heading,
-                        style = Tokens.title,
-                        color = Tokens.text,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.testTag("destinations-title"),
-                    )
-                }
-            }
-            PlacesPart6(store)
-        }
+        PlacesPart8(store)
         if (store.exprViewingIsSome) {
             Dialog(onDismissRequest = { store.model.closeDetail() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).semantics { testTagsAsResourceId = true }) {
-                    PlacesPart7(store)
+                    PlacesPart9(store)
                 }
             }
         }
@@ -489,285 +452,286 @@ private fun ColumnScope.PlacesPart1(store: PlacesStore) {
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
 private fun ColumnScope.PlacesPart2(store: PlacesStore) {
+    Text(
+        text = store.formTitle,
+        style = Tokens.headline,
+        color = Tokens.text,
+        modifier = Modifier.padding(bottom = 8.dp),
+    )
+    Text(
+        text = translated("destinations:form.hint"),
+        style = Tokens.body,
+        color = Tokens.textSecondary,
+        modifier = Modifier.padding(bottom = 24.dp),
+    )
     Column(
-        modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).imePadding().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 56.dp),
+        modifier = Modifier.padding(bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Text(
-            text = store.formTitle,
-            style = Tokens.headline,
-            color = Tokens.text,
-            modifier = Modifier.padding(bottom = 8.dp),
-        )
-        Text(
-            text = translated("destinations:form.hint"),
-            style = Tokens.body,
-            color = Tokens.textSecondary,
-            modifier = Modifier.padding(bottom = 24.dp),
-        )
-        Column(
-            modifier = Modifier.padding(bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            Text(
-                text = store.exprFormatTDestinationsFormNamelabel,
-                style = Tokens.bodyBold,
-                color = Tokens.text,
-                modifier = Modifier.padding(bottom = 4.dp),
-            )
-            BasicTextField(
-                value = store.formName,
-                onValueChange = { store.model.setFormName(it) },
-                singleLine = true,
-                textStyle = Tokens.field.copy(color = Tokens.text),
-                cursorBrush = SolidColor(Tokens.text),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                modifier = Modifier.fillMaxWidth().height(44.dp).testTag("destinations-form-name").clip(RoundedCornerShape(8.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(8.dp)),
-                decorationBox = { inner ->
-                    Box(Modifier.padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
-                        if (store.formName.isEmpty()) Text(translated("destinations:form.namePlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
-                        inner()
-                    }
-                }
-            )
-        }
-        Text(
-            text = translated("destinations:form.categoryLabel"),
+            text = store.exprFormatTDestinationsFormNamelabel,
             style = Tokens.bodyBold,
             color = Tokens.text,
             modifier = Modifier.padding(bottom = 4.dp),
         )
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            store.categories.forEachIndexed { index, category ->
-                Row(
-                    modifier = Modifier.testTag(category.tag).clip(RoundedCornerShape(8.dp)).background((if (!category.chosen) Tokens.inputBackground else (if (category.water) Tokens.warning else Tokens.accent))).border(1.dp, (if (!category.chosen) Tokens.inputBorder else (if (category.water) Tokens.warning else Tokens.accent)), RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.chooseCategory(index.toUInt()) }.padding(horizontal = 12.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TwinIcon(
-                        imageVector = twinIcon(category.icon),
-                        contentDescription = null,
-                        tint = (if (!category.chosen) Tokens.icon else (if (category.water) Tokens.onStatus else Tokens.onPrimary)),
-                        modifier = Modifier.size(14.dp),
-                    )
-                    Text(
-                        text = category.words,
-                        style = Tokens.caption,
-                        color = (if (!category.chosen) Tokens.text else (if (category.water) Tokens.onStatus else Tokens.onPrimary)),
-                        fontWeight = FontWeight.Medium,
-                    )
+        BasicTextField(
+            value = store.formName,
+            onValueChange = { store.model.setFormName(it) },
+            singleLine = true,
+            textStyle = Tokens.field.copy(color = Tokens.text),
+            cursorBrush = SolidColor(Tokens.text),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            modifier = Modifier.fillMaxWidth().height(44.dp).testTag("destinations-form-name").clip(RoundedCornerShape(8.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(8.dp)),
+            decorationBox = { inner ->
+                Box(Modifier.padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
+                    if (store.formName.isEmpty()) Text(translated("destinations:form.namePlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                    inner()
                 }
             }
-        }
-        if (store.formCategoryIsWater) {
+        )
+    }
+    Text(
+        text = translated("destinations:form.categoryLabel"),
+        style = Tokens.bodyBold,
+        color = Tokens.text,
+        modifier = Modifier.padding(bottom = 4.dp),
+    )
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        store.categories.forEachIndexed { index, category ->
             Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(8.dp)).background(Tokens.paletteAmber500A82).padding(10.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.testTag(category.tag).clip(RoundedCornerShape(8.dp)).background((if (!category.chosen) Tokens.inputBackground else (if (category.water) Tokens.warning else Tokens.accent))).border(1.dp, (if (!category.chosen) Tokens.inputBorder else (if (category.water) Tokens.warning else Tokens.accent)), RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.chooseCategory(index.toUInt()) }.padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 TwinIcon(
-                    imageVector = Icons.Filled.Warning,
+                    imageVector = twinIcon(category.icon),
                     contentDescription = null,
-                    tint = Tokens.warning,
-                    modifier = Modifier.size(16.dp),
+                    tint = (if (!category.chosen) Tokens.icon else (if (category.water) Tokens.onStatus else Tokens.onPrimary)),
+                    modifier = Modifier.size(14.dp),
                 )
                 Text(
-                    text = translated("destinations:waterWarning"),
+                    text = category.words,
                     style = Tokens.caption,
-                    color = Tokens.warning,
+                    color = (if (!category.chosen) Tokens.text else (if (category.water) Tokens.onStatus else Tokens.onPrimary)),
+                    fontWeight = FontWeight.Medium,
                 )
             }
         }
-        if (store.formCategoryIsOther) {
-            Column(
-                modifier = Modifier.padding(top = 8.dp).padding(bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
-                Text(
-                    text = translated("destinations:form.otherCategoryLabel"),
-                    style = Tokens.bodyBold,
-                    color = Tokens.text,
-                    modifier = Modifier.padding(bottom = 4.dp),
-                )
-                BasicTextField(
-                    value = store.formOtherLabel,
-                    onValueChange = { store.model.setFormOtherLabel(it) },
-                    singleLine = true,
-                    textStyle = Tokens.field.copy(color = Tokens.text),
-                    cursorBrush = SolidColor(Tokens.text),
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                    modifier = Modifier.fillMaxWidth().height(44.dp).testTag("destinations-form-other-category").clip(RoundedCornerShape(8.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(8.dp)),
-                    decorationBox = { inner ->
-                        Box(Modifier.padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
-                            if (store.formOtherLabel.isEmpty()) Text(translated("destinations:form.otherCategoryPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
-                            inner()
-                        }
-                    }
-                )
-            }
-        }
-        Text(
-            text = translated("destinations:form.riskLabel"),
-            style = Tokens.bodyBold,
-            color = Tokens.text,
-            modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
-        )
+    }
+    if (store.formCategoryIsWater) {
         Row(
-            modifier = Modifier.padding(bottom = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(8.dp)).background(Tokens.paletteAmber500A82).padding(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = translated("destinations:riskLevels.high"),
-                style = Tokens.body,
-                color = (if (store.formRiskIsHigh) Tokens.onStatus else Tokens.error),
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f).testTag("destinations-form-risk-high").clip(RoundedCornerShape(8.dp)).background((if (store.formRiskIsHigh) Tokens.error else Tokens.clear)).border(2.dp, Tokens.error, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormRiskToHigh() }.padding(vertical = 12.dp),
+            TwinIcon(
+                imageVector = Icons.Filled.Warning,
+                contentDescription = null,
+                tint = Tokens.warning,
+                modifier = Modifier.size(16.dp),
             )
             Text(
-                text = translated("destinations:riskLevels.medium"),
-                style = Tokens.body,
-                color = (if (store.formRiskIsMedium) Tokens.onStatus else Tokens.warning),
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f).testTag("destinations-form-risk-medium").clip(RoundedCornerShape(8.dp)).background((if (store.formRiskIsMedium) Tokens.warning else Tokens.clear)).border(2.dp, Tokens.warning, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormRiskToMedium() }.padding(vertical = 12.dp),
-            )
-            Text(
-                text = translated("destinations:riskLevels.low"),
-                style = Tokens.body,
-                color = (if (store.formRiskIsLow) Tokens.onStatus else Tokens.success),
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f).testTag("destinations-form-risk-low").clip(RoundedCornerShape(8.dp)).background((if (store.formRiskIsLow) Tokens.success else Tokens.clear)).border(2.dp, Tokens.success, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormRiskToLow() }.padding(vertical = 12.dp),
+                text = translated("destinations:waterWarning"),
+                style = Tokens.caption,
+                color = Tokens.warning,
             )
         }
+    }
+    if (store.formCategoryIsOther) {
         Column(
-            modifier = Modifier.padding(bottom = 12.dp),
+            modifier = Modifier.padding(top = 8.dp).padding(bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Text(
-                text = translated("destinations:form.addressLabel"),
+                text = translated("destinations:form.otherCategoryLabel"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
                 modifier = Modifier.padding(bottom = 4.dp),
             )
             BasicTextField(
-                value = store.formAddress,
-                onValueChange = { store.model.setFormAddress(it) },
-                singleLine = false,
-                textStyle = Tokens.field.copy(color = Tokens.text),
-                cursorBrush = SolidColor(Tokens.text),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("destinations-form-address").clip(RoundedCornerShape(8.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(8.dp)),
-                decorationBox = { inner ->
-                    Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
-                        if (store.formAddress.isEmpty()) Text(translated("destinations:form.addressPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
-                        inner()
-                    }
-                }
-            )
-        }
-        Column(
-            modifier = Modifier.padding(bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            Text(
-                text = translated("destinations:form.distanceLabel"),
-                style = Tokens.bodyBold,
-                color = Tokens.text,
-                modifier = Modifier.padding(bottom = 4.dp),
-            )
-            BasicTextField(
-                value = store.formDistance,
-                onValueChange = { store.model.setFormDistance(it) },
+                value = store.formOtherLabel,
+                onValueChange = { store.model.setFormOtherLabel(it) },
                 singleLine = true,
                 textStyle = Tokens.field.copy(color = Tokens.text),
                 cursorBrush = SolidColor(Tokens.text),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                modifier = Modifier.fillMaxWidth().height(44.dp).testTag("destinations-form-distance").clip(RoundedCornerShape(8.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(8.dp)),
+                modifier = Modifier.fillMaxWidth().height(44.dp).testTag("destinations-form-other-category").clip(RoundedCornerShape(8.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(8.dp)),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
-                        if (store.formDistance.isEmpty()) Text(translated("destinations:form.distancePlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                        if (store.formOtherLabel.isEmpty()) Text(translated("destinations:form.otherCategoryPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
                         inner()
                     }
                 }
             )
         }
-        Column(
-            modifier = Modifier.padding(bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            Text(
-                text = translated("destinations:form.whyLabel"),
-                style = Tokens.bodyBold,
-                color = Tokens.text,
-                modifier = Modifier.padding(bottom = 4.dp),
-            )
-            BasicTextField(
-                value = store.formReason,
-                onValueChange = { store.model.setFormReason(it) },
-                singleLine = false,
-                textStyle = Tokens.field.copy(color = Tokens.text),
-                cursorBrush = SolidColor(Tokens.text),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("destinations-form-reason").clip(RoundedCornerShape(8.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(8.dp)),
-                decorationBox = { inner ->
-                    Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
-                        if (store.formReason.isEmpty()) Text(translated("destinations:form.whyPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
-                        inner()
-                    }
+    }
+    Text(
+        text = translated("destinations:form.riskLabel"),
+        style = Tokens.bodyBold,
+        color = Tokens.text,
+        modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
+    )
+    Row(
+        modifier = Modifier.padding(bottom = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = translated("destinations:riskLevels.high"),
+            style = Tokens.body,
+            color = (if (store.formRiskIsHigh) Tokens.onStatus else Tokens.error),
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.weight(1f).testTag("destinations-form-risk-high").clip(RoundedCornerShape(8.dp)).background((if (store.formRiskIsHigh) Tokens.error else Tokens.clear)).border(2.dp, Tokens.error, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormRiskToHigh() }.padding(vertical = 12.dp),
+        )
+        Text(
+            text = translated("destinations:riskLevels.medium"),
+            style = Tokens.body,
+            color = (if (store.formRiskIsMedium) Tokens.onStatus else Tokens.warning),
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.weight(1f).testTag("destinations-form-risk-medium").clip(RoundedCornerShape(8.dp)).background((if (store.formRiskIsMedium) Tokens.warning else Tokens.clear)).border(2.dp, Tokens.warning, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormRiskToMedium() }.padding(vertical = 12.dp),
+        )
+        Text(
+            text = translated("destinations:riskLevels.low"),
+            style = Tokens.body,
+            color = (if (store.formRiskIsLow) Tokens.onStatus else Tokens.success),
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.weight(1f).testTag("destinations-form-risk-low").clip(RoundedCornerShape(8.dp)).background((if (store.formRiskIsLow) Tokens.success else Tokens.clear)).border(2.dp, Tokens.success, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormRiskToLow() }.padding(vertical = 12.dp),
+        )
+    }
+    Column(
+        modifier = Modifier.padding(bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+    ) {
+        Text(
+            text = translated("destinations:form.addressLabel"),
+            style = Tokens.bodyBold,
+            color = Tokens.text,
+            modifier = Modifier.padding(bottom = 4.dp),
+        )
+        BasicTextField(
+            value = store.formAddress,
+            onValueChange = { store.model.setFormAddress(it) },
+            singleLine = false,
+            textStyle = Tokens.field.copy(color = Tokens.text),
+            cursorBrush = SolidColor(Tokens.text),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("destinations-form-address").clip(RoundedCornerShape(8.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(8.dp)),
+            decorationBox = { inner ->
+                Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
+                    if (store.formAddress.isEmpty()) Text(translated("destinations:form.addressPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                    inner()
                 }
-            )
-        }
-        Column(
-            modifier = Modifier.padding(bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            Text(
-                text = translated("destinations:form.notesLabel"),
-                style = Tokens.bodyBold,
-                color = Tokens.text,
-                modifier = Modifier.padding(bottom = 4.dp),
-            )
-            BasicTextField(
-                value = store.formNotes,
-                onValueChange = { store.model.setFormNotes(it) },
-                singleLine = false,
-                textStyle = Tokens.field.copy(color = Tokens.text),
-                cursorBrush = SolidColor(Tokens.text),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("destinations-form-notes").clip(RoundedCornerShape(8.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(8.dp)),
-                decorationBox = { inner ->
-                    Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
-                        if (store.formNotes.isEmpty()) Text(translated("destinations:form.notesPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
-                        inner()
-                    }
-                }
-            )
-        }
-        if (store.exprEditingIsSome) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp).testTag("destinations-form-delete").clip(RoundedCornerShape(8.dp)).background(Tokens.clear).border(1.dp, Tokens.error, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.delete() }.padding(horizontal = 12.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TwinIcon(
-                    imageVector = Icons.Filled.Delete,
-                    contentDescription = null,
-                    tint = Tokens.error,
-                    modifier = Modifier.size(14.dp),
-                )
-                Text(
-                    text = translated("destinations:deleteModal.title"),
-                    style = Tokens.bodyBold,
-                    color = Tokens.error,
-                )
             }
+        )
+    }
+    Column(
+        modifier = Modifier.padding(bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+    ) {
+        Text(
+            text = translated("destinations:form.distanceLabel"),
+            style = Tokens.bodyBold,
+            color = Tokens.text,
+            modifier = Modifier.padding(bottom = 4.dp),
+        )
+        BasicTextField(
+            value = store.formDistance,
+            onValueChange = { store.model.setFormDistance(it) },
+            singleLine = true,
+            textStyle = Tokens.field.copy(color = Tokens.text),
+            cursorBrush = SolidColor(Tokens.text),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            modifier = Modifier.fillMaxWidth().height(44.dp).testTag("destinations-form-distance").clip(RoundedCornerShape(8.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(8.dp)),
+            decorationBox = { inner ->
+                Box(Modifier.padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
+                    if (store.formDistance.isEmpty()) Text(translated("destinations:form.distancePlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                    inner()
+                }
+            }
+        )
+    }
+}
+
+/** PlacesScreen's piece with `destinations-form-reason`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.PlacesPart3(store: PlacesStore) {
+    Column(
+        modifier = Modifier.padding(bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+    ) {
+        Text(
+            text = translated("destinations:form.whyLabel"),
+            style = Tokens.bodyBold,
+            color = Tokens.text,
+            modifier = Modifier.padding(bottom = 4.dp),
+        )
+        BasicTextField(
+            value = store.formReason,
+            onValueChange = { store.model.setFormReason(it) },
+            singleLine = false,
+            textStyle = Tokens.field.copy(color = Tokens.text),
+            cursorBrush = SolidColor(Tokens.text),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("destinations-form-reason").clip(RoundedCornerShape(8.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(8.dp)),
+            decorationBox = { inner ->
+                Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
+                    if (store.formReason.isEmpty()) Text(translated("destinations:form.whyPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                    inner()
+                }
+            }
+        )
+    }
+    Column(
+        modifier = Modifier.padding(bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+    ) {
+        Text(
+            text = translated("destinations:form.notesLabel"),
+            style = Tokens.bodyBold,
+            color = Tokens.text,
+            modifier = Modifier.padding(bottom = 4.dp),
+        )
+        BasicTextField(
+            value = store.formNotes,
+            onValueChange = { store.model.setFormNotes(it) },
+            singleLine = false,
+            textStyle = Tokens.field.copy(color = Tokens.text),
+            cursorBrush = SolidColor(Tokens.text),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("destinations-form-notes").clip(RoundedCornerShape(8.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(8.dp)),
+            decorationBox = { inner ->
+                Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.TopStart) {
+                    if (store.formNotes.isEmpty()) Text(translated("destinations:form.notesPlaceholder"), style = Tokens.field, color = Tokens.inputPlaceholder)
+                    inner()
+                }
+            }
+        )
+    }
+    if (store.exprEditingIsSome) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp).testTag("destinations-form-delete").clip(RoundedCornerShape(8.dp)).background(Tokens.clear).border(1.dp, Tokens.error, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.delete() }.padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TwinIcon(
+                imageVector = Icons.Filled.Delete,
+                contentDescription = null,
+                tint = Tokens.error,
+                modifier = Modifier.size(14.dp),
+            )
+            Text(
+                text = translated("destinations:deleteModal.title"),
+                style = Tokens.bodyBold,
+                color = Tokens.error,
+            )
         }
     }
 }
@@ -775,7 +739,7 @@ private fun ColumnScope.PlacesPart2(store: PlacesStore) {
 /** PlacesScreen's piece with `destinations-empty-add`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.PlacesPart3(store: PlacesStore) {
+private fun ColumnScope.PlacesPart4(store: PlacesStore) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(32.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -824,7 +788,7 @@ private fun ColumnScope.PlacesPart3(store: PlacesStore) {
 /** PlacesScreen's piece. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.PlacesPart4(store: PlacesStore, place: PlacesPlacesRow) {
+private fun ColumnScope.PlacesPart5(store: PlacesStore, place: PlacesPlacesRow) {
     Row(
         modifier = Modifier,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -870,7 +834,7 @@ private fun ColumnScope.PlacesPart4(store: PlacesStore, place: PlacesPlacesRow) 
 /** PlacesScreen's piece. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.PlacesPart5(store: PlacesStore, place: PlacesPlacesRow, index: Int) {
+private fun ColumnScope.PlacesPart6(store: PlacesStore, place: PlacesPlacesRow, index: Int) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).testTag(place.exprFormatDestinationsItemIndex).clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.view(index.toUInt()) }.padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -902,7 +866,7 @@ private fun ColumnScope.PlacesPart5(store: PlacesStore, place: PlacesPlacesRow, 
                 modifier = Modifier.size(40.dp).testTag(place.exprFormatDestinationsItemIndexEdit).clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.edit(index.toUInt()) }.wrapContentSize().size(18.dp),
             )
         }
-        PlacesPart4(store, place)
+        PlacesPart5(store, place)
         if (!place.exprPlaceAddressIsEmpty) {
             Row(
                 modifier = Modifier.fillMaxWidth().testTag(place.exprFormatDestinationsItemIndexMaps).clickable(role = Role.Button) { store.model.maps(index.toUInt()) },
@@ -930,7 +894,7 @@ private fun ColumnScope.PlacesPart5(store: PlacesStore, place: PlacesPlacesRow, 
 /** PlacesScreen's piece with `destinations-empty-add`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.PlacesPart6(store: PlacesStore) {
+private fun ColumnScope.PlacesPart7(store: PlacesStore) {
     Column(
         modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).imePadding().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 56.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
@@ -953,7 +917,7 @@ private fun ColumnScope.PlacesPart6(store: PlacesStore) {
             )
         }
         if (store.exprPlacesIsEmpty) {
-            PlacesPart3(store)
+            PlacesPart4(store)
         } else {
             Text(
                 text = store.tCommonNLocations,
@@ -969,7 +933,7 @@ private fun ColumnScope.PlacesPart6(store: PlacesStore) {
             )
             TwinReorderable(store.places, onMove = { from, to -> store.model.movePlace(from.toUInt(), to.toUInt()) }) { index, place ->
                 Column(Modifier.fillMaxWidth()) {
-                    PlacesPart5(store, place, index)
+                    PlacesPart6(store, place, index)
                 }
             }
             Row(
@@ -993,10 +957,60 @@ private fun ColumnScope.PlacesPart6(store: PlacesStore) {
     }
 }
 
+/** PlacesScreen's piece with `destinations-title`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.PlacesPart8(store: PlacesStore) {
+    if (store.showForm) {
+        PlacesPart1(store)
+        Column(
+            modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).imePadding().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 56.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            PlacesPart2(store)
+            PlacesPart3(store)
+        }
+    } else {
+        Row(
+            modifier = Modifier.padding(12.dp).padding(end = 44.dp),
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(
+                modifier = Modifier.testTag("destinations-back").clickable(role = Role.Button) { store.model.back() }.padding(end = 22.dp),
+                horizontalArrangement = Arrangement.spacedBy(0.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TwinIcon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                    contentDescription = translated("common:back"),
+                    tint = Tokens.tint,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+            Row(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = store.heading,
+                    style = Tokens.title,
+                    color = Tokens.text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.testTag("destinations-title"),
+                )
+            }
+        }
+        PlacesPart7(store)
+    }
+}
+
 /** PlacesScreen's piece with `destinations-detail-maps`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.PlacesPart7(store: PlacesStore) {
+private fun ColumnScope.PlacesPart9(store: PlacesStore) {
     Column(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(16.dp)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
