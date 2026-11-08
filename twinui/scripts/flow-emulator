@@ -2,16 +2,18 @@
 # A fresh emulator for running nijii's Maestro flows (../maestro/flows) against the twinui app:
 # boots AVD (default nijii-pixel7) on PORT (default 5580), prepares it as nijii's harness does,
 # seeds the address book, and installs the app (scripts/twinui run android). A fresh one per flow
-# run: nijii-watchdog stops an emulator at 12 GB resident. The image renders on the host
-# (lavapipe), whose frames' memory tcmalloc kept (12 GB within minutes);
-# TCMALLOC_AGGRESSIVE_DECOMMIT hands it back (5 to 8 GB).
+# run: nijii-watchdog stops an emulator at 12 GB resident. The image can't render in the guest, so
+# `-gpu guest` renders on the host (lavapipe), and its GLES kept every app process that died
+# (Maestro's launchApp and clearState kill the app) with its render threads: 140 MB each, 12 GB
+# within 60 relaunches. -feature GuestAngle draws the guest's GLES with ANGLE on Vulkan, which
+# frees them: 4.6 GB through 200 relaunches. TCMALLOC_AGGRESSIVE_DECOMMIT hands back what's freed.
 #
 #   scripts/flow-emulator && (cd .. && maestro test maestro/flows/contacts.yaml)
 set -uo pipefail
 app="$(cd "$(dirname "$0")/.." && pwd)"
 repo="$(dirname "$app")"
 SDK="${ANDROID_HOME:-$HOME/.local/share/mise/installs/android-sdk/23.0}"
-# PORT runs another one beside it (5582, 5584…): each emulator takes 5 to 10 GB.
+# PORT runs another one beside it (5582, 5584…): each emulator takes about 5 GB.
 PORT="${PORT:-5580}"
 export ANDROID_HOME="$SDK" ANDROID_SERIAL="emulator-$PORT"
 ADB="$SDK/platform-tools/adb"
@@ -21,7 +23,7 @@ timeout 30 "$ADB" emu kill >/dev/null 2>&1; sleep 8
 pkill -f "qemu-syste[m].*-port $PORT( |$)" 2>/dev/null && sleep 5
 for try in 1 2 3; do
   TCMALLOC_AGGRESSIVE_DECOMMIT=true nohup nice -n 10 "$SDK/emulator/emulator" -avd "${AVD:-nijii-pixel7}" -port "$PORT" -read-only -no-window -no-audio \
-    -no-boot-anim -gpu "${GPU:-guest}" -no-snapshot -no-metrics >"$app/target/flow-emulator-$PORT.log" 2>&1 &
+    -no-boot-anim -gpu "${GPU:-guest}" -feature GuestAngle -no-snapshot -no-metrics >"$app/target/flow-emulator-$PORT.log" 2>&1 &
   sleep 5
   timeout 400 "$ADB" wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done' && break
   [ "$try" -lt 3 ] || { echo "flow-emulator: no boot" >&2; exit 1; }
