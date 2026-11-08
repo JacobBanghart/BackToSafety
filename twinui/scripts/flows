@@ -34,7 +34,7 @@ for flow in "${flows[@]}"; do
     (cd "$repo" && timeout 1200 mise exec -- maestro --device "$serial" test --no-ansi "maestro/flows/$flow.yaml") \
       > "$out/$flow.txt" 2>&1
     code=$?
-    [ $code -ne 0 ] && grep -q "was requested, but it is not connected" "$out/$flow.txt" || break
+    [ $code -ne 0 ] && grep -qE "was requested, but it is not connected|device offline" "$out/$flow.txt" || break
   done
   # What the app logged (twinui's tag: Rust's log, e.g. nijii's analytics events in a debug build).
   timeout 60 "$ADB" -s "$serial" logcat -d -s twinui > "$out/$flow.logcat.txt" 2>&1
