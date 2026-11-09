@@ -978,7 +978,7 @@ checksum = "06bdbd8cfc056b8d2e2e85f29b56a3bdbecb527cef81eb39e3e7b98af4652770"
 [[package]]
 name = "twinui"
 version = "0.1.0"
-source = "git+https://github.com/JacobBanghart/twinui?rev=7744996c38f3300c6ba7b6fd0dce74d90d7d2929#7744996c38f3300c6ba7b6fd0dce74d90d7d2929"
+source = "git+https://github.com/JacobBanghart/twinui?rev=3365425b39f600cbe072b3b6c5c1e82c3b4a8335#3365425b39f600cbe072b3b6c5c1e82c3b4a8335"
 dependencies = [
  "android_logger",
  "intl_pluralrules",
@@ -991,7 +991,7 @@ dependencies = [
 [[package]]
 name = "twinui-contacts"
 version = "0.1.0"
-source = "git+https://github.com/JacobBanghart/twinui?rev=7744996c38f3300c6ba7b6fd0dce74d90d7d2929#7744996c38f3300c6ba7b6fd0dce74d90d7d2929"
+source = "git+https://github.com/JacobBanghart/twinui?rev=3365425b39f600cbe072b3b6c5c1e82c3b4a8335#3365425b39f600cbe072b3b6c5c1e82c3b4a8335"
 dependencies = [
  "log",
  "twinui",
@@ -1001,7 +1001,7 @@ dependencies = [
 [[package]]
 name = "twinui-dsl"
 version = "0.1.0"
-source = "git+https://github.com/JacobBanghart/twinui?rev=7744996c38f3300c6ba7b6fd0dce74d90d7d2929#7744996c38f3300c6ba7b6fd0dce74d90d7d2929"
+source = "git+https://github.com/JacobBanghart/twinui?rev=3365425b39f600cbe072b3b6c5c1e82c3b4a8335#3365425b39f600cbe072b3b6c5c1e82c3b4a8335"
 dependencies = [
  "heck",
  "naga",
@@ -1015,7 +1015,7 @@ dependencies = [
 [[package]]
 name = "twinui-haptics"
 version = "0.1.0"
-source = "git+https://github.com/JacobBanghart/twinui?rev=7744996c38f3300c6ba7b6fd0dce74d90d7d2929#7744996c38f3300c6ba7b6fd0dce74d90d7d2929"
+source = "git+https://github.com/JacobBanghart/twinui?rev=3365425b39f600cbe072b3b6c5c1e82c3b4a8335#3365425b39f600cbe072b3b6c5c1e82c3b4a8335"
 dependencies = [
  "log",
  "uniffi",
@@ -1024,7 +1024,7 @@ dependencies = [
 [[package]]
 name = "twinui-links"
 version = "0.1.0"
-source = "git+https://github.com/JacobBanghart/twinui?rev=7744996c38f3300c6ba7b6fd0dce74d90d7d2929#7744996c38f3300c6ba7b6fd0dce74d90d7d2929"
+source = "git+https://github.com/JacobBanghart/twinui?rev=3365425b39f600cbe072b3b6c5c1e82c3b4a8335#3365425b39f600cbe072b3b6c5c1e82c3b4a8335"
 dependencies = [
  "log",
  "twinui",
@@ -1034,7 +1034,7 @@ dependencies = [
 [[package]]
 name = "twinui-macros"
 version = "0.1.0"
-source = "git+https://github.com/JacobBanghart/twinui?rev=7744996c38f3300c6ba7b6fd0dce74d90d7d2929#7744996c38f3300c6ba7b6fd0dce74d90d7d2929"
+source = "git+https://github.com/JacobBanghart/twinui?rev=3365425b39f600cbe072b3b6c5c1e82c3b4a8335#3365425b39f600cbe072b3b6c5c1e82c3b4a8335"
 dependencies = [
  "twinui-dsl",
 ]
@@ -1042,7 +1042,7 @@ dependencies = [
 [[package]]
 name = "twinui-notifications"
 version = "0.1.0"
-source = "git+https://github.com/JacobBanghart/twinui?rev=7744996c38f3300c6ba7b6fd0dce74d90d7d2929#7744996c38f3300c6ba7b6fd0dce74d90d7d2929"
+source = "git+https://github.com/JacobBanghart/twinui?rev=3365425b39f600cbe072b3b6c5c1e82c3b4a8335#3365425b39f600cbe072b3b6c5c1e82c3b4a8335"
 dependencies = [
  "log",
  "twinui",
@@ -1052,7 +1052,7 @@ dependencies = [
 [[package]]
 name = "twinui-photos"
 version = "0.1.0"
-source = "git+https://github.com/JacobBanghart/twinui?rev=7744996c38f3300c6ba7b6fd0dce74d90d7d2929#7744996c38f3300c6ba7b6fd0dce74d90d7d2929"
+source = "git+https://github.com/JacobBanghart/twinui?rev=3365425b39f600cbe072b3b6c5c1e82c3b4a8335#3365425b39f600cbe072b3b6c5c1e82c3b4a8335"
 dependencies = [
  "log",
  "twinui",
@@ -1062,7 +1062,7 @@ dependencies = [
 [[package]]
 name = "twinui-posthog"
 version = "0.1.0"
-source = "git+https://github.com/JacobBanghart/twinui?rev=7744996c38f3300c6ba7b6fd0dce74d90d7d2929#7744996c38f3300c6ba7b6fd0dce74d90d7d2929"
+source = "git+https://github.com/JacobBanghart/twinui?rev=3365425b39f600cbe072b3b6c5c1e82c3b4a8335#3365425b39f600cbe072b3b6c5c1e82c3b4a8335"
 dependencies = [
  "log",
  "serde_json",

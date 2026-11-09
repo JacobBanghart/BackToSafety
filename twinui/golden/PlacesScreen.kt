@@ -349,26 +349,41 @@ private fun twinIcon(name: String): androidx.compose.ui.graphics.vector.ImageVec
     "arrow.clockwise" -> Icons.Filled.Refresh
     "ellipsis" -> Icons.Filled.MoreVert
     "line.3.horizontal" -> Icons.Filled.Menu
+    "airplane" -> Icons.Filled.Flight
+    "bookmark.fill" -> Icons.Filled.Bookmark
+    "briefcase.fill" -> Icons.Filled.Work
+    "bubble.left.fill" -> Icons.Filled.ChatBubble
+    "building.columns.fill" -> Icons.Filled.AccountBalance
+    "camera.fill" -> Icons.Filled.CameraAlt
+    "clock.fill" -> Icons.Filled.Schedule
+    "cloud.fill" -> Icons.Filled.Cloud
+    "cross.fill" -> Icons.Filled.LocalHospital
+    "cup.and.saucer.fill" -> Icons.Filled.LocalCafe
+    "doc.on.clipboard.fill" -> Icons.Filled.ContentPaste
+    "drop.fill" -> Icons.Filled.WaterDrop
+    "eye.fill" -> Icons.Filled.Visibility
+    "figure.walk" -> Icons.AutoMirrored.Filled.DirectionsWalk
+    "flag.fill" -> Icons.Filled.Flag
+    "folder.fill" -> Icons.Filled.Folder
+    "fork.knife" -> Icons.Filled.Restaurant
+    "gift.fill" -> Icons.Filled.CardGiftcard
+    "globe" -> Icons.Filled.Language
+    "link" -> Icons.Filled.Link
+    "mappin.and.ellipse" -> Icons.Filled.PinDrop
+    "moon.fill" -> Icons.Filled.DarkMode
+    "music.note" -> Icons.Filled.MusicNote
+    "note.text" -> Icons.AutoMirrored.Filled.Notes
     "paintbrush.fill" -> Icons.Filled.Brush
-    "square.and.arrow.down" -> Icons.Filled.Download
     "person.2.fill" -> Icons.Filled.People
     "phone.connection.fill" -> Icons.Filled.PhoneInTalk
-    "clock.fill" -> Icons.Filled.Schedule
-    "eye.fill" -> Icons.Filled.Visibility
-    "cross.fill" -> Icons.Filled.LocalHospital
-    "bubble.left.fill" -> Icons.Filled.ChatBubble
-    "doc.on.clipboard.fill" -> Icons.Filled.ContentPaste
-    "camera.fill" -> Icons.Filled.CameraAlt
-    "drop.fill" -> Icons.Filled.WaterDrop
-    "briefcase.fill" -> Icons.Filled.Work
-    "building.columns.fill" -> Icons.Filled.AccountBalance
-    "fork.knife" -> Icons.Filled.Restaurant
-    "figure.walk" -> Icons.AutoMirrored.Filled.DirectionsWalk
-    "mappin.and.ellipse" -> Icons.Filled.PinDrop
+    "photo" -> Icons.Filled.Image
+    "printer.fill" -> Icons.Filled.Print
     "questionmark.circle" -> Icons.AutoMirrored.Filled.HelpOutline
-    "note.text" -> Icons.AutoMirrored.Filled.Notes
+    "square.and.arrow.down" -> Icons.Filled.Download
+    "sun.max.fill" -> Icons.Filled.WbSunny
+    "tag.fill" -> Icons.Filled.LocalOffer
+    "ticket.fill" -> Icons.Filled.ConfirmationNumber
     "wrench.fill" -> Icons.Filled.Build
-    "globe" -> Icons.Filled.Language
     else -> Icons.Filled.Info
 }
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
