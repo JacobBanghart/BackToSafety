@@ -15,14 +15,14 @@ crate-type = ["lib", "cdylib", "staticlib"]
 # installs it from the commit in Cargo.lock). The repository is private: .cargo/config.toml has
 # cargo fetch it with the git CLI, so git's own credentials reach it. Bumping it: README.md, "The
 # twinui app".
-twinui = { git = "https://github.com/JacobBanghart/twinui", rev = "3365425b39f600cbe072b3b6c5c1e82c3b4a8335" }
-twinui-links = { git = "https://github.com/JacobBanghart/twinui", rev = "3365425b39f600cbe072b3b6c5c1e82c3b4a8335" }
-twinui-contacts = { git = "https://github.com/JacobBanghart/twinui", rev = "3365425b39f600cbe072b3b6c5c1e82c3b4a8335" }
-twinui-photos = { git = "https://github.com/JacobBanghart/twinui", rev = "3365425b39f600cbe072b3b6c5c1e82c3b4a8335" }
-twinui-notifications = { git = "https://github.com/JacobBanghart/twinui", rev = "3365425b39f600cbe072b3b6c5c1e82c3b4a8335" }
-twinui-posthog = { git = "https://github.com/JacobBanghart/twinui", rev = "3365425b39f600cbe072b3b6c5c1e82c3b4a8335" }
-twinui-haptics = { git = "https://github.com/JacobBanghart/twinui", rev = "3365425b39f600cbe072b3b6c5c1e82c3b4a8335" }
-uniffi = "0.32.2"
+twinui = { git = "https://github.com/JacobBanghart/twinui", rev = "be3615e044fd1ba5ce30fad05a77b9d154059b8a" }
+twinui-links = { git = "https://github.com/JacobBanghart/twinui", rev = "be3615e044fd1ba5ce30fad05a77b9d154059b8a" }
+twinui-contacts = { git = "https://github.com/JacobBanghart/twinui", rev = "be3615e044fd1ba5ce30fad05a77b9d154059b8a" }
+twinui-photos = { git = "https://github.com/JacobBanghart/twinui", rev = "be3615e044fd1ba5ce30fad05a77b9d154059b8a" }
+twinui-notifications = { git = "https://github.com/JacobBanghart/twinui", rev = "be3615e044fd1ba5ce30fad05a77b9d154059b8a" }
+twinui-posthog = { git = "https://github.com/JacobBanghart/twinui", rev = "be3615e044fd1ba5ce30fad05a77b9d154059b8a" }
+twinui-haptics = { git = "https://github.com/JacobBanghart/twinui", rev = "be3615e044fd1ba5ce30fad05a77b9d154059b8a" }
+uniffi = "0.33.0"
 # nijii's core, beside this app in the repository: the store, rules and emergency logic the
 # hand-written apps (../android, ../ios) use. twinui.toml's [i18n] reads ../i18n/locales,
 # tests/analytics_parity.rs ../spec.
