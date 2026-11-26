@@ -6,3 +6,7 @@ dropped everything specific to nijii. They are the research behind twinui's docs
 box model, translations and the maintainer story, measured on nijii's screens. Paths such as
 `examples/nijii-home` or `scripts/...` refer to the twinui repo at that commit. twinui keeps only
 its own networking, lists and async write-ups.
+
+- **uniffi-jni.md** (2026-11-25): UniFFI 0.33 and its JNI Kotlin bindings, measured on nijii: KMP
+  against twinui with JNA and with JNI (startup, journeys, memory, size), with raw runs in
+  uniffi-jni-runs/.
