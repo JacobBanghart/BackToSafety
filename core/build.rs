@@ -55,17 +55,20 @@ fn main() {
     out += "}\n\nimpl AnalyticsEvent {\n    pub const ALL: [AnalyticsEvent; ";
     out += &format!("{}] = [\n", events.len());
     for e in &events {
-        out += &format!("        AnalyticsEvent::{},\n", camel(e));
+        out += &format!("        Self::{},\n", camel(e));
     }
     out += "    ];\n\n    pub fn wire_name(self) -> &'static str {\n        match self {\n";
     for e in &events {
-        out += &format!("            AnalyticsEvent::{} => \"{e}\",\n", camel(e));
+        out += &format!("            Self::{} => \"{e}\",\n", camel(e));
     }
     out += "        }\n    }\n}\n";
 
-    fs::write(
-        Path::new(&env::var("OUT_DIR").unwrap()).join("analytics_event.rs"),
-        out,
-    )
-    .unwrap();
+    // In src/, not OUT_DIR: UniFFI's JNI Kotlin generator parses the crate's sources and can't
+    // follow an include!. Ignored by git; written only when it changed, so cargo doesn't rebuild
+    // for nothing.
+    let generated = Path::new(&env::var("CARGO_MANIFEST_DIR").unwrap()).join("src/analytics/event.rs");
+    if fs::read_to_string(&generated).ok().as_deref() != Some(out.as_str()) {
+        fs::create_dir_all(generated.parent().unwrap()).unwrap();
+        fs::write(&generated, out).unwrap();
+    }
 }
