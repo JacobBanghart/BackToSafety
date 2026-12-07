@@ -21,7 +21,10 @@ env:
 jobs:
   contracts:
     name: Spec contracts (testIDs, features)
-    runs-on: ubuntu-latest
+    # Trusted runs (a push to main or a v* tag, a release, a manual run, by the owner) build on the
+    # owner's self-hosted pool, which keeps tools and build caches warm and refuses any other job;
+    # everything else, pull requests included, on GitHub-hosted Ubuntu.
+    runs-on: &runner ${{ github.repository == 'JacobBanghart/BackToSafety' && github.triggering_actor == 'JacobBanghart' && (github.event_name == 'workflow_dispatch' || github.event_name == 'release' || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')))) && fromJSON('["self-hosted","linux","trusted"]') || 'ubuntu-latest' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -33,7 +36,7 @@ jobs:
 
   lint:
     name: Lint (ktlint, SwiftFormat, actionlint)
-    runs-on: ubuntu-latest
+    runs-on: *runner
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -41,6 +44,8 @@ jobs:
       - name: Setup linters (mise.toml)
         uses: jdx/mise-action@v5
         with:
+          # GitHub's cache only on GitHub-hosted: the self-hosted pool keeps mise's tools itself.
+          cache: ${{ runner.environment == 'github-hosted' }}
           install_args: java ktlint swiftformat actionlint
 
       - name: Lint
@@ -48,7 +53,7 @@ jobs:
 
   rust-core:
     name: Rust core (spec vectors, store, migrations)
-    runs-on: ubuntu-latest
+    runs-on: *runner
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -56,6 +61,8 @@ jobs:
       - name: Setup Rust (mise.toml)
         uses: jdx/mise-action@v5
         with:
+          # GitHub's cache only on GitHub-hosted: the self-hosted pool keeps mise's tools itself.
+          cache: ${{ runner.environment == 'github-hosted' }}
           install_args: rust
 
       # The core is held to spec/vectors, the committed upgrade fixture and the Room v2 schema.
@@ -65,7 +72,7 @@ jobs:
 
   kotlin-android:
     name: Kotlin Android app (build)
-    runs-on: ubuntu-latest
+    runs-on: *runner
     env:
       # The Gradle build runs cargo through scripts/heavy.sh's queue, meant for a shared
       # dev machine; this runner is its own.
@@ -79,6 +86,8 @@ jobs:
       - name: Setup Java, Rust and cargo-ndk (mise.toml)
         uses: jdx/mise-action@v5
         with:
+          # GitHub's cache only on GitHub-hosted: the self-hosted pool keeps mise's tools itself.
+          cache: ${{ runner.environment == 'github-hosted' }}
           install_args: java rust cargo-binstall cargo:cargo-ndk
 
       - name: Install the Android NDK
