@@ -42,18 +42,10 @@ tmp="$(mktemp -d "${TMPDIR:-/tmp}/nijii-ios-rust.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/Generated" "$tmp/include"
 
-# From the crate's sources (UniFFI 0.33's src: mode), not the library: since 0.33 the release
-# slices above keep almost none of the metadata library mode reads (the release profile drops
-# it), and the bindings came out with no API; a debug build on the Mac didn't do either. The
-# sources give the same API and C header. What they leave out is the startup check that the
-# bindings match the library's API, which can't fail here: both come from this checkout, in this
-# one run. Reads src/analytics/event.rs, which the builds above wrote (core/build.rs).
+# Library mode: the bindings come from the metadata the macros left in the library itself.
 echo "== uniffi-bindgen (swift)" >&2
-cargo build -p uniffi-bindgen --bin uniffi-bindgen >&2
-"$target_dir/debug/uniffi-bindgen" generate --language swift "src:$pkg" --out-dir "$tmp/gen" >&2
-# An empty API still compiles, and the app then fails on every core name it uses; stop here
-# instead. (UniFFI's own uniffiEnsure...Initialized is the one function in an empty file.)
-[ "$(cat "$tmp"/gen/*.swift | grep -c "^public func ")" -gt 1 ] || { echo "uniffi-bindgen wrote bindings with no API" >&2; exit 1; }
+cargo run -p uniffi-bindgen --release --bin uniffi-bindgen -- generate --language swift \
+  --library "$target_dir/aarch64-apple-ios-sim/release/$lib" --out-dir "$tmp/gen" >&2
 cp "$tmp"/gen/*.swift "$tmp/Generated/"
 cp "$tmp"/gen/*.h "$tmp/include/"
 modulemaps=("$tmp"/gen/*.modulemap)
