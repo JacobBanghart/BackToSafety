@@ -82,6 +82,9 @@ twinui::screen! {
                     crate::emergency::EmergencyModel::shared().update(|e| e.forget());
                     crate::onboarding::forget();
                     analytics::event(Event::SettingsAccountDeleted);
+                    // The deleted device ID is no longer who this is: what follows starts from
+                    // a fresh anonymous identity (after the queue, this event included, is sent).
+                    nijii_core::analytics::Analytics::reset();
                     twinui::navigation::reset(crate::onboarding::Welcome::ROUTE);
                 }
                 Err(e) => {

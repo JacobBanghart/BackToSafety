@@ -1172,6 +1172,34 @@ mod tests {
         assert!(app.phone.ongoing.lock().unwrap().is_none());
     }
 
+    /// Delete Account forgets the analytics identity, after account_deleted (still the old one)
+    /// is sent; a delete that failed keeps it, since nothing was deleted.
+    #[test]
+    fn deleting_everything_resets_the_analytics_identity() {
+        use nijii_core::analytics::Analytics;
+        let _app = app();
+        let log = Arc::new(Mutex::new(Vec::<String>::new()));
+        let (sink, flushes, resets) = (log.clone(), log.clone(), log.clone());
+        Analytics::set_sink(move |name, _| sink.lock().unwrap().push(name.to_owned()));
+        Analytics::set_flusher(move || flushes.lock().unwrap().push("flush".into()));
+        Analytics::set_resetter(move || resets.lock().unwrap().push("reset".into()));
+        let _events = Events(Arc::default()); // clears the sink when the test ends
+
+        {
+            let _broken = BrokenSettings::now();
+            crate::settings::SettingsModel::shared().update(|s| s.delete_everything());
+        }
+        assert!(!log.lock().unwrap().iter().any(|e| e == "reset"), "a failed delete keeps the identity");
+
+        log.lock().unwrap().clear();
+        crate::settings::SettingsModel::shared().update(|s| s.delete_everything());
+        let log = log.lock().unwrap().clone();
+        let deleted = log.iter().position(|e| e == "settings_account_deleted").expect("account_deleted reported");
+        assert_eq!(log[deleted + 1..deleted + 3], ["flush", "reset"], "sent, then forgotten, before anything else");
+        Analytics::set_flusher(twinui_posthog::flush);
+        Analytics::set_resetter(twinui_posthog::reset);
+    }
+
     /// Onboarding's models are the process's: after Delete Account, onboarding starts again with
     /// nothing of the deleted person in it, as nijii's steps (state in `remember`) do.
     #[test]
