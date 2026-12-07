@@ -1,0 +1,104 @@
+# The iOS upgrade test on GitHub's macOS simulator: the hand-written SwiftUI app (ios/), which is
+# in the App Store, fills realistic data through the UI; the twinui app (twinui/), which replaces
+# it, is installed over it (same bundle id, so the data container stays) and must show all of it
+# (maestro/upgrade/upgrade-ios.sh). Before and after, the job saves the database, the files in
+# Documents and Library/Preferences, and screenshots, as an artifact.
+#
+# Manual, and on pull requests that change the upgrade harness or this workflow: each run is
+# about 40 minutes of macOS.
+
+name: iOS upgrade test
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'maestro/upgrade/**'
+      - '.github/workflows/upgrade-ios.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: upgrade-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  upgrade:
+    name: Native iOS app → twinui app (simulator)
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Rust for both apps, Java and Maestro for the flows; not the Android tools or linters.
+      MISE_DISABLE_TOOLS: gitleaks,ktlint,actionlint,swiftformat,shellcheck,cargo:cargo-bloat,android-sdk,cargo:cargo-ndk
+      MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+      EVIDENCE: ${{ github.workspace }}/upgrade-evidence
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Rust, Java and Maestro (mise.toml)
+        uses: jdx/mise-action@v5
+        with:
+          install_args: rust java maestro
+
+      - name: Cargo cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: twinui
+
+      - name: twinui CLI cache
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/twinui-cli
+          key: twinui-cli-${{ runner.os }}-${{ hashFiles('twinui/Cargo.lock') }}
+
+      - name: XcodeGen
+        run: |
+          xcodebuild -version
+          command -v xcodegen >/dev/null || brew install xcodegen
+
+      # The store's app: Release for the simulator, as the parity harness builds it.
+      - name: Build the native app (old)
+        run: |
+          set -euo pipefail
+          app="$(maestro/build-ios.sh)"
+          mkdir -p "$RUNNER_TEMP/old" && cp -R "$app" "$RUNNER_TEMP/old/"
+          echo "OLD_APP=$RUNNER_TEMP/old/$(basename "$app")" >> "$GITHUB_ENV"
+
+      - name: Build the twinui app (new)
+        run: |
+          set -euo pipefail
+          twinui/scripts/twinui build ios --release
+          app=$(find twinui/target/twinui/nijii/ios -path '*Release-iphonesimulator/*.app' -maxdepth 6 -type d | head -1)
+          test -n "$app"
+          mkdir -p "$RUNNER_TEMP/new" && cp -R "$app" "$RUNNER_TEMP/new/"
+          echo "NEW_APP=$RUNNER_TEMP/new/$(basename "$app")" >> "$GITHUB_ENV"
+
+      - name: Both apps are the same app
+        run: |
+          set -euo pipefail
+          for app in "$OLD_APP" "$NEW_APP"; do
+            plutil -p "$app/Info.plist" | grep -E '"(CFBundleIdentifier|CFBundleShortVersionString|CFBundleVersion|CFBundleDisplayName|CFBundleURLTypes)"' || true
+          done
+          test "$(plutil -extract CFBundleIdentifier raw "$OLD_APP/Info.plist")" = "$(plutil -extract CFBundleIdentifier raw "$NEW_APP/Info.plist")"
+
+      - name: Boot a simulator
+        run: |
+          set -euo pipefail
+          udid="$(maestro/start-simulator.sh 1 | tail -1)"
+          echo "SIM_UDID=$udid" >> "$GITHUB_ENV"
+
+      - name: Upgrade test (fill with the native app, install the twinui app over it, verify)
+        run: maestro/upgrade/upgrade-ios.sh install-over "$OLD_APP" "$NEW_APP"
+
+      - name: Upload the evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: upgrade-ios-evidence
+          path: |
+            upgrade-evidence/
+            ~/.maestro/tests/
+          if-no-files-found: warn
