@@ -2,9 +2,9 @@
 //! countdown, what they're wearing, the actions (found, call 911, the info sheet, alert the
 //! circle), the search protocol and the tips. nijii-core decides everything (the steps, the
 //! countdown, its alerts, the alert text, alerts while away); the screen shows it, and the
-//! phone vibrates with each alert. An ongoing notification runs with the search, which the
-//! hand-written app doesn't have: it's what keeps alerts on time with the phone locked, where
-//! exact alarms are off, as they are by default from Android 14.
+//! phone vibrates with each alert. An ongoing notification runs with the search, as the
+//! hand-written app's CountdownService does: it's what keeps alerts on time with the phone
+//! locked, where exact alarms are off, as they are by default from Android 14.
 
 use nijii_core::clock::AppClock;
 use nijii_core::emergency::{self, ActiveEmergency, CountdownAlert};
@@ -21,8 +21,10 @@ use crate::{away, local_time, store, translator};
 use twinui::t;
 
 const SEARCH_WINDOW_SECONDS: i64 = 15 * 60;
-/// The running search's own channel: silent, unlike the alerts'.
-pub(crate) const ONGOING_CHANNEL: &str = "emergency-search";
+/// The running search's own channel: silent, unlike the alerts'. The hand-written app's id
+/// (CountdownService.CHANNEL_ID), so a phone updated from it keeps one channel, with what the
+/// user set on it, rather than gaining a second (docs/upgrade-android.md).
+pub(crate) const ONGOING_CHANNEL: &str = "emergency_ongoing";
 
 /// Which of nijii's modals shows (its `Modal` enum); none when empty.
 const FOUND: &str = "found";
