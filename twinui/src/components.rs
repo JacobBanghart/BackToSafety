@@ -8,7 +8,10 @@ twinui::components! {
     component ScreenHeader(heading, tag, back_tag) {
         Row(gap: 0, height: 64, padding_start: sm, padding_end: md) {
             BackArrow(tag: back_tag)
-            Text(heading, style: title, color: text, lines: 1, id: tag, margin_start: xs, fill: true)
+            // The title is as wide as its words (as native's top bar title), in a row taking the rest.
+            Row(gap: 0, margin_start: xs, fill: true) {
+                Text(heading, style: title, color: text, lines: 1, id: tag)
+            }
         }
     }
 
@@ -120,9 +123,12 @@ twinui::components! {
     // 72 by 40 (at least) primary button. `can_save` false (saving, nothing loaded) disables it,
     // which also draws it at half, near the native apps' pale primary.
     component SaveHeader(heading, tag, back_tag, save_words, save_tag, save, can_save?) {
-        Row(gap: 0, height: 64, padding_start: sm, padding_end: md) {
+        Row(gap: 0, height: 64, padding_start: sm, padding_end: lg) {
             BackArrow(tag: back_tag)
-            Text(heading, style: title, color: text, lines: 1, id: tag, margin_start: xs, fill: true)
+            // The title is as wide as its words (as native's top bar title), in a row taking the rest.
+            Row(gap: 0, margin_start: xs, fill: true) {
+                Text(heading, style: title, color: text, lines: 1, id: tag)
+            }
             Row(gap: 0, justify: center, action: save, enabled: can_save, id: save_tag, height: 48, fill: false) {
                 Row(gap: 0, justify: center, radius: radius_lg, background: primary, padding_x: lg, padding_y: sm,
                     min_width: 72, fill: false) {

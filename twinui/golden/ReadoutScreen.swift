@@ -311,12 +311,14 @@ struct ReadoutScreen: View {
                     .accessibilityLabel(translated("common:back"))
                     .accessibilityIdentifier("readout-back")
                     .layoutPriority(1)
-                Text(translated("readout:screenTitle"))
-                    .foregroundStyle(Tokens.text)
-                    .twinFont(Tokens.title)
-                    .lineLimit(1)
+                HStack(spacing: 0) {
+                    Text(translated("readout:screenTitle"))
+                        .foregroundStyle(Tokens.text)
+                        .twinFont(Tokens.title)
+                        .lineLimit(1)
+                        .accessibilityIdentifier("readout-title")
+                }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityIdentifier("readout-title")
                     .padding(.leading, 4)
             }
                 .padding(EdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 12))

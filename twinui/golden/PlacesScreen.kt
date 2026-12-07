@@ -403,48 +403,11 @@ fun PlacesScreen(modifier: Modifier = Modifier, store: PlacesStore = PlacesStore
         modifier = modifier.fillMaxSize().background(Tokens.background),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
-        if (store.showForm) {
-            PlacesPart1(store)
-            Column(
-                modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).imePadding().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 56.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
-                PlacesPart2(store)
-                PlacesPart3(store)
-            }
-        } else {
-            Row(
-                modifier = Modifier.height(64.dp).padding(start = 8.dp, end = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(0.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(
-                    modifier = Modifier.size(48.dp).testTag("destinations-back").clickable(role = Role.Button) { store.model.back() }.clearAndSetSemantics { contentDescription = translated("common:back") },
-                    horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TwinIcon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                        contentDescription = null,
-                        tint = Tokens.text,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-                Text(
-                    text = store.heading,
-                    style = Tokens.title,
-                    color = Tokens.text,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).padding(start = 4.dp).testTag("destinations-title"),
-                )
-            }
-            PlacesPart7(store)
-        }
+        PlacesPart8(store)
         if (store.exprViewingIsSome) {
             Dialog(onDismissRequest = { store.model.closeDetail() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).semantics { testTagsAsResourceId = true }) {
-                    PlacesPart8(store)
+                    PlacesPart9(store)
                 }
             }
         }
@@ -456,7 +419,7 @@ fun PlacesScreen(modifier: Modifier = Modifier, store: PlacesStore = PlacesStore
 @Composable
 private fun ColumnScope.PlacesPart1(store: PlacesStore) {
     Row(
-        modifier = Modifier.height(64.dp).padding(start = 8.dp, end = 12.dp),
+        modifier = Modifier.height(64.dp).padding(start = 8.dp, end = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(0.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -472,14 +435,20 @@ private fun ColumnScope.PlacesPart1(store: PlacesStore) {
                 modifier = Modifier.size(24.dp),
             )
         }
-        Text(
-            text = store.heading,
-            style = Tokens.title,
-            color = Tokens.text,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(start = 4.dp).testTag("destinations-title"),
-        )
+        Row(
+            modifier = Modifier.weight(1f).padding(start = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = store.heading,
+                style = Tokens.title,
+                color = Tokens.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.testTag("destinations-title"),
+            )
+        }
         Row(
             modifier = Modifier.height(48.dp).testTag("destinations-save").clickable(role = Role.Button) { store.model.save() },
             horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
@@ -1023,10 +992,60 @@ private fun ColumnScope.PlacesPart7(store: PlacesStore) {
     }
 }
 
-/** PlacesScreen's piece with `destinations-detail-maps`. */
+/** PlacesScreen's piece with `destinations-back`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
 private fun ColumnScope.PlacesPart8(store: PlacesStore) {
+    if (store.showForm) {
+        PlacesPart1(store)
+        Column(
+            modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).imePadding().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 56.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            PlacesPart2(store)
+            PlacesPart3(store)
+        }
+    } else {
+        Row(
+            modifier = Modifier.height(64.dp).padding(start = 8.dp, end = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(
+                modifier = Modifier.size(48.dp).testTag("destinations-back").clickable(role = Role.Button) { store.model.back() }.clearAndSetSemantics { contentDescription = translated("common:back") },
+                horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TwinIcon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                    contentDescription = null,
+                    tint = Tokens.text,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+            Row(
+                modifier = Modifier.weight(1f).padding(start = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(0.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = store.heading,
+                    style = Tokens.title,
+                    color = Tokens.text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.testTag("destinations-title"),
+                )
+            }
+        }
+        PlacesPart7(store)
+    }
+}
+
+/** PlacesScreen's piece with `destinations-detail-maps`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.PlacesPart9(store: PlacesStore) {
     Column(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(16.dp)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),

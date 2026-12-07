@@ -266,12 +266,14 @@ struct PlacesScreen: View {
                         .accessibilityLabel(translated("common:back"))
                         .accessibilityIdentifier("destinations-back")
                         .layoutPriority(1)
-                    Text(store.heading)
-                        .foregroundStyle(Tokens.text)
-                        .twinFont(Tokens.title)
-                        .lineLimit(1)
+                    HStack(spacing: 0) {
+                        Text(store.heading)
+                            .foregroundStyle(Tokens.text)
+                            .twinFont(Tokens.title)
+                            .lineLimit(1)
+                            .accessibilityIdentifier("destinations-title")
+                    }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityIdentifier("destinations-title")
                         .padding(.leading, 4)
                 }
                     .padding(EdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 12))
@@ -322,12 +324,14 @@ private struct PlacesPart1: View {
                 .accessibilityLabel(translated("common:back"))
                 .accessibilityIdentifier("destinations-back")
                 .layoutPriority(1)
-            Text(store.heading)
-                .foregroundStyle(Tokens.text)
-                .twinFont(Tokens.title)
-                .lineLimit(1)
+            HStack(spacing: 0) {
+                Text(store.heading)
+                    .foregroundStyle(Tokens.text)
+                    .twinFont(Tokens.title)
+                    .lineLimit(1)
+                    .accessibilityIdentifier("destinations-title")
+            }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityIdentifier("destinations-title")
                 .padding(.leading, 4)
             HStack(spacing: 0) {
                 HStack(spacing: 0) {
@@ -346,7 +350,7 @@ private struct PlacesPart1: View {
                 .accessibilityIdentifier("destinations-save")
                 .layoutPriority(1)
         }
-            .padding(EdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 12))
+            .padding(EdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 16))
             .frame(height: 64, alignment: .leading)
     }
 }

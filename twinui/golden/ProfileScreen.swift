@@ -331,12 +331,14 @@ private struct ProfilePart1: View {
                 .accessibilityLabel(translated("common:back"))
                 .accessibilityIdentifier("profile-back")
                 .layoutPriority(1)
-            Text(translated("profile:screenTitle"))
-                .foregroundStyle(Tokens.text)
-                .twinFont(Tokens.title)
-                .lineLimit(1)
+            HStack(spacing: 0) {
+                Text(translated("profile:screenTitle"))
+                    .foregroundStyle(Tokens.text)
+                    .twinFont(Tokens.title)
+                    .lineLimit(1)
+                    .accessibilityIdentifier("profile-title")
+            }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityIdentifier("profile-title")
                 .padding(.leading, 4)
             HStack(spacing: 0) {
                 HStack(spacing: 0) {
@@ -357,7 +359,7 @@ private struct ProfilePart1: View {
                 .accessibilityIdentifier("profile-save")
                 .layoutPriority(1)
         }
-            .padding(EdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 12))
+            .padding(EdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 16))
             .frame(height: 64, alignment: .leading)
     }
 }
@@ -661,7 +663,7 @@ private struct ProfilePart6: View {
                             Image(systemName: "calendar")
                                 .resizable()
                                 .scaledToFit()
-                                .frame(width: 20, height: 20)
+                                .frame(width: 24, height: 24)
                                 .foregroundStyle(Tokens.textSecondary)
                                 .accessibilityHidden(true)
                         }
@@ -671,7 +673,7 @@ private struct ProfilePart6: View {
                             .accessibilityIdentifier("profile-dob-calendar")
                             .layoutPriority(1)
                     }
-                        .padding(.leading, 12)
+                        .padding(.horizontal, 14)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))

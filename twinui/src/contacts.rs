@@ -384,7 +384,7 @@ twinui::screen! {
                                     }
                                     Column(fill: true, margin_end: md, gap: xs) {
                                         Text(contact.name, style: body_large, weight: semibold, color: text, lines: 1,
-                                             id: format!("contacts-item-{index}-name"))
+                                             id: format!("contacts-item-{index}-name"), fill: true)
                                         Text(contact.detail, style: caption, color: text_secondary, lines: 1)
                                     }
                                     CallButton(tap: call(index), tag: format!("contacts-item-{index}-call"),
@@ -421,7 +421,7 @@ twinui::screen! {
                                      radius: round, background: icon_container)
                                 Column(gap: xxs, fill: true) {
                                     Text(t("contacts:secondContact.title"), style: body_bold, color: text)
-                                    Text(t("contacts:secondContact.body", name: self.only_name()), color: text_secondary)
+                                    Text(t("contacts:secondContact.body", name: self.only_name()), style: caption, color: text_secondary)
                                 }
                             }
                         }

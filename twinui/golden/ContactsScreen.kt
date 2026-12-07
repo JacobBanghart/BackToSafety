@@ -292,7 +292,7 @@ fun ContactsScreen(modifier: Modifier = Modifier, store: ContactsStore = Contact
 @Composable
 private fun ColumnScope.ContactsPart1(store: ContactsStore) {
     Row(
-        modifier = Modifier.height(64.dp).padding(start = 8.dp, end = 12.dp),
+        modifier = Modifier.height(64.dp).padding(start = 8.dp, end = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(0.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -308,14 +308,20 @@ private fun ColumnScope.ContactsPart1(store: ContactsStore) {
                 modifier = Modifier.size(24.dp),
             )
         }
-        Text(
-            text = store.heading,
-            style = Tokens.title,
-            color = Tokens.text,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(start = 4.dp).testTag("contacts-title"),
-        )
+        Row(
+            modifier = Modifier.weight(1f).padding(start = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = store.heading,
+                style = Tokens.title,
+                color = Tokens.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.testTag("contacts-title"),
+            )
+        }
         Row(
             modifier = Modifier.height(48.dp).testTag("contacts-save").clickable(role = Role.Button) { store.model.save() },
             horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
@@ -813,7 +819,7 @@ private fun ColumnScope.ContactsPart8(store: ContactsStore, contact: ContactsCon
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.testTag(contact.exprFormatContactsItemIndexName),
+                modifier = Modifier.fillMaxWidth().testTag(contact.exprFormatContactsItemIndexName),
             )
             Text(
                 text = contact.detail,
@@ -1003,7 +1009,7 @@ private fun ColumnScope.ContactsPart11(store: ContactsStore) {
                 )
                 Text(
                     text = store.tContactsSecondContactBody,
-                    style = Tokens.body,
+                    style = Tokens.caption,
                     color = Tokens.textSecondary,
                 )
             }
@@ -1033,14 +1039,20 @@ private fun ColumnScope.ContactsPart12(store: ContactsStore) {
                 modifier = Modifier.size(24.dp),
             )
         }
-        Text(
-            text = store.heading,
-            style = Tokens.title,
-            color = Tokens.text,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(start = 4.dp).testTag("contacts-title"),
-        )
+        Row(
+            modifier = Modifier.weight(1f).padding(start = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = store.heading,
+                style = Tokens.title,
+                color = Tokens.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.testTag("contacts-title"),
+            )
+        }
     }
     Column(
         modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).imePadding().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 40.dp),

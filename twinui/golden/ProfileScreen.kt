@@ -353,7 +353,7 @@ fun ProfileScreen(modifier: Modifier = Modifier, store: ProfileStore = ProfileSt
 @Composable
 private fun ColumnScope.ProfilePart1(store: ProfileStore) {
     Row(
-        modifier = Modifier.height(64.dp).padding(start = 8.dp, end = 12.dp),
+        modifier = Modifier.height(64.dp).padding(start = 8.dp, end = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(0.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -369,14 +369,20 @@ private fun ColumnScope.ProfilePart1(store: ProfileStore) {
                 modifier = Modifier.size(24.dp),
             )
         }
-        Text(
-            text = translated("profile:screenTitle"),
-            style = Tokens.title,
-            color = Tokens.text,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(start = 4.dp).testTag("profile-title"),
-        )
+        Row(
+            modifier = Modifier.weight(1f).padding(start = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = translated("profile:screenTitle"),
+                style = Tokens.title,
+                color = Tokens.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.testTag("profile-title"),
+            )
+        }
         Row(
             modifier = Modifier.height(48.dp).testTag("profile-save").alpha(if (store.exprSelfCanSave) 1f else 0.5f).clickable(enabled = store.exprSelfCanSave, role = Role.Button) { store.model.save() },
             horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
@@ -514,7 +520,7 @@ private fun ColumnScope.ProfilePart4(store: ProfileStore) {
             modifier = Modifier.padding(bottom = 4.dp),
         )
         Row(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(start = 12.dp),
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(0.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -544,7 +550,7 @@ private fun ColumnScope.ProfilePart4(store: ProfileStore) {
                     imageVector = Icons.Filled.DateRange,
                     contentDescription = null,
                     tint = Tokens.textSecondary,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(24.dp),
                 )
             }
         }

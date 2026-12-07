@@ -228,12 +228,14 @@ private struct ContactsPart1: View {
                 .accessibilityLabel(translated("common:back"))
                 .accessibilityIdentifier("contacts-back")
                 .layoutPriority(1)
-            Text(store.heading)
-                .foregroundStyle(Tokens.text)
-                .twinFont(Tokens.title)
-                .lineLimit(1)
+            HStack(spacing: 0) {
+                Text(store.heading)
+                    .foregroundStyle(Tokens.text)
+                    .twinFont(Tokens.title)
+                    .lineLimit(1)
+                    .accessibilityIdentifier("contacts-title")
+            }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityIdentifier("contacts-title")
                 .padding(.leading, 4)
             HStack(spacing: 0) {
                 HStack(spacing: 0) {
@@ -252,7 +254,7 @@ private struct ContactsPart1: View {
                 .accessibilityIdentifier("contacts-save")
                 .layoutPriority(1)
         }
-            .padding(EdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 12))
+            .padding(EdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 16))
             .frame(height: 64, alignment: .leading)
     }
 }
@@ -711,6 +713,7 @@ private struct ContactsPart7: View {
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.bodyLarge, weight: .semibold)
                     .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier(contact.exprFormatContactsItemIndexName)
                 Text(contact.detail)
                     .foregroundStyle(Tokens.textSecondary)
@@ -893,7 +896,7 @@ private struct ContactsPart10: View {
                         .twinFont(Tokens.bodyBold)
                     Text(store.tContactsSecondContactBody)
                         .foregroundStyle(Tokens.textSecondary)
-                        .twinFont(Tokens.body)
+                        .twinFont(Tokens.caption)
                 }
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -928,12 +931,14 @@ private struct ContactsPart11: View {
                 .accessibilityLabel(translated("common:back"))
                 .accessibilityIdentifier("contacts-back")
                 .layoutPriority(1)
-            Text(store.heading)
-                .foregroundStyle(Tokens.text)
-                .twinFont(Tokens.title)
-                .lineLimit(1)
+            HStack(spacing: 0) {
+                Text(store.heading)
+                    .foregroundStyle(Tokens.text)
+                    .twinFont(Tokens.title)
+                    .lineLimit(1)
+                    .accessibilityIdentifier("contacts-title")
+            }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityIdentifier("contacts-title")
                 .padding(.leading, 4)
         }
             .padding(EdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 12))

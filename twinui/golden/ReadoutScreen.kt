@@ -445,14 +445,20 @@ fun ReadoutScreen(modifier: Modifier = Modifier, store: ReadoutStore = ReadoutSt
                     modifier = Modifier.size(24.dp),
                 )
             }
-            Text(
-                text = translated("readout:screenTitle"),
-                style = Tokens.title,
-                color = Tokens.text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(start = 4.dp).testTag("readout-title"),
-            )
+            Row(
+                modifier = Modifier.weight(1f).padding(start = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(0.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = translated("readout:screenTitle"),
+                    style = Tokens.title,
+                    color = Tokens.text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.testTag("readout-title"),
+                )
+            }
         }
         ReadoutPart9(store)
     }

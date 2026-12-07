@@ -226,14 +226,20 @@ fun SettingsScreen(modifier: Modifier = Modifier, store: SettingsStore = Setting
                     modifier = Modifier.size(24.dp),
                 )
             }
-            Text(
-                text = translated("settings:screenTitle"),
-                style = Tokens.title,
-                color = Tokens.text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(start = 4.dp).testTag("settings-title"),
-            )
+            Row(
+                modifier = Modifier.weight(1f).padding(start = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(0.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = translated("settings:screenTitle"),
+                    style = Tokens.title,
+                    color = Tokens.text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.testTag("settings-title"),
+                )
+            }
         }
         Column(
             modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).imePadding().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 32.dp),
