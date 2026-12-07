@@ -104,6 +104,7 @@ jobs:
           # Create a temporary keychain so we don't touch the login keychain
           KEYCHAIN_PATH="$RUNNER_TEMP/build.keychain"
           KEYCHAIN_PASSWORD="$(openssl rand -hex 16)"
+          echo "::add-mask::$KEYCHAIN_PASSWORD"
           security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
           security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
           security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
@@ -119,7 +120,9 @@ jobs:
             -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
 
           # Make it the default so Xcode finds it
-          security list-keychains -d user -s "$KEYCHAIN_PATH" login.keychain
+          # shellcheck disable=SC2046
+          security list-keychains -d user -s "$KEYCHAIN_PATH" $(security list-keychains -d user | tr -d '"')
+          security list-keychains -d user
 
           echo "KEYCHAIN_PATH=$KEYCHAIN_PATH" >> "$GITHUB_ENV"
           echo "KEYCHAIN_PASSWORD=$KEYCHAIN_PASSWORD" >> "$GITHUB_ENV"
@@ -130,21 +133,35 @@ jobs:
       - name: Install provisioning profile
         run: |
           set -euo pipefail
-          PP_DIR="$HOME/Library/MobileDevice/Provisioning Profiles"
-          mkdir -p "$PP_DIR"
           PP_PATH="$RUNNER_TEMP/app.mobileprovision"
           printf '%s' "$IOS_PROVISIONING_PROFILE_BASE64" | base64 --decode > "$PP_PATH"
+          security cms -D -i "$PP_PATH" > "$RUNNER_TEMP/profile.plist"
+          UUID=$(plutil -extract UUID raw "$RUNNER_TEMP/profile.plist")
+          echo "Profile $(plutil -extract Name raw "$RUNNER_TEMP/profile.plist"), $UUID," \
+            "expires $(plutil -extract ExpirationDate raw "$RUNNER_TEMP/profile.plist")"
 
-          # Extract UUID so we can name the file correctly
-          UUID=$(security cms -D -i "$PP_PATH" 2>/dev/null \
-            | plutil -extract UUID raw - 2>/dev/null \
-            || /usr/libexec/PlistBuddy -c "Print :UUID" \
-               /dev/stdin <<< "$(security cms -D -i "$PP_PATH")")
-          cp "$PP_PATH" "$PP_DIR/${UUID}.mobileprovision"
+          # Xcode 16 and later read profiles from UserData; older ones from MobileDevice.
+          for PP_DIR in "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles" \
+                        "$HOME/Library/MobileDevice/Provisioning Profiles"; do
+            mkdir -p "$PP_DIR"
+            cp "$PP_PATH" "$PP_DIR/${UUID}.mobileprovision"
+          done
 
           echo "PROVISIONING_PROFILE_UUID=$UUID" >> "$GITHUB_ENV"
+
+          # What Xcode will match against: the profile's team and app ID, and the identities.
+          PROFILE_TEAM=$(plutil -extract TeamIdentifier.0 raw "$RUNNER_TEMP/profile.plist")
+          if [ "$PROFILE_TEAM" = "$IOS_TEAM_ID" ]; then
+            echo "Profile team matches IOS_TEAM_ID"
+          else
+            echo "::warning::The profile's team ($PROFILE_TEAM) isn't IOS_TEAM_ID (${#IOS_TEAM_ID} characters)"
+          fi
+          plutil -extract Entitlements.application-identifier raw "$RUNNER_TEMP/profile.plist"
+          security find-identity -v -p codesigning
+          ls -l "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles" "$HOME/Library/MobileDevice/Provisioning Profiles"
         env:
           IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
 
       # ── Build ─────────────────────────────────────────────────────────────────
       - name: Build iOS archive (.xcarchive)
@@ -245,8 +262,8 @@ jobs:
         run: |
           security delete-keychain "$KEYCHAIN_PATH" 2>/dev/null || true
           # Remove the provisioning profile so it doesn't accumulate
-          PP_DIR="$HOME/Library/MobileDevice/Provisioning Profiles"
-          rm -f "$PP_DIR/${PROVISIONING_PROFILE_UUID}.mobileprovision" 2>/dev/null || true
+          rm -f "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/${PROVISIONING_PROFILE_UUID}.mobileprovision" \
+            "$HOME/Library/MobileDevice/Provisioning Profiles/${PROVISIONING_PROFILE_UUID}.mobileprovision" 2>/dev/null || true
           # Remove API key
           rm -f "$ASC_KEY_PATH" 2>/dev/null || true
         env:
