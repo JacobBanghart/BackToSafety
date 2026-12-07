@@ -134,12 +134,13 @@ jobs:
       - name: Build for the simulator
         run: twinui/scripts/twinui build ios --release
 
-      # The bundle the store gets: its id, version and build from twinui.toml.
+      # The bundle the store gets: its id, version and build from twinui.toml. xcodebuild puts it
+      # in Xcode's DerivedData (the generated project is named after the crate).
       - name: Check the bundle
         run: |
           set -euo pipefail
-          app=$(find twinui/target/twinui/nijii/ios -path '*Release-iphonesimulator/*.app' -maxdepth 6 -type d | head -1)
-          test -n "$app" || { echo "no .app built"; find twinui/target/twinui/nijii/ios -name '*.app' -maxdepth 6; exit 1; }
+          app=$(find "$HOME/Library/Developer/Xcode/DerivedData" -mindepth 5 -maxdepth 5 -type d -path "*/Build/Products/Release-iphonesimulator/*.app" | head -1)
+          test -n "$app" || { echo "no .app built"; exit 1; }
           echo "$app"
           plutil -p "$app/Info.plist" | grep -E 'CFBundleIdentifier|CFBundleShortVersionString|CFBundleVersion|CFBundleDisplayName'
           test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.backtosafety.app
