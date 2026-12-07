@@ -730,6 +730,13 @@ mod tests {
         fn hide_ongoing(&self) {
             *self.ongoing.lock().unwrap() = None;
         }
+        // twinui 0.3.0's additions; the app doesn't use them yet.
+        fn open_settings(&self) -> bool {
+            false
+        }
+        fn cancel_legacy(&self, _: twinui_notifications::LegacyIds) {}
+        fn delete_channel(&self, _: String) {}
+        fn watch_extras(&self, _: Vec<String>) {}
     }
 
     /// One app in the process, so one test at a time: the app started, no search running, and a
