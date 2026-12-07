@@ -1,0 +1,100 @@
+# Run after fill.yaml, which leaves an emergency's screen showing (Android: the photo picker
+# steps are Android's). Leaving the emergency arms its countdown alerts, as a user switching
+# apps mid-search does; then a profile photo, two more contacts and a second place, so the
+# store update from the hand-written app to the twinui app (twinui-upgrade.sh) carries every
+# kind of row and file. verify-more.yaml checks them.
+appId: com.backtosafety.app
+---
+- tapOn:
+    id: emergency-back
+- tapOn:
+    id: emergency-modal-leave-leave
+
+# A profile photo from the library (as maestro/flows/profile-photo.yaml).
+- addMedia:
+    - ../flows/media/test-photo.jpg
+- tapOn:
+    id: home-profile
+- scrollUntilVisible:
+    element:
+      id: profile-photo-library
+    direction: UP
+- tapOn:
+    id: profile-photo-library
+# The picker can open before it has synced the added photo ("No photos yet"): close it and
+# open it again until the photo shows.
+- repeat:
+    while:
+      notVisible: 'Photo taken on.*'
+    times: 5
+    commands:
+      - back
+      - extendedWaitUntil:
+          visible:
+            id: profile-photo-library
+          timeout: 5000
+      - tapOn:
+          id: profile-photo-library
+      - extendedWaitUntil:
+          visible: 'Photo taken on.*'
+          timeout: 10000
+          optional: true
+- tapOn: 'Photo taken on.*'
+- tapOn:
+    id: com.backtosafety.app:id/crop_image_menu_crop
+- assertVisible:
+    id: profile-photo
+- tapOn:
+    id: profile-save
+
+# Two more contacts.
+- tapOn:
+    id: home-contacts
+- tapOn:
+    id: contacts-add
+- tapOn:
+    id: contacts-form-name
+- inputText: Ana Lopez
+- runFlow: ../subflows/hide-keyboard.yaml
+- tapOn:
+    id: contacts-form-phone
+- inputText: '+44 20 7946 0958'
+- runFlow: ../subflows/hide-keyboard.yaml
+- tapOn:
+    id: contacts-form-role-neighbor
+- tapOn:
+    id: contacts-save
+- tapOn:
+    id: contacts-add
+- tapOn:
+    id: contacts-form-name
+- inputText: Dr Patel
+- runFlow: ../subflows/hide-keyboard.yaml
+- tapOn:
+    id: contacts-form-phone
+- inputText: '5559876543'
+- runFlow: ../subflows/hide-keyboard.yaml
+- tapOn:
+    id: contacts-save
+- assertVisible:
+    id: contacts-item-2-name
+- tapOn:
+    id: contacts-back
+
+# A second place.
+- tapOn:
+    id: home-places
+- tapOn:
+    id: destinations-add
+- tapOn:
+    id: destinations-form-name
+- inputText: Old Church
+- runFlow: ../subflows/hide-keyboard.yaml
+- tapOn:
+    id: destinations-save
+- assertVisible:
+    id: destinations-item-1-name
+- tapOn:
+    id: destinations-back
+- assertVisible:
+    id: home-photo

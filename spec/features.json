@@ -659,6 +659,7 @@
       "coverage": {
         "vectors": [],
         "flows": [
+          "maestro/upgrade/verify-more.yaml",
           "maestro/upgrade/verify.yaml"
         ]
       },
