@@ -67,8 +67,8 @@ jobs:
     name: Kotlin Android app (build)
     runs-on: ubuntu-latest
     env:
-      # The Gradle build runs cargo through scripts/heavy.sh's queue, meant for the shared
-      # devbox; this runner is its own.
+      # The Gradle build runs cargo through scripts/heavy.sh's queue, meant for a shared
+      # dev machine; this runner is its own.
       NIJII_HEAVY: '1'
     steps:
       - name: Checkout
