@@ -5,7 +5,8 @@ use crate::alerts::Properties;
 use serde_json::json;
 use std::sync::{LazyLock, RwLock};
 
-include!(concat!(env!("OUT_DIR"), "/analytics_event.rs"));
+mod event;
+pub use event::AnalyticsEvent;
 
 /// Receives (event wire name, properties); screens arrive as "$screen" with the RN route path.
 pub type Sink = Box<dyn Fn(&str, &Properties) + Send + Sync>;
