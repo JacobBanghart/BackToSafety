@@ -42,10 +42,17 @@ tmp="$(mktemp -d "${TMPDIR:-/tmp}/nijii-ios-rust.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/Generated" "$tmp/include"
 
-# Library mode: the bindings come from the metadata the macros left in the library itself.
+# Library mode: the bindings come from the metadata the macros left in the library itself. From a
+# debug build for this Mac, as Android's (android/buildSrc RustCore.kt): since UniFFI 0.33 the
+# release profile leaves none of it in the slices above (fat LTO or not), and the bindings came out
+# empty. The API, and so the bindings, are the same whatever the profile.
 echo "== uniffi-bindgen (swift)" >&2
-cargo run -p uniffi-bindgen --release --bin uniffi-bindgen -- generate --language swift \
-  --library "$target_dir/aarch64-apple-ios-sim/release/$lib" --out-dir "$tmp/gen" >&2
+cargo rustc -p "$pkg" --lib --crate-type staticlib >&2
+cargo build -p uniffi-bindgen --bin uniffi-bindgen >&2
+"$target_dir/debug/uniffi-bindgen" generate --language swift \
+  --library "$target_dir/debug/$lib" --out-dir "$tmp/gen" >&2
+# An empty API compiles, and the app then fails on every core name it uses; stop here instead.
+grep -q '_checksum_' "$tmp"/gen/*.swift || { echo "uniffi-bindgen wrote bindings with no API" >&2; exit 1; }
 cp "$tmp"/gen/*.swift "$tmp/Generated/"
 cp "$tmp"/gen/*.h "$tmp/include/"
 modulemaps=("$tmp"/gen/*.modulemap)
