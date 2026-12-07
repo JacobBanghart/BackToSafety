@@ -429,36 +429,30 @@ fun ReadoutScreen(modifier: Modifier = Modifier, store: ReadoutStore = ReadoutSt
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Row(
-            modifier = Modifier.padding(12.dp).padding(end = 44.dp),
+            modifier = Modifier.height(64.dp).padding(start = 8.dp, end = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(0.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
-                modifier = Modifier.testTag("readout-back").clickable(role = Role.Button) { store.model.back() }.padding(end = 22.dp),
-                horizontalArrangement = Arrangement.spacedBy(0.dp),
+                modifier = Modifier.size(48.dp).testTag("readout-back").clickable(role = Role.Button) { store.model.back() }.clearAndSetSemantics { contentDescription = translated("common:back") },
+                horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 TwinIcon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                    contentDescription = translated("common:back"),
-                    tint = Tokens.tint,
-                    modifier = Modifier.size(22.dp),
+                    contentDescription = null,
+                    tint = Tokens.text,
+                    modifier = Modifier.size(24.dp),
                 )
             }
-            Row(
-                modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = translated("readout:screenTitle"),
-                    style = Tokens.title,
-                    color = Tokens.text,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.testTag("readout-title"),
-                )
-            }
+            Text(
+                text = translated("readout:screenTitle"),
+                style = Tokens.title,
+                color = Tokens.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(start = 4.dp).testTag("readout-title"),
+            )
         }
         ReadoutPart9(store)
     }

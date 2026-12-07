@@ -127,6 +127,8 @@ class CompleteStore(val model: CompleteModel) : CompleteObserver {
         TwinNative.load("nijii")
     }
 
+    var exprTrue: Boolean by mutableStateOf(model.exprTrue())
+        private set
 
     /** What changed off the main thread since the last refresh posted. */
     private val pending = mutableSetOf<String>()
@@ -140,6 +142,11 @@ class CompleteStore(val model: CompleteModel) : CompleteObserver {
     }
 
     private fun refresh(names: Collection<String>) {
+        for (name in names) {
+            when (name) {
+                "expr_true" -> this.exprTrue = model.exprTrue()
+            }
+        }
     }
 
     companion object {
@@ -189,17 +196,13 @@ fun CompleteScreen(modifier: Modifier = Modifier, store: CompleteStore = Complet
             }
             CompletePart1(store)
         }
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 24.dp, top = 24.dp, end = 24.dp, bottom = 32.dp).testTag("onboarding-complete-home").clip(RoundedCornerShape(12.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.goHome() }.padding(vertical = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = translated("onboarding:complete.goHome"),
-                style = Tokens.button,
-                color = Tokens.onPrimary,
-            )
-        }
+        Text(
+            text = translated("onboarding:complete.goHome"),
+            style = Tokens.button,
+            color = (if (store.exprTrue) Tokens.onPrimary else Tokens.primaryText),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(start = 24.dp, top = 24.dp, end = 24.dp, bottom = 32.dp).testTag("onboarding-complete-home").clip(RoundedCornerShape(12.dp)).background((if (store.exprTrue) Tokens.primary else Tokens.primaryLight)).clickable(role = Role.Button) { store.model.goHome() }.padding(vertical = 16.dp),
+        )
     }
 }
 

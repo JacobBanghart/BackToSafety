@@ -11,13 +11,17 @@ final class NameStore {
     let model: NameModel
     private(set) var name: String
     private(set) var nickname: String
-    private(set) var exprNotNameTrimIsEmpty: Bool
+    private(set) var error: String
+    private(set) var exprErrorIsEmpty: Bool
+    private(set) var exprSelfReady: Bool
 
     init(model: NameModel = NameModel.shared()) {
         self.model = model
         name = model.name()
         nickname = model.nickname()
-        exprNotNameTrimIsEmpty = model.exprNotNameTrimIsEmpty()
+        error = model.error()
+        exprErrorIsEmpty = model.exprErrorIsEmpty()
+        exprSelfReady = model.exprSelfReady()
         model.observe(observer: NameObserverRelay { [weak self] names in self?.refresh(names) })
     }
 
@@ -30,9 +34,15 @@ final class NameStore {
             case "nickname":
                 let nickname = model.nickname()
                 if nickname != self.nickname { self.nickname = nickname }
-            case "expr_not_name_trim_is_empty":
-                let exprNotNameTrimIsEmpty = model.exprNotNameTrimIsEmpty()
-                if exprNotNameTrimIsEmpty != self.exprNotNameTrimIsEmpty { self.exprNotNameTrimIsEmpty = exprNotNameTrimIsEmpty }
+            case "error":
+                let error = model.error()
+                if error != self.error { self.error = error }
+            case "expr_error_is_empty":
+                let exprErrorIsEmpty = model.exprErrorIsEmpty()
+                if exprErrorIsEmpty != self.exprErrorIsEmpty { self.exprErrorIsEmpty = exprErrorIsEmpty }
+            case "expr_self_ready":
+                let exprSelfReady = model.exprSelfReady()
+                if exprSelfReady != self.exprSelfReady { self.exprSelfReady = exprSelfReady }
             default:
                 break
             }
@@ -65,14 +75,18 @@ struct NameScreen: View {
             heading: translated("onboarding:name.title"),
             dots: {
                 HStack(spacing: 0) {
-                    Image(systemName: "chevron.left")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 20, height: 20)
-                        .foregroundStyle(Tokens.tint)
-                        .accessibilityLabel(translated("common:back"))
-                        .frame(width: 44, height: 44)
+                    HStack(spacing: 0) {
+                        Image(systemName: "chevron.left")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 24, height: 24)
+                            .foregroundStyle(Tokens.text)
+                            .accessibilityHidden(true)
+                    }
+                        .frame(width: 48, height: 48)
                         .twinTappable(in: Rectangle()) { store.model.back() }
+                        .accessibilityLabel(translated("common:back"))
+                        .layoutPriority(1)
                     HStack(spacing: 8) {
                         ZStack(alignment: .center) {
                         }
@@ -97,21 +111,19 @@ struct NameScreen: View {
                     }
                         .frame(maxWidth: .infinity, alignment: .center)
                 }
-                    .padding(.trailing, 44)
+                    .padding(.trailing, 48)
                     .padding(.bottom, 32)
             },
             footer: {
                 Text(translated("onboarding:name.continue"))
-                    .foregroundStyle(Tokens.onPrimary)
+                    .foregroundStyle((store.exprSelfReady ? Tokens.onPrimary : Tokens.primaryText))
                     .twinFont(Tokens.bodyLarge, weight: .semibold)
                     .multilineTextAlignment(.center)
                     .padding(.vertical, 12)
                     .frame(maxWidth: .infinity, alignment: .center)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
+                    .background(RoundedRectangle(cornerRadius: 12).fill((store.exprSelfReady ? Tokens.primary : Tokens.primaryLight)))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .opacity(store.exprNotNameTrimIsEmpty ? 1 : 0.5)
                     .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.save() }
-                    .disabled(!store.exprNotNameTrimIsEmpty)
                     .accessibilityIdentifier("onboarding-name-continue")
             },
             content: {
@@ -119,41 +131,7 @@ struct NameScreen: View {
                     .foregroundStyle(Tokens.textSecondary)
                     .twinFont(Tokens.body)
                     .padding(.bottom, 32)
-                Text(translated("onboarding:name.nameLabel"))
-                    .foregroundStyle(Tokens.text)
-                    .twinFont(Tokens.bodyBold)
-                    .padding(.bottom, 8)
-                TextField("", text: Binding(get: { store.name }, set: { store.model.setName(value: $0) }), prompt: Text(translated("onboarding:name.namePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
-                    .textFieldStyle(.plain)
-                    .twinFont(Tokens.input)
-                    .foregroundStyle(Tokens.text)
-                    .textInputAutocapitalization(.words)
-                    .padding(.horizontal, 16)
-                    .frame(height: 48)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.inputBackground))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .accessibilityIdentifier("onboarding-name-input")
-                    .padding(.bottom, 24)
-                Text(translated("onboarding:name.nicknameLabel"))
-                    .foregroundStyle(Tokens.text)
-                    .twinFont(Tokens.bodyBold)
-                    .padding(.bottom, 8)
-                TextField("", text: Binding(get: { store.nickname }, set: { store.model.setNickname(value: $0) }), prompt: Text(translated("onboarding:name.nicknamePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
-                    .textFieldStyle(.plain)
-                    .twinFont(Tokens.input)
-                    .foregroundStyle(Tokens.text)
-                    .textInputAutocapitalization(.words)
-                    .padding(.horizontal, 16)
-                    .frame(height: 48)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.inputBackground))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .accessibilityIdentifier("onboarding-name-nickname")
-                    .padding(.bottom, 8)
-                Text(translated("onboarding:name.nicknameHint"))
-                    .foregroundStyle(Tokens.textDisabled)
-                    .twinFont(Tokens.body)
+                NamePart3(store: store)
             }
         )
     }
@@ -186,7 +164,7 @@ private struct NameOnboardingStep<DotsContent: View, FooterContent: View, Conten
                         .padding(.bottom, 8)
                     content
                 }
-                    .padding(EdgeInsets(top: 20, leading: 24, bottom: 0, trailing: 24))
+                    .padding(.horizontal, 24).padding(.vertical, 20)
                     .containerRelativeFrame(.horizontal, alignment: .leading)
             }
                 .scrollDismissesKeyboard(.interactively)
@@ -198,5 +176,81 @@ private struct NameOnboardingStep<DotsContent: View, FooterContent: View, Conten
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Tokens.background)
+    }
+}
+
+/// The `Labeled` component, as NameScreen uses it.
+private struct NameLabeled<Content: View>: View {
+    var store: NameStore
+    var heading: String
+    var content: Content
+
+    init(store: NameStore, heading: String, @ViewBuilder content: () -> Content) {
+        self.store = store
+        self.heading = heading
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(heading)
+                .foregroundStyle(Tokens.text)
+                .twinFont(Tokens.bodyBold)
+            content
+        }
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// NameScreen's piece with `onboarding-name-input`.
+private struct NamePart3: View {
+    var store: NameStore
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            NameLabeled(
+                store: store,
+                heading: translated("onboarding:name.nameLabel"),
+                content: {
+                    TextField("", text: Binding(get: { store.name }, set: { store.model.setName(value: $0) }), prompt: Text(translated("onboarding:name.namePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                        .textFieldStyle(.plain)
+                        .twinFont(Tokens.input)
+                        .foregroundStyle(Tokens.text)
+                        .textInputAutocapitalization(.words)
+                        .onChange(of: store.name) { store.model.typed() }
+                        .padding(.horizontal, 16)
+                        .frame(height: 48)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.inputBackground))
+                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                        .accessibilityIdentifier("onboarding-name-input")
+                }
+            )
+            NameLabeled(
+                store: store,
+                heading: translated("onboarding:name.nicknameLabel"),
+                content: {
+                    TextField("", text: Binding(get: { store.nickname }, set: { store.model.setNickname(value: $0) }), prompt: Text(translated("onboarding:name.nicknamePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                        .textFieldStyle(.plain)
+                        .twinFont(Tokens.input)
+                        .foregroundStyle(Tokens.text)
+                        .textInputAutocapitalization(.words)
+                        .padding(.horizontal, 16)
+                        .frame(height: 48)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.inputBackground))
+                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                        .accessibilityIdentifier("onboarding-name-nickname")
+                    Text(translated("onboarding:name.nicknameHint"))
+                        .foregroundStyle(Tokens.textSecondary)
+                        .twinFont(Tokens.body)
+                }
+            )
+            if !store.exprErrorIsEmpty {
+                Text(store.error)
+                    .foregroundStyle(Tokens.error)
+                    .twinFont(Tokens.body)
+            }
+        }
     }
 }

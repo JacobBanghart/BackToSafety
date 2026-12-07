@@ -257,25 +257,25 @@ struct PlacesScreen: View {
                         Image(systemName: "chevron.left")
                             .resizable()
                             .scaledToFit()
-                            .frame(width: 22, height: 22)
-                            .foregroundStyle(Tokens.tint)
-                            .accessibilityLabel(translated("common:back"))
+                            .frame(width: 24, height: 24)
+                            .foregroundStyle(Tokens.text)
+                            .accessibilityHidden(true)
                     }
-                        .padding(.trailing, 22)
+                        .frame(width: 48, height: 48)
                         .twinTappable(in: Rectangle()) { store.model.back() }
+                        .accessibilityLabel(translated("common:back"))
                         .accessibilityIdentifier("destinations-back")
                         .layoutPriority(1)
-                    HStack(spacing: 0) {
-                        Text(store.heading)
-                            .foregroundStyle(Tokens.text)
-                            .twinFont(Tokens.title)
-                            .lineLimit(1)
-                            .accessibilityIdentifier("destinations-title")
-                    }
-                        .frame(maxWidth: .infinity, alignment: .center)
+                    Text(store.heading)
+                        .foregroundStyle(Tokens.text)
+                        .twinFont(Tokens.title)
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityIdentifier("destinations-title")
+                        .padding(.leading, 4)
                 }
-                    .padding(.trailing, 44)
-                    .padding(12)
+                    .padding(EdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 12))
+                    .frame(height: 64, alignment: .leading)
                 PlacesPart6(store: store)
             }
         }
@@ -303,52 +303,51 @@ struct PlacesScreen: View {
     }
 }
 
-/// PlacesScreen's piece with `destinations-title`.
+/// PlacesScreen's piece with `destinations-back`.
 private struct PlacesPart1: View {
     var store: PlacesStore
 
     var body: some View {
-        ZStack(alignment: .center) {
+        HStack(spacing: 0) {
             HStack(spacing: 0) {
-                Text(store.heading)
+                Image(systemName: "chevron.left")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 24, height: 24)
                     .foregroundStyle(Tokens.text)
-                    .twinFont(Tokens.title)
-                    .lineLimit(1)
-                    .accessibilityIdentifier("destinations-title")
+                    .accessibilityHidden(true)
             }
-                .frame(maxWidth: .infinity, alignment: .center)
+                .frame(width: 48, height: 48)
+                .twinTappable(in: Rectangle()) { store.model.back() }
+                .accessibilityLabel(translated("common:back"))
+                .accessibilityIdentifier("destinations-back")
+                .layoutPriority(1)
+            Text(store.heading)
+                .foregroundStyle(Tokens.text)
+                .twinFont(Tokens.title)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("destinations-title")
+                .padding(.leading, 4)
             HStack(spacing: 0) {
-                HStack(spacing: 0) {
-                    Image(systemName: "chevron.left")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 22, height: 22)
-                        .foregroundStyle(Tokens.tint)
-                        .accessibilityLabel(translated("common:back"))
-                }
-                    .padding(.trailing, 22)
-                    .twinTappable(in: Rectangle()) { store.model.back() }
-                    .accessibilityIdentifier("destinations-back")
-                    .layoutPriority(1)
-                Spacer()
                 HStack(spacing: 0) {
                     Text(store.saveWords)
                         .foregroundStyle(Tokens.onPrimary)
                         .twinFont(Tokens.bodyBold)
                         .lineLimit(1)
                 }
-                    .padding(.horizontal, 12).padding(.vertical, 4)
+                    .padding(.horizontal, 16).padding(.vertical, 8)
                     .frame(minWidth: 72)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.tint))
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-                    .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.save() }
-                    .accessibilityIdentifier("destinations-save")
-                    .layoutPriority(1)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
             }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(height: 48, alignment: .leading)
+                .twinTappable(in: Rectangle()) { store.model.save() }
+                .accessibilityIdentifier("destinations-save")
+                .layoutPriority(1)
         }
-            .frame(maxWidth: .infinity, alignment: .center)
-            .padding(12)
+            .padding(EdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 12))
+            .frame(height: 64, alignment: .leading)
     }
 }
 
@@ -594,12 +593,13 @@ private struct PlacesPart2: View {
                             .foregroundStyle(Tokens.error)
                             .twinFont(Tokens.bodyBold)
                     }
-                        .padding(.horizontal, 12).padding(.vertical, 10)
+                        .padding(.horizontal, 12)
+                        .frame(height: 48, alignment: .leading)
                         .frame(maxWidth: .infinity, alignment: .center)
-                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.clear))
-                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.error, lineWidth: 1))
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
-                        .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.delete() }
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.clear))
+                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.error, lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                        .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.delete() }
                         .accessibilityIdentifier("destinations-form-delete")
                         .padding(.top, 12)
                 }

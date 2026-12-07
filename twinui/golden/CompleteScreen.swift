@@ -9,13 +9,24 @@ final class CompleteStore {
     static let shared = CompleteStore()
 
     let model: CompleteModel
+    private(set) var exprTrue: Bool
 
     init(model: CompleteModel = CompleteModel.shared()) {
         self.model = model
+        exprTrue = model.exprTrue()
         model.observe(observer: CompleteObserverRelay { [weak self] names in self?.refresh(names) })
     }
 
     func refresh(_ names: [String]) {
+        for name in names {
+            switch name {
+            case "expr_true":
+                let exprTrue = model.exprTrue()
+                if exprTrue != self.exprTrue { self.exprTrue = exprTrue }
+            default:
+                break
+            }
+        }
     }
 }
 
@@ -71,14 +82,13 @@ struct CompleteScreen: View {
             }
                 .scrollDismissesKeyboard(.interactively)
                 .background(Tokens.background)
-            HStack(spacing: 0) {
-                Text(translated("onboarding:complete.goHome"))
-                    .foregroundStyle(Tokens.onPrimary)
-                    .twinFont(Tokens.button)
-            }
+            Text(translated("onboarding:complete.goHome"))
+                .foregroundStyle((store.exprTrue ? Tokens.onPrimary : Tokens.primaryText))
+                .twinFont(Tokens.button)
+                .multilineTextAlignment(.center)
                 .padding(.vertical, 16)
                 .frame(maxWidth: .infinity, alignment: .center)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
+                .background(RoundedRectangle(cornerRadius: 12).fill((store.exprTrue ? Tokens.primary : Tokens.primaryLight)))
                 .clipShape(RoundedRectangle(cornerRadius: 12))
                 .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.goHome() }
                 .accessibilityIdentifier("onboarding-complete-home")
