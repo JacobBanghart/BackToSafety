@@ -150,8 +150,8 @@ A rewrite that silently drops a caregiver's profile is the worst failure this pr
 
 ## Infrastructure
 
-- **Android:** the dev machine runs a headless API 36 emulator on `/dev/kvm` (passed through
-  2026-10-06; `the infrastructure repo`). Setup and commands: `maestro/README.md`.
+- **Android:** the Linux dev machine runs a headless API 36 emulator on `/dev/kvm` (passed through
+  2026-10-06). Setup and commands: `maestro/README.md`.
 - **iOS:** the self-hosted macOS runner (already used for iOS releases) runs the simulator. It's
   required before the Kotlin iOS app counts as matching (see Target architecture).
 - Android and iOS goldens are separate sets. Each platform measures its own noise floor.
