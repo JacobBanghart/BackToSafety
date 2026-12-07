@@ -313,6 +313,8 @@ mod tests {
     /// while its state is locked, a store that reads back would wait on itself.
     #[test]
     fn a_language_chosen_in_an_action_refreshes_every_screen() {
+        // Spanish for a moment: no test reading English runs meanwhile.
+        let _switching = crate::TEST_LANGUAGE.write().unwrap_or_else(std::sync::PoisonError::into_inner);
         // A debuggable build offers every locale of the catalog.
         twinui::platform::platform_started(std::env::temp_dir().display().to_string(), "en-US".into(), false, 0, true);
         twinui::i18n::install(crate::CATALOG);

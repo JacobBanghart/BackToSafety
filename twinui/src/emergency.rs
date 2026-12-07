@@ -866,6 +866,7 @@ mod tests {
     struct App {
         phone: Arc<Phone>,
         _serial: MutexGuard<'static, ()>,
+        _english: std::sync::RwLockReadGuard<'static, ()>,
     }
 
     fn app() -> App {
@@ -910,7 +911,7 @@ mod tests {
         phone.notifications.store(true, Ordering::SeqCst);
         *phone.exact.lock().unwrap() = Some(true);
         phone.exact_pages.store(0, Ordering::SeqCst);
-        App { phone, _serial: serial }
+        App { phone, _serial: serial, _english: crate::english_for_this_test() }
     }
 
     /// TwinLifecycle's order on the screen: enter, start, then a tick each second.
