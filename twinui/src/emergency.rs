@@ -1175,6 +1175,23 @@ mod tests {
         assert_eq!(state(), (false, "Not done".into()));
     }
 
+    /// The readout's script shows its blanks as chips: each blank's run is bracketed (set off
+    /// by no-break spaces), and the runs say what the plain script (read and copied) says.
+    #[test]
+    fn the_readout_script_marks_its_blanks() {
+        let _app = app();
+        store().save_profile(|p| nijii_core::store::ProfileEntity { name: "Ada".into(), ..p }).unwrap();
+        let _model = open_search();
+        let readout = crate::readout::ReadoutModel::shared();
+        readout.update(|r| r.appeared());
+        let (runs, script) = readout.with_state(|r| (r.script_runs().into_iter().map(|p| (p.text, p.blank)).collect::<Vec<_>>(), r.script()));
+        let blanks: Vec<&String> = runs.iter().filter(|(_, blank)| *blank).map(|(text, _)| text).collect();
+        assert!(!blanks.is_empty(), "no location given: a blank to fill in");
+        assert!(blanks.iter().all(|b| b.starts_with("\u{a0}[") && b.ends_with("]\u{a0}")), "{blanks:?}");
+        let joined: String = runs.iter().map(|(text, _)| text.replace('\u{a0}', "")).collect();
+        assert_eq!(joined, script);
+    }
+
     /// The old screen keeps taking taps while AnimatedContent slides it out.
     #[test]
     fn a_tap_on_the_way_out_doesnt_bring_the_search_back() {
