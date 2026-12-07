@@ -82,6 +82,9 @@ twinui::screen! {
                     crate::emergency::EmergencyModel::shared().update(|e| e.forget());
                     crate::onboarding::forget();
                     analytics::event(Event::SettingsAccountDeleted);
+                    // The deleted device ID is no longer who this is: what follows starts from
+                    // a fresh anonymous identity (after the queue, this event included, is sent).
+                    nijii_core::analytics::Analytics::reset();
                     twinui::navigation::reset(crate::onboarding::Welcome::ROUTE);
                 }
                 Err(e) => {
@@ -124,7 +127,7 @@ twinui::screen! {
         }
 
         fn version(&self) -> String {
-            let version = version_label(env!("NIJII_APP_VERSION"), env!("NIJII_APP_BUILD"));
+            let version = installed_version();
             if self.dev_mode { version + &t!("settings:sections.about.devSuffix") } else { version }
         }
 
@@ -238,7 +241,7 @@ twinui::screen! {
                 // About, outside any card, small, one line each, so they read as secondary.
                 Column(gap: 0, padding_x: 17, margin_bottom: lg) {
                     Text(t("settings:sections.about.diagnostics"), style: caption, weight: semibold, tracking: 0.8, upper: true,
-                         color: text_secondary, margin_bottom: xs)
+                         color: text_secondary, margin_bottom: xs, heading: true)
                     DetailRow(heading: t("settings:sections.about.platform"), value: platform_words)
                     DetailRow(heading: t("settings:sections.about.theme"), value: theme_words)
                     if dev_mode {
@@ -273,6 +276,18 @@ twinui::screen! {
     }
 }
 
+/// The version and build the OS has for the installed app (what the stores and the release
+/// workflow's stamp made it); before the runtime says (host tests), the ones built in from
+/// twinui.toml.
+fn installed_version() -> String {
+    let (version, build) = (twinui::platform::app_version(), twinui::platform::app_build());
+    if version.is_empty() {
+        version_label(env!("NIJII_APP_VERSION"), env!("NIJII_APP_BUILD"))
+    } else {
+        version_label(&version, &build)
+    }
+}
+
 /// "1.3.3 (13)", or the version alone when the build says nothing more (an internal build, or a
 /// build number equal to it), as nijii's versionLabel.
 fn version_label(version: &str, build: &str) -> String {
@@ -283,7 +298,7 @@ fn version_label(version: &str, build: &str) -> String {
 mod tests {
     use std::sync::{Arc, Mutex};
 
-    use super::{version_label, SettingsModel, SettingsObserver};
+    use super::{installed_version, version_label, SettingsModel, SettingsObserver};
     use crate::contacts::{ContactsModel, ContactsObserver};
 
     /// A store as the generated ones are: told the names, it reads them back from the model.
@@ -347,5 +362,15 @@ mod tests {
         assert_eq!(version_label(env!("NIJII_APP_VERSION"), env!("NIJII_APP_BUILD")), built);
         assert_eq!(version_label("internal-42", "42"), "internal-42");
         assert_eq!(version_label("7", "7"), "7");
+    }
+
+    /// Once the runtime says what's installed, that's shown: the store build, whatever this
+    /// library was compiled with.
+    #[test]
+    fn the_version_shown_is_the_installed_one() {
+        twinui::platform::platform_app("2.0.0".into(), "70".into());
+        let shown = installed_version();
+        twinui::platform::platform_app(String::new(), String::new());
+        assert_eq!(shown, "2.0.0 (70)");
     }
 }

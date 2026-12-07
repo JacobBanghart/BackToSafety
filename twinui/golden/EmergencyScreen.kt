@@ -370,7 +370,7 @@ fun EmergencyScreen(modifier: Modifier = Modifier, store: EmergencyStore = Emerg
             message = store.exprSelfCatchUpBody,
             content = {
                 Row(
-                    modifier = Modifier.fillMaxWidth().testTag("emergency-modal-catchup-ok").clip(RoundedCornerShape(8.dp)).background((if (store.exprModalEqCatchUpExpired) Tokens.error else Tokens.primary)).clickable(role = Role.Button) { store.model.dismiss() }.padding(horizontal = 16.dp, vertical = 12.dp),
+                    modifier = Modifier.fillMaxWidth().testTag("emergency-modal-catchup-ok").clip(RoundedCornerShape(8.dp)).background((if (store.exprModalEqCatchUpExpired) Tokens.errorFill else Tokens.primary)).clickable(role = Role.Button) { store.model.dismiss() }.padding(horizontal = 16.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -465,9 +465,9 @@ private fun ColumnScope.EmergencyPart2(store: EmergencyStore) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             TwinIcon(
-                imageVector = Icons.AutoMirrored.Filled.Notes,
+                imageVector = Icons.Filled.Description,
                 contentDescription = null,
-                tint = Tokens.accent,
+                tint = Tokens.primaryText,
                 modifier = Modifier.size(24.dp),
             )
             Text(
@@ -486,7 +486,7 @@ private fun ColumnScope.EmergencyPart2(store: EmergencyStore) {
             TwinIcon(
                 imageVector = Icons.Filled.Notifications,
                 contentDescription = null,
-                tint = Tokens.accent,
+                tint = Tokens.primaryText,
                 modifier = Modifier.size(24.dp),
             )
             Text(
@@ -549,9 +549,9 @@ private fun ColumnScope.EmergencyPart3(store: EmergencyStore) {
 /** EmergencyScreen's piece with `emergency-wearing-input`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.EmergencyPart4(store: EmergencyStore) {
+private fun RowScope.EmergencyPart4(store: EmergencyStore) {
     Column(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)).padding(start = 12.dp, top = 8.dp, end = (if (store.exprWearingIsEmpty) 0.dp else 12.dp), bottom = 8.dp),
+        modifier = Modifier.weight(1f),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         if (!store.exprWearingIsEmpty) {
@@ -637,7 +637,7 @@ private fun RowScope.EmergencyPart5(store: EmergencyStore, step: EmergencyStepsR
                     color = Tokens.onStatus,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.5.sp,
-                    modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Tokens.error).padding(horizontal = 8.dp, vertical = 2.dp),
+                    modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Tokens.errorFill).padding(horizontal = 8.dp, vertical = 2.dp),
                 )
             }
         }
@@ -653,9 +653,9 @@ private fun RowScope.EmergencyPart5(store: EmergencyStore, step: EmergencyStepsR
                 verticalAlignment = Alignment.Top,
             ) {
                 TwinIcon(
-                    imageVector = Icons.Filled.Info,
+                    imageVector = Icons.Filled.Lightbulb,
                     contentDescription = null,
-                    tint = Tokens.accent,
+                    tint = Tokens.primaryText,
                     modifier = Modifier.padding(top = 3.dp).size(18.dp),
                 )
                 Text(
@@ -713,7 +713,7 @@ private fun ColumnScope.EmergencyPart6(store: EmergencyStore) {
         }
         store.steps.forEachIndexed { index, step ->
             Row(
-                modifier = Modifier.fillMaxWidth().testTag(step.exprFormatEmergencyStepStepId).clip(RoundedCornerShape(12.dp)).background((if (step.checked) Tokens.surfaceVariant else Tokens.surface)).border((if (step.exprStepUrgentAndNotStepChecked) 2.dp else 1.dp), (if (step.exprStepUrgentAndNotStepChecked) Tokens.error else Tokens.border), RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.toggle(index.toUInt()) }.padding(12.dp),
+                modifier = Modifier.fillMaxWidth().testTag(step.exprFormatEmergencyStepStepId).clip(RoundedCornerShape(12.dp)).background((if (step.checked) Tokens.surfaceVariant else Tokens.surface)).border((if (step.exprStepUrgentAndNotStepChecked) 2.dp else 1.dp), (if (step.exprStepUrgentAndNotStepChecked) Tokens.error else Tokens.border), RoundedCornerShape(12.dp)).toggleable(value = step.checked, role = Role.Checkbox) { store.model.toggle(index.toUInt()) }.semantics(mergeDescendants = true) { stateDescription = step.state }.padding(12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.Top,
             ) {
@@ -762,7 +762,24 @@ private fun ColumnScope.EmergencyPart7(store: EmergencyStore) {
         }
         EmergencyPart3(store)
         if (store.showWearing) {
-            EmergencyPart4(store)
+            Column(
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)).padding(start = 12.dp, top = 8.dp, end = (if (store.exprWearingIsEmpty) 0.dp else 12.dp), bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
+            ) {
+                Row(
+                    modifier = Modifier,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    TwinIcon(
+                        imageVector = Icons.Filled.Checkroom,
+                        contentDescription = null,
+                        tint = Tokens.primaryText,
+                        modifier = Modifier.padding(top = (if (store.exprWearingIsEmpty) 14.dp else 2.dp)).size(20.dp),
+                    )
+                    EmergencyPart4(store)
+                }
+            }
         }
         EmergencyPart6(store)
         Column(
@@ -890,6 +907,13 @@ private fun ColumnScope.EmergencyPart10(store: EmergencyStore) {
                     color = Tokens.error,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().testTag("emergency-modal-leave-notifications-off"),
+                )
+                Text(
+                    text = translated("common:openSettings"),
+                    style = Tokens.bodyBold,
+                    color = Tokens.tint,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().testTag("emergency-modal-leave-notifications-settings").clickable(role = Role.Button) { store.model.notificationSettings() }.padding(12.dp),
                 )
             }
             Column(

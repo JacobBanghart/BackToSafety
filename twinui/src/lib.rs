@@ -95,12 +95,29 @@ pub fn start() {
         twinui_notifications::channel(Channel::new(emergency::ONGOING_CHANNEL, &t!("emergency:ongoing.channel"), Importance::Low));
     });
     twinui_notifications::on_opened(|_| open_emergency());
+    // What the hand-written app posted itself survives the update to this one: its countdown
+    // alerts (iOS requests still pending, and the ones in the shade) and, on Android, its
+    // ongoing countdown. Left there, its "Time to call 911" could go off after this app was told
+    // the person was found. Each launch takes them down (cheap, and nothing posts them any more);
+    // this app's alerts have their own ids. A tap on one already in the shade opens the
+    // emergency, as it did there (its intent's `open_emergency`).
+    twinui_notifications::cancel_legacy(legacy_notifications());
+    twinui_notifications::on_legacy_opened(&[LEGACY_OPEN_EMERGENCY], |_| open_emergency());
     // A search the last process left running (a crash, a restart, an update): only leaving its
     // screen arms the alerts, and that never came.
     if let Ok(Some(active)) = store().active_emergency() {
         emergency::resume(&active);
     }
 }
+
+/// The hand-written app's notifications (android/…/CountdownService.kt NOTIFICATION_ID, and
+/// CountdownNotifications.kt NOTIFICATION_ID_BASE + each alert; ios/…/CountdownNotifications.swift
+/// `countdown-<key>`).
+fn legacy_notifications() -> twinui_notifications::LegacyIds {
+    twinui_notifications::LegacyIds { android: vec![99, 100, 101], ios: vec!["countdown-warning".into(), "countdown-expired".into()] }
+}
+/// The extra its notifications' taps carried (CountdownNotifications.EXTRA_OPEN_EMERGENCY).
+const LEGACY_OPEN_EMERGENCY: &str = "open_emergency";
 
 /// A tapped countdown alert (or the ongoing countdown) opens the emergency, if it's still running
 /// (nijii's App.kt): the screen already on the stack (under the readout, say), never a second

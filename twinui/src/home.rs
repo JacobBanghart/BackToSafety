@@ -334,7 +334,8 @@ twinui::screen! {
                 // What's filled in for the script and the search, each line opening the screen
                 // that fills it in. Done is said by the icon and the word, not by color alone.
                 Card(padding_x: 1, padding_y: 9, gap: 0, margin_bottom: lg) {
-                    Row(gap: sm, padding_x: lg, padding_y: sm) {
+                    // Title and tally read as one heading, as in the native apps.
+                    Row(gap: sm, padding_x: lg, padding_y: sm, heading: true) {
                         Text(t("home:readiness.title"), style: body_bold, color: text, fill: true)
                         Text(readiness_summary, style: label, weight: medium, tracking: 0, color: text_secondary)
                     }

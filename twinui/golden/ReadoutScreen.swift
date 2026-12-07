@@ -23,6 +23,8 @@ final class ReadoutStore {
     private var devicesVersion: UInt64 = 0
     private(set) var contacts: [ContactRow] = []
     private var contactsVersion: UInt64 = 0
+    private(set) var scriptParts: [ScriptRun] = []
+    private var scriptPartsVersion: UInt64 = 0
     private(set) var photo: String
     private(set) var script: String
     private(set) var hasMissing: Bool
@@ -80,6 +82,7 @@ final class ReadoutStore {
         applyCommunication()
         applyDevices()
         applyContacts()
+        applyScriptParts()
         model.observe(observer: ReadoutObserverRelay { [weak self] names in self?.refresh(names) })
     }
 
@@ -104,6 +107,8 @@ final class ReadoutStore {
                 applyDevices()
             case "contacts":
                 applyContacts()
+            case "script_parts":
+                applyScriptParts()
             case "photo":
                 let photo = model.photo()
                 if photo != self.photo { self.photo = photo }
@@ -274,6 +279,22 @@ final class ReadoutStore {
         }
         contactsVersion = patch.version
     }
+
+    /// Brings `scriptParts` up to Rust's: only the rows that changed cross over.
+    private func applyScriptParts() {
+        let patch = model.scriptPartsPatch(have: scriptPartsVersion)
+        if patch.reset {
+            self.scriptParts = patch.items
+        } else {
+            var next = 0
+            for splice in patch.splices {
+                let at = Int(splice.at), insert = Int(splice.insert)
+                self.scriptParts.replaceSubrange(at..<at + Int(splice.remove), with: patch.items[next..<next + insert])
+                next += insert
+            }
+        }
+        scriptPartsVersion = patch.version
+    }
 }
 
 private final class ReadoutObserverRelay: ReadoutObserver, @unchecked Sendable {
@@ -321,7 +342,7 @@ struct ReadoutScreen: View {
             }
                 .padding(.trailing, 44)
                 .padding(12)
-            ReadoutPart9(store: store)
+            ReadoutPart10(store: store)
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Tokens.background)
@@ -333,8 +354,58 @@ struct ReadoutScreen: View {
     }
 }
 
-/// ReadoutScreen's piece with `readout-script-toggle`.
+/// ReadoutScreen's `if expanded`: piece with `readout-script-text`.
 private struct ReadoutPart1: View {
+    var store: ReadoutStore
+
+    var body: some View {
+        Text(translated("readout:sections.script.hint"))
+            .foregroundStyle(Tokens.textSecondary)
+            .twinFont(Tokens.caption)
+            .padding(EdgeInsets(top: 2, leading: 0, bottom: 4, trailing: 0))
+        ({ () -> Text in
+            var text = Text(verbatim: "")
+            for part in store.scriptParts {
+                if part.blank {
+                    text = Text("\(text)\(twinHighlighted(part.text, Tokens.tertiaryContainer).foregroundStyle(Tokens.onTertiaryContainer).fontWeight(.bold))")
+                } else {
+                    text = Text("\(text)\(Text(verbatim: part.text))")
+                }
+            }
+            return text
+        }())
+            .foregroundStyle(Tokens.text)
+            .twinFont(Tokens.bodyLarge)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(store.script)
+            .accessibilityIdentifier("readout-script-text")
+        if store.hasMissing {
+            HStack(alignment: .top, spacing: 8) {
+                Image(systemName: "info.circle.fill")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 18, height: 18)
+                    .foregroundStyle(Tokens.warning)
+                    .accessibilityHidden(true)
+                    .padding(.top, 3)
+                Text(store.missing)
+                    .foregroundStyle(Tokens.text)
+                    .twinFont(Tokens.body, weight: .medium)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("readout-script-missing")
+            }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.calloutBg))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.calloutBorder, lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .padding(.top, 12)
+        }
+    }
+}
+
+/// ReadoutScreen's piece with `readout-script-toggle`.
+private struct ReadoutPart2: View {
     var store: ReadoutStore
 
     var body: some View {
@@ -365,36 +436,7 @@ private struct ReadoutPart1: View {
                 .twinTappable(in: Rectangle()) { store.model.toggleScript() }
                 .accessibilityIdentifier("readout-script-toggle")
             if store.expanded {
-                Text(translated("readout:sections.script.hint"))
-                    .foregroundStyle(Tokens.textSecondary)
-                    .twinFont(Tokens.caption)
-                    .padding(EdgeInsets(top: 2, leading: 0, bottom: 4, trailing: 0))
-                Text(store.script)
-                    .foregroundStyle(Tokens.text)
-                    .twinFont(Tokens.bodyLarge)
-                    .accessibilityIdentifier("readout-script-text")
-                if store.hasMissing {
-                    HStack(alignment: .top, spacing: 8) {
-                        Image(systemName: "info.circle.fill")
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 18, height: 18)
-                            .foregroundStyle(Tokens.warning)
-                            .accessibilityHidden(true)
-                            .padding(.top, 3)
-                        Text(store.missing)
-                            .foregroundStyle(Tokens.text)
-                            .twinFont(Tokens.body, weight: .medium)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .accessibilityIdentifier("readout-script-missing")
-                    }
-                        .padding(12)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.calloutBg))
-                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.calloutBorder, lineWidth: 1))
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
-                        .padding(.top, 12)
-                }
+                ReadoutPart1(store: store)
             } else {
                 Text(translated("readout:sections.script.collapsed"))
                     .foregroundStyle(Tokens.textSecondary)
@@ -451,7 +493,7 @@ private struct ReadoutSection<Content: View>: View {
 }
 
 /// ReadoutScreen's piece.
-private struct ReadoutPart3: View {
+private struct ReadoutPart4: View {
     var store: ReadoutStore
 
     var body: some View {
@@ -499,7 +541,7 @@ private struct ReadoutPart3: View {
 }
 
 /// ReadoutScreen's piece with `readout-photo`.
-private struct ReadoutPart4: View {
+private struct ReadoutPart5: View {
     var store: ReadoutStore
 
     var body: some View {
@@ -562,7 +604,7 @@ private struct ReadoutPart4: View {
 }
 
 /// ReadoutScreen's piece.
-private struct ReadoutPart5: View {
+private struct ReadoutPart6: View {
     var store: ReadoutStore
 
     var body: some View {
@@ -674,7 +716,7 @@ private struct ReadoutSection2<Content: View>: View {
 }
 
 /// ReadoutScreen's piece with `readout-medicalert-hotline`.
-private struct ReadoutPart7: View {
+private struct ReadoutPart8: View {
     var store: ReadoutStore
 
     var body: some View {
@@ -726,7 +768,7 @@ private struct ReadoutPart7: View {
 }
 
 /// ReadoutScreen's piece with `readout-copy-script`.
-private struct ReadoutPart8: View {
+private struct ReadoutPart9: View {
     var store: ReadoutStore
 
     var body: some View {
@@ -795,7 +837,7 @@ private struct ReadoutPart8: View {
 }
 
 /// ReadoutScreen's piece with `readout-call-911`.
-private struct ReadoutPart9: View {
+private struct ReadoutPart10: View {
     var store: ReadoutStore
 
     var body: some View {
@@ -819,11 +861,11 @@ private struct ReadoutPart9: View {
                     .shadow(color: .black.opacity(0.12), radius: 2, y: 1)
                     .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.call911() }
                     .accessibilityIdentifier("readout-call-911")
-                ReadoutPart1(store: store)
+                ReadoutPart2(store: store)
                 if !store.exprContactsIsEmpty {
-                    ReadoutPart3(store: store)
+                    ReadoutPart4(store: store)
                 }
-                ReadoutPart4(store: store)
+                ReadoutPart5(store: store)
                 if store.exprLastSeenIsSome {
                     ReadoutSection(
                         store: store,
@@ -848,7 +890,7 @@ private struct ReadoutPart9: View {
                     )
                 }
                 if store.exprNotChipsIsEmptyOrNotMarksIsEmpty {
-                    ReadoutPart5(store: store)
+                    ReadoutPart6(store: store)
                 }
                 HStack(alignment: .top, spacing: 8) {
                     Image(systemName: "exclamationmark.triangle.fill")
@@ -918,9 +960,9 @@ private struct ReadoutPart9: View {
                     )
                 }
                 if store.exprNotDevicesIsEmptyOrSelfHasHotline {
-                    ReadoutPart7(store: store)
+                    ReadoutPart8(store: store)
                 }
-                ReadoutPart8(store: store)
+                ReadoutPart9(store: store)
                 VStack(alignment: .leading, spacing: 8) {
                     Text(translated("readout:silverAlert.title"))
                         .foregroundStyle(Tokens.silverTitle)

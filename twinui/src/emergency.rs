@@ -64,6 +64,8 @@ twinui::screen! {
         pub description: String,
         pub hint: String,
         pub checked: bool,
+        /// What screen readers say of `checked`: "Done" or "Not done".
+        pub state: String,
         pub urgent: bool,
         pub places: String,
     }
@@ -206,6 +208,7 @@ twinui::screen! {
                         hint: s.hint.unwrap_or_default(),
                         places: places.clone(),
                         checked: done,
+                        state: if done { t!("emergency:checklist.done") } else { t!("emergency:checklist.notDone") },
                         urgent: s.urgent,
                         title: s.title,
                         description: s.description,
@@ -247,6 +250,8 @@ twinui::screen! {
                 return;
             }
             let Some(id) = self.steps.get(index as usize).map(|s| s.id.clone()) else { return };
+            // Felt as well as seen, as in the native apps.
+            twinui_haptics::play(Haptic::Tap);
             if let Some(active) = self.active.as_mut() {
                 if let Some(at) = active.checked_steps.iter().position(|c| *c == id) {
                     active.checked_steps.remove(at);
@@ -313,6 +318,7 @@ twinui::screen! {
             if self.active.is_none() {
                 return;
             }
+            twinui_haptics::play(Haptic::Tap);
             // Only a call that was placed counts: a phone with no dialer (an iPad) says so and
             // records nothing as called (57e88e5).
             analytics::dial_then(&t!("common:emergencyNumber"), DialTarget::Emergency, "emergency", || {
@@ -416,6 +422,12 @@ twinui::screen! {
         /// so their screens match the goldens.
         fn check_notifications(&mut self) {
             self.notifications_off = !twinui::platform::debuggable() && !twinui_notifications::enabled();
+        }
+
+        /// The app's notification settings. Coming back shows the screen again, which checks
+        /// them anew. Nothing to say if they can't open (the native apps say nothing either).
+        fn notification_settings(&mut self) {
+            twinui_notifications::open_settings();
         }
 
         fn expired(&self) -> bool {
@@ -554,12 +566,12 @@ twinui::screen! {
                         }
                         Row(gap: sm) {
                             Column(look: [card, tile], gap: xs, align: center, fill: true, action: readout, id: "emergency-readout") {
-                                Icon("note.text", size: 24, color: accent, decorative: true)
+                                Icon("doc.text.fill", size: 24, color: primary_text, decorative: true)
                                 Text(t("emergency:actions.infoSheet"), style: body_bold, color: text, align: center)
                             }
                             Column(look: [card, tile], gap: xs, align: center, fill: true, action: alert_circle,
                                    id: "emergency-alert-contacts") {
-                                Icon("bell", size: 24, color: accent, decorative: true)
+                                Icon("bell.fill", size: 24, color: primary_text, decorative: true)
                                 Text(t("emergency:actions.alertCircle"), style: body_bold, color: text, align: center)
                             }
                         }
@@ -570,20 +582,28 @@ twinui::screen! {
                     if show_wearing {
                         Card(look: card, border: input_border, padding_start: md, padding_end: if wearing.is_empty() { 0 } else { md },
                              padding_y: sm) {
-                            if !wearing.is_empty() {
-                                Text(t("emergency:wearing.label"), style: note, weight: semibold, color: text)
-                            }
-                            Row(gap: 0) {
-                                TextField(wearing, placeholder: t("emergency:wearing.label"), id: "emergency-wearing-input",
-                                          style: body, placeholder_color: text,
-                                          background: surface, border: surface, padding_x: 0,
-                                          capitalize: sentences, on_change: wearing_changed, fill: true)
-                                if wearing.is_empty() {
-                                    Text(t("emergency:wearing.hide"), style: body_bold, color: accent,
-                                         action: dismiss_wearing, id: "emergency-wearing-dismiss", padding_x: md, padding_y: md)
+                            Row(gap: sm, align: top) {
+                                // Level with the first line: the label once written, the field's
+                                // middle at rest.
+                                Icon("tshirt.fill", size: 20, color: primary_text, decorative: true,
+                                     margin_top: if wearing.is_empty() { 14 } else { 2 })
+                                Column(gap: 0, fill: true) {
+                                    if !wearing.is_empty() {
+                                        Text(t("emergency:wearing.label"), style: note, weight: semibold, color: text)
+                                    }
+                                    Row(gap: 0) {
+                                        TextField(wearing, placeholder: t("emergency:wearing.label"), id: "emergency-wearing-input",
+                                                  style: body, placeholder_color: text,
+                                                  background: surface, border: surface, padding_x: 0,
+                                                  capitalize: sentences, on_change: wearing_changed, fill: true)
+                                        if wearing.is_empty() {
+                                            Text(t("emergency:wearing.hide"), style: body_bold, color: accent,
+                                                 action: dismiss_wearing, id: "emergency-wearing-dismiss", padding_x: md, padding_y: md)
+                                        }
+                                    }
+                                    Text(t("emergency:wearing.hint"), style: caption, color: text_secondary)
                                 }
                             }
-                            Text(t("emergency:wearing.hint"), style: caption, color: text_secondary)
                         }
                     }
                     // The search protocol.
@@ -596,7 +616,11 @@ twinui::screen! {
                             // A done step steps back (the quiet surface, the plain border, secondary
                             // ink, struck through); the green check says it's done. An urgent one
                             // still to do has a red border, a red number and a PRIORITY badge.
+                            // A checkbox to TalkBack and VoiceOver, read as "Done" / "Not done" (the
+                            // native apps' Checkbox role and state).
                             Row(look: card, gap: md, align: top, action: toggle(index), id: format!("emergency-step-{}", step.id),
+                                checked: step.checked,
+                                value: step.state,
                                 background: if step.checked { surface_variant } else { surface },
                                 border: if step.urgent && !step.checked { error } else { border },
                                 border_width: if step.urgent && !step.checked { 2 } else { 1 }, padding: md) {
@@ -620,7 +644,7 @@ twinui::screen! {
                                         if step.urgent && !step.checked {
                                             Text(t("emergency:checklist.priority"), style: small, weight: bold,
                                                  tracking: 0.5, color: on_status, radius: radius_sm,
-                                                 background: error, padding_x: sm, padding_y: xxs)
+                                                 background: error_fill, padding_x: sm, padding_y: xxs)
                                         }
                                     }
                                     Text(step.description, style: step_text, color: text_secondary)
@@ -628,7 +652,7 @@ twinui::screen! {
                                     // smallest text on the screen.
                                     if !step.hint.is_empty() {
                                         Row(gap: sm, align: top, margin_top: xxs) {
-                                            Icon("info.circle.fill", size: 18, color: accent, decorative: true, margin_top: 3)
+                                            Icon("lightbulb.fill", size: 18, color: primary_text, decorative: true, margin_top: 3)
                                             Text(step.hint, style: body, color: text, fill: true)
                                         }
                                     }
@@ -664,6 +688,9 @@ twinui::screen! {
                 if notifications_off {
                     Text(t("emergency:modal.leave.notificationsOff"), style: modal_text, color: error, align: center,
                          id: "emergency-modal-leave-notifications-off")
+                    // Where to turn them on; back from there, the warning goes if they are.
+                    Text(t("common:openSettings"), style: body_bold, color: tint, align: center, action: notification_settings,
+                         id: "emergency-modal-leave-notifications-settings", padding: md)
                 }
                 Column(gap: sm, margin_top: xs) {
                     Row(look: [card, dialog_button], gap: 0, justify: center, action: dismiss, id: "emergency-modal-leave-stay",
@@ -682,7 +709,7 @@ twinui::screen! {
             Dialog(shown: modal == CATCH_UP_WARNING || modal == CATCH_UP_EXPIRED, heading: self.catch_up_title(),
                    message: self.catch_up_body()) {
                 ModalButton(words: t("common:ok"), tag: "emergency-modal-catchup-ok",
-                            tone: if modal == CATCH_UP_EXPIRED { error } else { primary }, tap: dismiss)
+                            tone: if modal == CATCH_UP_EXPIRED { error_fill } else { primary }, tap: dismiss)
             }
             Dialog(shown: modal == NO_CONTACTS || modal == SMS_ERROR, heading: info_title, message: info_message) {
                 ModalButton(words: t("common:ok"), tag: "emergency-modal-info-ok", tone: primary, tap: dismiss)
@@ -807,6 +834,12 @@ mod tests {
         exact: Mutex<Option<bool>>,
         /// Times the system's exact-alarm page opened.
         exact_pages: AtomicUsize,
+        /// What was felt.
+        haptics: Mutex<Vec<Haptic>>,
+        /// Calls to open_settings.
+        settings_pages: AtomicUsize,
+        /// What cancel_legacy was given.
+        legacy: Mutex<Vec<twinui_notifications::LegacyIds>>,
     }
 
     impl LinksPlatform for Phone {
@@ -852,13 +885,21 @@ mod tests {
         fn hide_ongoing(&self) {
             *self.ongoing.lock().unwrap() = None;
         }
-        // twinui 0.3.0's additions; the app doesn't use them yet.
         fn open_settings(&self) -> bool {
-            false
+            self.settings_pages.fetch_add(1, Ordering::SeqCst);
+            true
         }
-        fn cancel_legacy(&self, _: twinui_notifications::LegacyIds) {}
+        fn cancel_legacy(&self, ids: twinui_notifications::LegacyIds) {
+            self.legacy.lock().unwrap().push(ids);
+        }
         fn delete_channel(&self, _: String) {}
         fn watch_extras(&self, _: Vec<String>) {}
+    }
+
+    impl twinui_haptics::HapticsPlatform for Phone {
+        fn play(&self, haptic: Haptic) {
+            self.haptics.lock().unwrap().push(haptic);
+        }
     }
 
     /// One app in the process, so one test at a time: the app started, no search running, and a
@@ -886,9 +927,13 @@ mod tests {
                     notifications: AtomicBool::new(true),
                     exact: Mutex::new(Some(true)),
                     exact_pages: AtomicUsize::new(0),
+                    haptics: Mutex::default(),
+                    settings_pages: AtomicUsize::new(0),
+                    legacy: Mutex::default(),
                 });
                 twinui_notifications::install_notifications_platform(phone.clone());
                 twinui_links::install_links_platform(phone.clone());
+                twinui_haptics::install_haptics_platform(phone.clone());
                 crate::start();
                 phone
             })
@@ -1122,6 +1167,39 @@ mod tests {
         nijii_core::analytics::Analytics::clear_sink();
     }
 
+    /// A step is a checkbox to screen readers, its state worded "Done" / "Not done", and a tap
+    /// on it is felt (the native apps' Checkbox role and haptic).
+    #[test]
+    fn a_step_says_whether_its_done() {
+        let app = app();
+        let model = open_search();
+        let state = || model.with_state(|m| (m.steps[0].checked, m.steps[0].state.clone()));
+        assert_eq!(state(), (false, "Not done".into()));
+        app.phone.haptics.lock().unwrap().clear();
+        model.update(|m| m.toggle(0));
+        assert_eq!(state(), (true, "Done".into()));
+        assert_eq!(*app.phone.haptics.lock().unwrap(), [Haptic::Tap]);
+        model.update(|m| m.toggle(0));
+        assert_eq!(state(), (false, "Not done".into()));
+    }
+
+    /// The readout's script shows its blanks as chips: each blank's run is bracketed (set off
+    /// by no-break spaces), and the runs say what the plain script (read and copied) says.
+    #[test]
+    fn the_readout_script_marks_its_blanks() {
+        let _app = app();
+        store().save_profile(|p| nijii_core::store::ProfileEntity { name: "Ada".into(), ..p }).unwrap();
+        let _model = open_search();
+        let readout = crate::readout::ReadoutModel::shared();
+        readout.update(|r| r.appeared());
+        let (runs, script) = readout.with_state(|r| (r.script_runs().into_iter().map(|p| (p.text, p.blank)).collect::<Vec<_>>(), r.script()));
+        let blanks: Vec<&String> = runs.iter().filter(|(_, blank)| *blank).map(|(text, _)| text).collect();
+        assert!(!blanks.is_empty(), "no location given: a blank to fill in");
+        assert!(blanks.iter().all(|b| b.starts_with("\u{a0}[") && b.ends_with("]\u{a0}")), "{blanks:?}");
+        let joined: String = runs.iter().map(|(text, _)| text.replace('\u{a0}', "")).collect();
+        assert_eq!(joined, script);
+    }
+
     /// The old screen keeps taking taps while AnimatedContent slides it out.
     #[test]
     fn a_tap_on_the_way_out_doesnt_bring_the_search_back() {
@@ -1170,6 +1248,34 @@ mod tests {
 
         assert!(app.phone.alerts.lock().unwrap().is_empty(), "no alert fires after deletion");
         assert!(app.phone.ongoing.lock().unwrap().is_none());
+    }
+
+    /// Delete Account forgets the analytics identity, after account_deleted (still the old one)
+    /// is sent; a delete that failed keeps it, since nothing was deleted.
+    #[test]
+    fn deleting_everything_resets_the_analytics_identity() {
+        use nijii_core::analytics::Analytics;
+        let _app = app();
+        let log = Arc::new(Mutex::new(Vec::<String>::new()));
+        let (sink, flushes, resets) = (log.clone(), log.clone(), log.clone());
+        Analytics::set_sink(move |name, _| sink.lock().unwrap().push(name.to_owned()));
+        Analytics::set_flusher(move || flushes.lock().unwrap().push("flush".into()));
+        Analytics::set_resetter(move || resets.lock().unwrap().push("reset".into()));
+        let _events = Events(Arc::default()); // clears the sink when the test ends
+
+        {
+            let _broken = BrokenSettings::now();
+            crate::settings::SettingsModel::shared().update(|s| s.delete_everything());
+        }
+        assert!(!log.lock().unwrap().iter().any(|e| e == "reset"), "a failed delete keeps the identity");
+
+        log.lock().unwrap().clear();
+        crate::settings::SettingsModel::shared().update(|s| s.delete_everything());
+        let log = log.lock().unwrap().clone();
+        let deleted = log.iter().position(|e| e == "settings_account_deleted").expect("account_deleted reported");
+        assert_eq!(log[deleted + 1..deleted + 3], ["flush", "reset"], "sent, then forgotten, before anything else");
+        Analytics::set_flusher(twinui_posthog::flush);
+        Analytics::set_resetter(twinui_posthog::reset);
     }
 
     /// Onboarding's models are the process's: after Delete Account, onboarding starts again with
@@ -1243,6 +1349,34 @@ mod tests {
         assert_eq!(twinui::navigation::current().as_deref(), Some(crate::home::Home::ROUTE), "no search to open");
         open_search();
         twinui_notifications::notification_opened(2);
+        twinui::task::settle();
+        assert_eq!(twinui::navigation::current().as_deref(), Some(Emergency::ROUTE));
+    }
+
+    /// The hand-written app's countdown alerts don't outlive the update: launch takes them down,
+    /// by its ids, so its "Time to call 911" can't go off after Found here.
+    #[test]
+    fn launch_takes_down_the_hand_written_apps_alerts() {
+        let app = app();
+        let ids = twinui_notifications::LegacyIds { android: vec![99, 100, 101], ios: vec!["countdown-warning".into(), "countdown-expired".into()] };
+        let legacy = app.phone.legacy.lock().unwrap().clone();
+        // Other tests launch again (a restart); each launch takes down the same ones.
+        assert!(!legacy.is_empty() && legacy.iter().all(|l| *l == ids), "{legacy:?}");
+    }
+
+    /// A tap on one of its alerts still in the shade opens the search, as it did there; with no
+    /// search running it does nothing.
+    #[test]
+    fn a_tapped_hand_written_alert_opens_the_search() {
+        let _app = app();
+        onboarded_and_unasked();
+        let tap = || twinui_notifications::LegacyTap { identifier: Some("countdown-expired".into()), extras: Default::default() };
+        twinui_notifications::notification_legacy_opened(tap());
+        twinui::task::settle();
+        assert_eq!(twinui::navigation::current().as_deref(), Some(crate::home::Home::ROUTE), "no search to open");
+        open_search();
+        twinui::navigation::reset(crate::home::Home::ROUTE);
+        twinui_notifications::notification_legacy_opened(tap());
         twinui::task::settle();
         assert_eq!(twinui::navigation::current().as_deref(), Some(Emergency::ROUTE));
     }
@@ -1447,6 +1581,28 @@ mod tests {
         assert!(off, "warned");
         assert!(!on, "nothing to warn of");
         assert!(!debuggable, "debuggable builds never ask");
+    }
+
+    /// The warning's Open Settings goes to the app's notification settings, and back from
+    /// there with them on, the dialog stops warning (as both native apps).
+    #[test]
+    fn the_leave_warning_opens_notification_settings() {
+        let app = app();
+        let model = open_search();
+        let release = |on: bool| twinui::platform::platform_started(String::new(), "en-US".into(), false, 0, !on);
+        release(true);
+        app.phone.notifications.store(false, Ordering::SeqCst);
+        model.update(|m| m.ask_to_leave());
+        let pages = app.phone.settings_pages.load(Ordering::SeqCst);
+        model.update(|m| m.notification_settings());
+        let opened = app.phone.settings_pages.load(Ordering::SeqCst) - pages;
+        app.phone.notifications.store(true, Ordering::SeqCst);
+        model.update(|m| m.shown());
+        let (warned, modal) = model.with_state(|m| (m.notifications_off, m.modal.clone()));
+        release(false);
+        assert_eq!(opened, 1);
+        assert!(!warned, "turned on there: no warning");
+        assert_eq!(modal, LEAVE, "the dialog stays up");
     }
 
     /// A tapped alert brings back the screen already on the stack (under the readout), never a

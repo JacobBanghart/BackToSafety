@@ -225,6 +225,8 @@ struct HomeScreen: View {
                                 .layoutPriority(1)
                         }
                             .padding(.horizontal, 16).padding(.vertical, 8)
+                            .accessibilityElement(children: .combine)
+                            .accessibilityAddTraits(.isHeader)
                         ForEach(Array(store.readiness.enumerated()), id: \.offset) { index, line in
                             HomePart5(store: store, line: line, index: index)
                         }
