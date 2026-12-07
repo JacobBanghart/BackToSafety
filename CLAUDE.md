@@ -49,7 +49,7 @@ be rebooted (2026-10-10). So:
 - `android:flows` / `android:fidelity` boot 4 emulators by default: run them with `DEVICES=1`.
 - Never `adb kill-server` or a global `./gradlew --stop`: they cut off other sessions' runs.
 - At most 2 agents at once.
-- iOS work runs on the Mac (`ssh jacob@10.1.0.17`, `mise run ios:remote <task>`). It's a
+- iOS work runs on the Mac (`ssh "$NIJII_MAC"`, `mise run ios:remote <task>`). It's a
   laptop that may be asleep, so fail fast.
 
 ## Writing code here
