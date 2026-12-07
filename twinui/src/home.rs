@@ -180,7 +180,7 @@ twinui::screen! {
         // The idle red sweeps across the active one as the search window runs out. Read as one
         // ("title, subtitle"), as nijii's.
         Card(action: open_emergency, id: "home-start-emergency", label: format!("{}, {}", self.button_title(), self.button_subtitle()),
-             radius: radius_xl, background: tone, progress: sweep, progress_color: emergency_idle, shadow: 4,
+             radius: radius_xl, background: tone, progress: sweep, progress_color: emergency_sweep, shadow: 4,
              padding_x: xl, padding_y: lg) {
             Row(gap: md) {
                 Icon("exclamationmark.triangle.fill", look: [card, on_status_circle], size: 28, color: on_status,

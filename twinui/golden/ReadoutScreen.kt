@@ -916,7 +916,7 @@ private fun ColumnScope.ReadoutPart9(store: ReadoutStore) {
                 TwinIcon(
                     imageVector = Icons.Filled.CheckCircle,
                     contentDescription = null,
-                    tint = Tokens.success,
+                    tint = Tokens.successText,
                     modifier = Modifier.size(18.dp),
                 )
                 Text(
@@ -955,7 +955,7 @@ private fun ColumnScope.ReadoutPart10(store: ReadoutStore) {
             color = Tokens.onStatus,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().testTag("readout-call-911").shadow(2.dp, RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp)).background(Tokens.error).clickable(role = Role.Button) { store.model.call911() }.padding(vertical = 16.dp),
+            modifier = Modifier.fillMaxWidth().testTag("readout-call-911").shadow(2.dp, RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp)).background(Tokens.errorDark).clickable(role = Role.Button) { store.model.call911() }.padding(vertical = 16.dp),
         )
         ReadoutPart1(store)
         Row(

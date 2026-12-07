@@ -240,7 +240,7 @@ fun HomeScreen(modifier: Modifier = Modifier, store: HomeStore = HomeStore.share
     ) {
         HomePart1(store)
         Column(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp).testTag("home-start-emergency").shadow(4.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background((if (store.emergency) Tokens.emergencyActive else Tokens.emergencyIdle)).then(dev.twinui.runtime.TwinDraw.sweep(store.sweep.toFloat(), Tokens.emergencyIdle)).clickable(role = Role.Button) { store.model.openEmergency() }.clearAndSetSemantics { contentDescription = store.exprFormatSelfButtonTitleSelf }.padding(horizontal = 24.dp, vertical = 16.dp),
+            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp).testTag("home-start-emergency").shadow(4.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background((if (store.emergency) Tokens.emergencyActive else Tokens.emergencyIdle)).then(dev.twinui.runtime.TwinDraw.sweep(store.sweep.toFloat(), Tokens.emergencySweep)).clickable(role = Role.Button) { store.model.openEmergency() }.clearAndSetSemantics { contentDescription = store.exprFormatSelfButtonTitleSelf }.padding(horizontal = 24.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Row(

@@ -379,8 +379,8 @@ private struct PlacesPart2: View {
                                 .twinFont(Tokens.caption, weight: .medium)
                         }
                             .padding(.horizontal, 12).padding(.vertical, 8)
-                            .background(RoundedRectangle(cornerRadius: 8).fill((!category.chosen ? Tokens.inputBackground : (category.water ? Tokens.warning : Tokens.accent))))
-                            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder((!category.chosen ? Tokens.inputBorder : (category.water ? Tokens.warning : Tokens.accent)), lineWidth: 1))
+                            .background(RoundedRectangle(cornerRadius: 8).fill((!category.chosen ? Tokens.inputBackground : (category.water ? Tokens.warningFill : Tokens.accent))))
+                            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder((!category.chosen ? Tokens.inputBorder : (category.water ? Tokens.warningFill : Tokens.accent)), lineWidth: 1))
                             .clipShape(RoundedRectangle(cornerRadius: 8))
                             .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.chooseCategory(index: UInt32(index)) }
                             .accessibilityIdentifier(category.tag)
@@ -629,8 +629,8 @@ private struct PlacesPart3: View {
                         .foregroundStyle(Tokens.error)
                         .twinFont(Tokens.small, weight: .semibold)
                         .padding(.horizontal, 8).padding(.vertical, 2)
-                        .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.paletteRed500A10))
-                        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.paletteRed500A333, lineWidth: 1))
+                        .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.paletteRed600A10))
+                        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.paletteRed600A333, lineWidth: 1))
                         .clipShape(RoundedRectangle(cornerRadius: 4))
                 }
                 if place.medium {
@@ -647,8 +647,8 @@ private struct PlacesPart3: View {
                         .foregroundStyle(Tokens.success)
                         .twinFont(Tokens.small, weight: .semibold)
                         .padding(.horizontal, 8).padding(.vertical, 2)
-                        .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.paletteGreen500A10))
-                        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.paletteGreen500A333, lineWidth: 1))
+                        .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.paletteGreen700A10))
+                        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Tokens.paletteGreen700A333, lineWidth: 1))
                         .clipShape(RoundedRectangle(cornerRadius: 4))
                 }
                 Text(place.category)

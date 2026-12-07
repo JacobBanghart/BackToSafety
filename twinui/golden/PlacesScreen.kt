@@ -518,7 +518,7 @@ private fun ColumnScope.PlacesPart2(store: PlacesStore) {
     ) {
         store.categories.forEachIndexed { index, category ->
             Row(
-                modifier = Modifier.testTag(category.tag).clip(RoundedCornerShape(8.dp)).background((if (!category.chosen) Tokens.inputBackground else (if (category.water) Tokens.warning else Tokens.accent))).border(1.dp, (if (!category.chosen) Tokens.inputBorder else (if (category.water) Tokens.warning else Tokens.accent)), RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.chooseCategory(index.toUInt()) }.padding(horizontal = 12.dp, vertical = 8.dp),
+                modifier = Modifier.testTag(category.tag).clip(RoundedCornerShape(8.dp)).background((if (!category.chosen) Tokens.inputBackground else (if (category.water) Tokens.warningFill else Tokens.accent))).border(1.dp, (if (!category.chosen) Tokens.inputBorder else (if (category.water) Tokens.warningFill else Tokens.accent)), RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.chooseCategory(index.toUInt()) }.padding(horizontal = 12.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -815,7 +815,7 @@ private fun ColumnScope.PlacesPart5(store: PlacesStore, place: PlacesPlacesRow) 
                 style = Tokens.small,
                 color = Tokens.error,
                 fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Tokens.paletteRed500A10).border(1.dp, Tokens.paletteRed500A333, RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
+                modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Tokens.paletteRed600A10).border(1.dp, Tokens.paletteRed600A333, RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
             )
         }
         if (place.medium) {
@@ -833,7 +833,7 @@ private fun ColumnScope.PlacesPart5(store: PlacesStore, place: PlacesPlacesRow) 
                 style = Tokens.small,
                 color = Tokens.success,
                 fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Tokens.paletteGreen500A10).border(1.dp, Tokens.paletteGreen500A333, RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
+                modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Tokens.paletteGreen700A10).border(1.dp, Tokens.paletteGreen700A333, RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
             )
         }
         Text(

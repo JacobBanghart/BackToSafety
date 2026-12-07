@@ -292,7 +292,7 @@ private struct HomePart2: View {
             .background {
                 ZStack(alignment: .leading) {
                     RoundedRectangle(cornerRadius: 16).fill((store.emergency ? Tokens.emergencyActive : Tokens.emergencyIdle))
-                    GeometryReader { g in Tokens.emergencyIdle.frame(width: g.size.width * min(max(store.sweep, 0), 1)) }
+                    GeometryReader { g in Tokens.emergencySweep.frame(width: g.size.width * min(max(store.sweep, 0), 1)) }
                 }
                     .clipShape(RoundedRectangle(cornerRadius: 16))
             }

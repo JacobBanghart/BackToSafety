@@ -343,8 +343,8 @@ twinui::screen! {
                         for category, index in categories {
                             // Chosen: filled (water in the warning color); otherwise outlined.
                             Row(gap: 6, action: choose_category(index), id: category.tag, radius: radius_md,
-                                background: if !category.chosen { input_background } else if category.water { warning } else { accent },
-                                border: if !category.chosen { input_border } else if category.water { warning } else { accent },
+                                background: if !category.chosen { input_background } else if category.water { warning_fill } else { accent },
+                                border: if !category.chosen { input_border } else if category.water { warning_fill } else { accent },
                                 padding_x: md, padding_y: sm) {
                                 Icon(category.icon, size: 14, color: if !category.chosen { icon } else if category.water { on_status } else { on_primary }, decorative: true)
                                 Text(category.words, style: caption, weight: medium, color: if !category.chosen { text } else if category.water { on_status } else { on_primary })

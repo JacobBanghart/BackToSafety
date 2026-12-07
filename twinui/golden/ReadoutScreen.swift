@@ -782,7 +782,7 @@ private struct ReadoutPart9: View {
                         .resizable()
                         .scaledToFit()
                         .frame(width: 18, height: 18)
-                        .foregroundStyle(Tokens.success)
+                        .foregroundStyle(Tokens.successText)
                         .accessibilityHidden(true)
                     Text(translated("readout:copiedFullButton"))
                         .foregroundStyle(Tokens.text)
@@ -823,7 +823,7 @@ private struct ReadoutPart10: View {
                     .multilineTextAlignment(.center)
                     .padding(.vertical, 16)
                     .frame(maxWidth: .infinity, alignment: .center)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.error))
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.errorDark))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     .shadow(color: .black.opacity(0.12), radius: 2, y: 1)
                     .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.call911() }

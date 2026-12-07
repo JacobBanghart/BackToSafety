@@ -259,7 +259,7 @@ twinui::screen! {
             ScreenHeader(heading: t("readout:screenTitle"), tag: "readout-title", back_tag: "readout-back")
             Scroll(gap: md, padding: lg, background: background, padding_bottom: 28) {
                 Text(t("readout:callButton"), look: card, style: body_large, weight: bold, color: on_status,
-                     action: call_911, id: "readout-call-911", background: error, shadow: 2, padding_x: 0,
+                     action: call_911, id: "readout-call-911", background: error_dark, shadow: 2, padding_x: 0,
                      padding_y: lg, align: center)
                 Card(border_width: 0.5, padding: lg, gap: xs) {
                     Row(gap: 0, action: toggle_script, id: "readout-script-toggle", fill: true) {
@@ -386,7 +386,7 @@ twinui::screen! {
                     Row(look: card, gap: sm, justify: center, action: copy_all, id: "readout-copy-all",
                         radius: radius_md, padding_x: 0, padding_y: md) {
                         if copied == "all" {
-                            Icon("checkmark.circle.fill", size: 18, color: success, decorative: true)
+                            Icon("checkmark.circle.fill", size: 18, color: success_text, decorative: true)
                             Text(t("readout:copiedFullButton"), color: text)
                         } else {
                             Icon("square.and.arrow.up", size: 18, color: text, decorative: true)

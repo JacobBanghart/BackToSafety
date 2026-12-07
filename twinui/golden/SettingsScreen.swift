@@ -521,8 +521,11 @@ private struct SettingsPart7: View {
                         heading: translated("settings:sections.alerts.title"),
                         words: translated("settings:sections.alerts.description"),
                         content: {
-                            Button(translated("common:openSettings")) {
+                            Button {
                                 store.model.allowExactAlarms()
+                            } label: {
+                                Text(translated("common:openSettings"))
+                                    .twinFont(Tokens.label)
                             }
                                 .buttonStyle(.borderedProminent)
                                 .accessibilityIdentifier("settings-allow-alarms")

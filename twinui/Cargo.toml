@@ -44,3 +44,7 @@ opt-level = "z"
 lto = "fat"
 codegen-units = 1
 strip = "symbols"
+
+[dev-dependencies]
+# tests/design_tokens.rs reads theme.toml (the version twinui's theme parser locks).
+toml = "0.9"

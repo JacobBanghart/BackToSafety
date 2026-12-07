@@ -18,65 +18,98 @@ radius_xl = 16
 radius_sm = 4
 round = 9999
 
-# The raw values: nijii's spec/design-tokens.json palette. Only theme.toml names these; views
+# The raw values: nijii's spec/design-tokens.json (palette, and colors.light/dark where a mode has
+# a color of its own), held to it by tests/design_tokens.rs. Only theme.toml names these; views
 # name the roles below (decisions D11g).
 [palette]
 white = "#FFFFFF"
 black = "#000000"
 gray = "#808080"
-purple = { 50 = "#F3F0F9", 100 = "#E1D9F0", 200 = "#CDC0E5", 300 = "#B8A6DA", 600 = "#8A6EBF", 700 = "#785AB0", 800 = "#5C4193", 900 = "#3F2875" }
-gold = { 100 = "#E3D895", 300 = "#CFBC5F" }
-neutral = { 50 = "#FAFAFA", 100 = "#F5F5F5", 200 = "#E5E5E5", 300 = "#D4D4D4", 400 = "#A3A3A3", 500 = "#737373", 600 = "#525252", 700 = "#404040", 800 = "#262626", 900 = "#171717", 950 = "#0A0A0A" }
-red = { 500 = "#EF4444", 700 = "#B91C1C" }
-amber = { 500 = "#F59E0B" }
-green = { 500 = "#22C55E" }
+# The spec's primary and secondary scales.
+purple = { 50 = "#F3F0F9", 100 = "#E1D9F0", 200 = "#CDC0E5", 300 = "#B8A6DA", 400 = "#A892D2", 500 = "#987ECA", 600 = "#8A6EBF", 700 = "#785AB0", 800 = "#5C4193", 900 = "#3F2875" }
+gold = { 50 = "#FDFCF5", 100 = "#E3D895", 200 = "#D9CA7A", 300 = "#CFBC5F", 400 = "#C5AE44", 500 = "#B89F2E", 600 = "#A08A26", 700 = "#87741F", 800 = "#6E5F19", 900 = "#554912" }
+neutral = { 50 = "#FAFAFA", 100 = "#F5F5F5", 200 = "#E5E5E5", 300 = "#D4D4D4", 400 = "#A3A3A3", 500 = "#737373", 600 = "#525252", 700 = "#404040", 800 = "#262626", 900 = "#171717" }
+# The semantic colors: palette.semantic (success, error, errorDark, warning) and the modes' own.
+red = { 300 = "#FCA5A5", 400 = "#F87171", 600 = "#DC2626", 700 = "#B91C1C" }
+green = { 400 = "#4ADE80", 700 = "#15803D" }
+amber = { 400 = "#FBBF24", 500 = "#F59E0B", 700 = "#B45309" }
+# Colors only one mode has, named after their key in colors.light or colors.dark.
+day = { input_placeholder = "#555555", tertiary_container = "#FDE9B0", on_tertiary_container = "#3D2A00" }
+night = { background = "#121212", card = "#262626", surface = "#2A2A2A", border = "#424242", divider = "#2E2E2E", text_secondary = "#C8C8C8", text_on_primary = "#2A1A52", primary_light = "#3A2D5C", icon_container = "#524585", timer = "#3A2D5C", input_background = "#1F1F1F", input_placeholder = "#B3B3B3", tertiary_container = "#6B4A00", on_tertiary_container = "#FFE3A1" }
 
 # Roles: what each color is for. twinui's core roles first (a Card's fill and edge, Text's color,
-# Material's color scheme and iOS's tint are made from them), then nijii's own.
+# Material's color scheme and iOS's tint are made from them), then nijii's own. Each is the design
+# token the hand-written apps use for the same thing (android ui/AppTheme.kt AppColors, and its
+# Material scheme); the comment names the token where the role's name doesn't.
 [colors]
-background = { light = "white", dark = "neutral.950" }
-surface = { light = "white", dark = "neutral.900" }
+background = { light = "white", dark = "night.background" }
+# A card's fill: the token `card` (the token `surface` is surface_variant here).
+surface = { light = "white", dark = "night.card" }
 text = { light = "neutral.900", dark = "neutral.50" }
-text_secondary = { light = "neutral.600", dark = "neutral.400" }
-border = { light = "neutral.200", dark = "neutral.800" }
-primary = { light = "purple.900", dark = "purple.300" }
-# Content on the purple fills (primary, tint, accent). Dark mode's are light purples, where white
-# was 2.21:1, under WCAG AA's 4.5:1: neutral.900 there is 8.11:1.
-on_primary = { light = "white", dark = "neutral.900" }
-# Content on the fills that are the same color in both modes (error, success, warning, the timer,
-# the emergency button): white, and its washes below.
+text_secondary = { light = "neutral.600", dark = "night.text_secondary" }
+border = { light = "neutral.200", dark = "night.border" }
+primary = { light = "purple.900", dark = "purple.200" }
+# Content on the purple fills (primary, tint, accent): textOnPrimary, a deep purple in dark mode
+# where white on the light purples is under WCAG AA's 4.5:1.
+on_primary = { light = "white", dark = "night.text_on_primary" }
+# Content on the fills that are the same color in both modes (the semantic fills, the timer, the
+# emergency button): white, and its washes below.
 on_status = "white"
-error = { light = "red.500", on = "on_status" }
+# Error text, icons and edges (and Material's error): a paler red in dark mode, for contrast on
+# the dark background. A red fill under white text is error_fill or error_dark.
+error = { light = "red.600", dark = "red.400", on = "on_status" }
 # nijii's own.
-surface_variant = { light = "neutral.50", dark = "neutral.800" }
-primary_light = { light = "purple.100", dark = "purple.900" }
+# The token `surface`: a grey a step off the card, for a checked step, a chip, a detail row.
+surface_variant = { light = "neutral.50", dark = "night.surface" }
+divider = { light = "neutral.200", dark = "night.divider" }
+primary_light = { light = "purple.100", dark = "night.primary_light" }
+# The primary color as text and icons on the background (primary itself is a fill).
+primary_text = { light = "purple.900", dark = "purple.200" }
+# The disc behind an accent icon on a card: a step lighter than primary_light in dark mode, so it
+# separates from the card (primary_text on it is 4.8:1).
+icon_container = { light = "purple.100", dark = "night.icon_container" }
 tint = { light = "purple.700", dark = "purple.300", on = "on_primary" }
-# Icons, hints and the chosen category on the places and emergency screens. purple.700 in light
-# mode and purple.300 in dark (purple.600 was 4.15:1 under white text and 4.32:1 as text on dark
-# mode's surface).
+border_focused = { light = "purple.700", dark = "purple.300" }
+# Icons, hints and the chosen category on the places and emergency screens: the primary scale's
+# 700 and 300, as the native places screen's address and detail rows.
 accent = { light = "purple.700", dark = "purple.300", on = "on_primary" }
-# The emergency's countdown card while there's time.
-timer = { light = "purple.700", on = "on_status" }
+# The emergency's countdown card while there's time: the accent in light mode, a calm deep tone of
+# the same purple in dark.
+timer = { light = "purple.800", dark = "night.timer", on = "on_status" }
 on_status_soft = "white@80%"
 on_status_faint = "white@70%"
 on_status_75 = "white@75%"
 on_status_90 = "white@90%"
 on_status_25 = "white@25%"
-emergency_idle = { light = "red.500", on = "on_status" }
+# The semantic fills, the same in both modes, under white: palette.semantic's error, errorDark,
+# success, and colors.light's warning (a water place's chip).
+error_fill = { light = "red.600", on = "on_status" }
+error_dark = { light = "red.700", on = "on_status" }
+success = { light = "green.700", on = "on_status" }
+warning_fill = { light = "amber.700", on = "on_status" }
+# Home's emergency button (errorDark, idle or running) and its running sweep (error).
+emergency_idle = { light = "red.700", on = "on_status" }
 emergency_active = { light = "red.700", on = "on_status" }
+emergency_sweep = "red.600"
+# Their text and icon colors, per mode: errorText is error text on an error-tinted fill.
+error_text = { light = "red.700", dark = "red.300" }
+success_text = { light = "green.700", dark = "green.400" }
+warning = { light = "amber.700", dark = "amber.400" }
+# A highlight inside text (a 911 script's blank): amber, with its own ink, that reads as "fill
+# this in", not as an error.
+tertiary_container = { light = "day.tertiary_container", dark = "night.tertiary_container" }
+on_tertiary_container = { light = "day.on_tertiary_container", dark = "night.on_tertiary_container" }
 clear = "#00000000"
 # What dims the screen under the emergency's dialogs (design tokens' overlay).
 overlay = { light = "black@40%", dark = "black@60%" }
-success = { light = "green.500", on = "on_status" }
-warning = { light = "amber.500", on = "on_status" }
 text_disabled = { light = "neutral.400", dark = "neutral.600" }
-input_background = { light = "white", dark = "neutral.900" }
-input_border = { light = "neutral.300", dark = "neutral.700" }
-input_placeholder = { light = "neutral.400", dark = "neutral.500" }
+input_background = { light = "white", dark = "night.input_background" }
+input_border = { light = "neutral.300", dark = "neutral.500" }
+input_placeholder = { light = "day.input_placeholder", dark = "night.input_placeholder" }
 icon = { light = "neutral.500", dark = "neutral.400" }
 # A checked emergency step.
 step_done = { light = "purple.50", dark = "purple.900" }
-urgent_wash = "red.500@9.4%"
+urgent_wash = "red.600@9.4%"
 step_number_bg = { light = "neutral.200", dark = "neutral.700" }
 step_number = { light = "neutral.600", dark = "neutral.300" }
 tips_bg = { light = "purple.50", dark = "purple.900@37.6%" }
@@ -90,7 +123,7 @@ silver_border = { light = "gold.300", dark = "purple.700" }
 silver_title = { light = "purple.900", dark = "gold.100" }
 silver_text = { light = "neutral.700", dark = "neutral.300" }
 # Appearance's subtitle: text_secondary at 70%.
-text_secondary_dim = { light = "neutral.600@70%", dark = "neutral.400@70%" }
+text_secondary_dim = { light = "neutral.600@70%", dark = "night.text_secondary@70%" }
 # Onboarding's feature rows and theme choices: neutral 100, a white wash in dark mode.
 feature_bg = { light = "neutral.100", dark = "white@7.8%" }
 option_bg = { light = "neutral.100", dark = "white@10%" }
@@ -101,7 +134,8 @@ headline = { size = 24, line = 32, weight = "bold", tracking = -0.25 }
 title = { size = 20, line = 28, weight = "semibold" }
 body_bold = { size = 16, line = 24, weight = "semibold" }
 body = { size = 16, line = 24 }
-caption = { size = 13, line = 18, tracking = 0.1 }
+caption = { size = 14, line = 20, tracking = 0.1 }
+label = { size = 14, line = 20, weight = "semibold", tracking = 0.5 }
 small = { size = 11, line = 16, tracking = 0.2 }
 # ThemedText type="subtitle": 20 bold with the font's own line height, padding included (RN's
 # and TextView's default).
@@ -126,8 +160,12 @@ note = { size = 14, line = 24 }
 info = { size = 14, line = 22 }
 # The forms' inputs: body text on a 20 line.
 field = { size = 16, line = 20 }
-# The countdown grows with the user's text size to 1.3 times, no more: it has to fit its card.
-countdown = { size = 60, line = 72, weight = "bold", tracking = 2, max_scale = 1.3 }
+# The countdowns are already display size, so they don't grow with the user's text size, as in the
+# hand-written apps: at large text the emergency's 56 pushed the checklist below the fold, and
+# home's broke "left" mid-word. twinui refuses max_scale = 1 (a style can't turn scaling off), so
+# they take the least it allows. P-42.
+countdown = { size = 56, line = 64, weight = "bold", tracking = 2, max_scale = 1.01 }
+countdown_small = { size = 32, line = 40, weight = "bold", tracking = -0.5, max_scale = 1.01 }
 action = { size = 18, line = 24, weight = "semibold" }
 step_text = { size = 16, line = 20 }
 tips = { size = 16, line = 24 }
@@ -245,7 +283,7 @@ color = "purple.800"
 [look.found]
 frame = 72
 radius = "round"
-background = "green.500@12.5%"
+background = "green.700@12.5%"
 padding = 0
 
 # Home's emergency button: its icon on a white wash.
@@ -271,8 +309,8 @@ padding = 0
 
 [look.risk_high]
 radius = "radius_sm"
-background = "red.500@10%"
-border = "red.500@33.3%"
+background = "red.600@10%"
+border = "red.600@33.3%"
 
 [look.risk_medium]
 radius = "radius_sm"
@@ -281,8 +319,8 @@ border = "amber.500@33.3%"
 
 [look.risk_low]
 radius = "radius_sm"
-background = "green.500@10%"
-border = "green.500@33.3%"
+background = "green.700@10%"
+border = "green.700@33.3%"
 
 [look.warning_banner]
 radius = "radius_md"
