@@ -71,7 +71,7 @@ jobs:
         run: |
           set -euo pipefail
           twinui/scripts/twinui build ios --release
-          app=$(find twinui/target/twinui/nijii/ios -path '*Release-iphonesimulator/*.app' -maxdepth 6 -type d | head -1)
+          app=$(find "$HOME/Library/Developer/Xcode/DerivedData" -mindepth 5 -maxdepth 5 -type d -path "*/Build/Products/Release-iphonesimulator/*.app" | head -1)
           test -n "$app"
           mkdir -p "$RUNNER_TEMP/new" && cp -R "$app" "$RUNNER_TEMP/new/"
           echo "NEW_APP=$RUNNER_TEMP/new/$(basename "$app")" >> "$GITHUB_ENV"
