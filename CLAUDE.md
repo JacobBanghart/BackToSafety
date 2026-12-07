@@ -36,7 +36,7 @@ visual change re-records both platforms' snapshots in the same commit (`docs/ARC
   (`core/src/store/migrations.rs`, `docs/release-versioning.md`); installs from the KMP and RN
   apps are upgrade-tested (`maestro/upgrade/`).
 
-## Load limits on the devbox
+## Load limits on the dev machine
 
 This box has 48 GB. Unchecked parallel builds and emulators once exhausted it and it had to
 be rebooted (2026-10-10). So:
