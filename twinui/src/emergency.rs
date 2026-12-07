@@ -418,6 +418,12 @@ twinui::screen! {
             self.notifications_off = !twinui::platform::debuggable() && !twinui_notifications::enabled();
         }
 
+        /// The app's notification settings. Coming back shows the screen again, which checks
+        /// them anew. Nothing to say if they can't open (the native apps say nothing either).
+        fn notification_settings(&mut self) {
+            twinui_notifications::open_settings();
+        }
+
         fn expired(&self) -> bool {
             self.seconds_left <= 0
         }
@@ -664,6 +670,9 @@ twinui::screen! {
                 if notifications_off {
                     Text(t("emergency:modal.leave.notificationsOff"), style: modal_text, color: error, align: center,
                          id: "emergency-modal-leave-notifications-off")
+                    // Where to turn them on; back from there, the warning goes if they are.
+                    Text(t("common:openSettings"), style: body_bold, color: tint, align: center, action: notification_settings,
+                         id: "emergency-modal-leave-notifications-settings", padding: md)
                 }
                 Column(gap: sm, margin_top: xs) {
                     Row(look: [card, dialog_button], gap: 0, justify: center, action: dismiss, id: "emergency-modal-leave-stay",
@@ -807,6 +816,8 @@ mod tests {
         exact: Mutex<Option<bool>>,
         /// Times the system's exact-alarm page opened.
         exact_pages: AtomicUsize,
+        /// Calls to open_settings.
+        settings_pages: AtomicUsize,
         /// What cancel_legacy was given.
         legacy: Mutex<Vec<twinui_notifications::LegacyIds>>,
     }
@@ -855,7 +866,8 @@ mod tests {
             *self.ongoing.lock().unwrap() = None;
         }
         fn open_settings(&self) -> bool {
-            false
+            self.settings_pages.fetch_add(1, Ordering::SeqCst);
+            true
         }
         fn cancel_legacy(&self, ids: twinui_notifications::LegacyIds) {
             self.legacy.lock().unwrap().push(ids);
@@ -889,6 +901,7 @@ mod tests {
                     notifications: AtomicBool::new(true),
                     exact: Mutex::new(Some(true)),
                     exact_pages: AtomicUsize::new(0),
+                    settings_pages: AtomicUsize::new(0),
                     legacy: Mutex::default(),
                 });
                 twinui_notifications::install_notifications_platform(phone.clone());
@@ -1507,6 +1520,28 @@ mod tests {
         assert!(off, "warned");
         assert!(!on, "nothing to warn of");
         assert!(!debuggable, "debuggable builds never ask");
+    }
+
+    /// The warning's Open Settings goes to the app's notification settings, and back from
+    /// there with them on, the dialog stops warning (as both native apps).
+    #[test]
+    fn the_leave_warning_opens_notification_settings() {
+        let app = app();
+        let model = open_search();
+        let release = |on: bool| twinui::platform::platform_started(String::new(), "en-US".into(), false, 0, !on);
+        release(true);
+        app.phone.notifications.store(false, Ordering::SeqCst);
+        model.update(|m| m.ask_to_leave());
+        let pages = app.phone.settings_pages.load(Ordering::SeqCst);
+        model.update(|m| m.notification_settings());
+        let opened = app.phone.settings_pages.load(Ordering::SeqCst) - pages;
+        app.phone.notifications.store(true, Ordering::SeqCst);
+        model.update(|m| m.shown());
+        let (warned, modal) = model.with_state(|m| (m.notifications_off, m.modal.clone()));
+        release(false);
+        assert_eq!(opened, 1);
+        assert!(!warned, "turned on there: no warning");
+        assert_eq!(modal, LEAVE, "the dialog stays up");
     }
 
     /// A tapped alert brings back the screen already on the stack (under the readout), never a
