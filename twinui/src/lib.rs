@@ -89,7 +89,9 @@ pub fn start() {
         // once time is up.
         twinui_notifications::channel(Channel { vibration_ms: vec![0, 30, 80, 30], ..Channel::new(WARNING_CHANNEL, &t!("emergency:alerts.warning.channel"), Importance::High) });
         twinui_notifications::channel(Channel { vibration_ms: vec![0, 500, 200, 500], ..Channel::new(EXPIRED_CHANNEL, &t!("emergency:alerts.expired.channel"), Importance::High) });
-        twinui_notifications::channel(Channel::new(emergency::ONGOING_CHANNEL, &t!("emergency:screenTitle"), Importance::Low));
+        // The running search's, named as the hand-written app names it (a phone updated from
+        // it shows the same channel in Settings).
+        twinui_notifications::channel(Channel::new(emergency::ONGOING_CHANNEL, &t!("emergency:ongoing.channel"), Importance::Low));
     });
     // A tapped countdown alert opens the emergency, if it's still running (nijii's App.kt).
     twinui_notifications::on_opened(|_| {
@@ -246,6 +248,24 @@ impl AlertScheduler for Notifier {
 #[cfg(test)]
 mod tests {
     use super::CATALOG;
+
+    /// A store update from the hand-written app keeps a notification channel, and what the user
+    /// set on it, only under the same id: another id is a second channel in Settings beside the
+    /// old one, orphaned. These are the ids it creates (CountdownNotifications.channelId,
+    /// CountdownService.CHANNEL_ID), checked against its Kotlin while that's in the repository.
+    #[test]
+    fn channels_keep_the_hand_written_apps_ids() {
+        let ids = [crate::WARNING_CHANNEL, crate::EXPIRED_CHANNEL, crate::emergency::ONGOING_CHANNEL];
+        assert_eq!(ids, ["emergency_countdown_warning", "emergency_countdown_expired", "emergency_ongoing"]);
+        let kotlin = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../android/app/src/main/kotlin/com/backtosafety/app/emergency");
+        if let (Ok(service), Ok(alerts)) = (
+            std::fs::read_to_string(kotlin.join("CountdownService.kt")),
+            std::fs::read_to_string(kotlin.join("CountdownNotifications.kt")),
+        ) {
+            assert!(service.contains(&format!("CHANNEL_ID = \"{}\"", crate::emergency::ONGOING_CHANNEL)), "CountdownService.CHANNEL_ID changed");
+            assert!(alerts.contains("fun channelId(alert: CountdownAlert) = \"emergency_countdown_${alert.key}\""), "CountdownNotifications.channelId changed");
+        }
+    }
 
     /// nijii's words for a table's rows are keys made at run time (`i18n::format(&format!(…))`),
     /// which nothing checks when the crate compiles, so here: the tables are closed, the catalog

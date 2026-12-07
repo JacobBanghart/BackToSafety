@@ -1,0 +1,54 @@
+# Features: app.upgrade
+# After the twinui app was installed over the hand-written one (twinui-upgrade.sh): what
+# fill-more.yaml added is there, at the first launch after the update. The launch doesn't
+# force-stop the app (a force-stop cancels its alarms, which the script checks afterwards).
+# The script opens it from the launcher first: Maestro's launchApp grants every permission (which
+# would hide one the update lost), and `permissions: unset` revokes them, which kills the process.
+appId: com.backtosafety.app
+---
+- extendedWaitUntil:
+    visible:
+      id: home-start-emergency
+    timeout: 20000
+- assertNotVisible:
+    id: onboarding-get-started
+- assertVisible:
+    id: home-photo
+- assertVisible:
+    id: home-start-emergency
+    text: '.*(Emergency In Progress|Timer Expired).*'
+
+- tapOn:
+    id: home-profile
+- assertVisible:
+    id: profile-photo
+- assertVisible:
+    id: profile-field-name
+    text: Margaret Smith
+- tapOn:
+    id: profile-back
+
+- tapOn:
+    id: home-contacts
+- assertVisible:
+    id: contacts-item-0-name
+    text: John Smith
+- assertVisible:
+    id: contacts-item-1-name
+    text: Ana Lopez
+- assertVisible:
+    id: contacts-item-2-name
+    text: Dr Patel
+- tapOn:
+    id: contacts-back
+
+- tapOn:
+    id: home-places
+- assertVisible:
+    id: destinations-item-0-name
+    text: Riverside Park
+- assertVisible:
+    id: destinations-item-1-name
+    text: Old Church
+- tapOn:
+    id: destinations-back
