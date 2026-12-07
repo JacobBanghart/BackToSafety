@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""Stamps a release's version and build number into what the app is built from.
+
+    scripts/stamp-version android|ios VERSION BUILD
+
+Writes version.json (`version` and the platform's build number) and twinui/twinui.toml's [app]
+`version` and `build` (the twinui app's version name and versionCode / CFBundleVersion). The
+release workflows run it before building.
+
+A store refuses a build number it has seen, and taking a lower one would mean users never get
+the update, so BUILD must be above version.json's `lastStoreBuild` for the platform: the highest
+build either store has had (the RN, native and twinui apps alike). A workflow whose run numbers
+restarted (a renamed or new workflow file) fails here instead of at upload.
+"""
+
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+BUILD_KEY = {"android": "versionCode", "ios": "buildNumber"}
+
+
+def main() -> int:
+    if len(sys.argv) != 4 or sys.argv[1] not in BUILD_KEY:
+        print(__doc__.strip().splitlines()[2].strip(), file=sys.stderr)
+        return 2
+    platform, version, build = sys.argv[1], sys.argv[2], sys.argv[3]
+    if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+        print(f"stamp-version: version {version!r} isn't MAJOR.MINOR.PATCH", file=sys.stderr)
+        return 1
+    if not build.isdigit():
+        print(f"stamp-version: build {build!r} isn't a number", file=sys.stderr)
+        return 1
+
+    path = ROOT / "version.json"
+    data = json.loads(path.read_text())
+    floor = int(data[platform]["lastStoreBuild"])
+    if int(build) <= floor:
+        print(f"stamp-version: {platform} build {build} isn't above the last store build {floor} (version.json)", file=sys.stderr)
+        return 1
+    data["version"] = version
+    # iOS's is a string in version.json (CFBundleVersion), Android's a number (versionCode).
+    data[platform][BUILD_KEY[platform]] = build if platform == "ios" else int(build)
+    path.write_text(json.dumps(data, indent=2) + "\n")
+
+    toml = ROOT / "twinui" / "twinui.toml"
+    text = toml.read_text()
+    app = re.search(r"(?ms)^\[app\]\n.*?(?=^\[|\Z)", text)
+    if not app:
+        print("stamp-version: no [app] table in twinui/twinui.toml", file=sys.stderr)
+        return 1
+    section = app.group(0)
+    for key, value in (("version", f'"{version}"'), ("build", build)):
+        section, count = re.subn(rf"(?m)^{key} = .*$", f"{key} = {value}", section)
+        if count != 1:
+            print(f"stamp-version: twinui/twinui.toml [app] has {count} `{key} =` lines, expected 1", file=sys.stderr)
+            return 1
+    toml.write_text(text[: app.start()] + section + text[app.end() :])
+
+    print(f"{platform} {version} ({build})")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
