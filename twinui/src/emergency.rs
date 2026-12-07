@@ -566,12 +566,12 @@ twinui::screen! {
                         }
                         Row(gap: sm) {
                             Column(look: [card, tile], gap: xs, align: center, fill: true, action: readout, id: "emergency-readout") {
-                                Icon("note.text", size: 24, color: accent, decorative: true)
+                                Icon("doc.text.fill", size: 24, color: primary_text, decorative: true)
                                 Text(t("emergency:actions.infoSheet"), style: body_bold, color: text, align: center)
                             }
                             Column(look: [card, tile], gap: xs, align: center, fill: true, action: alert_circle,
                                    id: "emergency-alert-contacts") {
-                                Icon("bell", size: 24, color: accent, decorative: true)
+                                Icon("bell.fill", size: 24, color: primary_text, decorative: true)
                                 Text(t("emergency:actions.alertCircle"), style: body_bold, color: text, align: center)
                             }
                         }
@@ -582,20 +582,28 @@ twinui::screen! {
                     if show_wearing {
                         Card(look: card, border: input_border, padding_start: md, padding_end: if wearing.is_empty() { 0 } else { md },
                              padding_y: sm) {
-                            if !wearing.is_empty() {
-                                Text(t("emergency:wearing.label"), style: note, weight: semibold, color: text)
-                            }
-                            Row(gap: 0) {
-                                TextField(wearing, placeholder: t("emergency:wearing.label"), id: "emergency-wearing-input",
-                                          style: body, placeholder_color: text,
-                                          background: surface, border: surface, padding_x: 0,
-                                          capitalize: sentences, on_change: wearing_changed, fill: true)
-                                if wearing.is_empty() {
-                                    Text(t("emergency:wearing.hide"), style: body_bold, color: accent,
-                                         action: dismiss_wearing, id: "emergency-wearing-dismiss", padding_x: md, padding_y: md)
+                            Row(gap: sm, align: top) {
+                                // Level with the first line: the label once written, the field's
+                                // middle at rest.
+                                Icon("tshirt.fill", size: 20, color: primary_text, decorative: true,
+                                     margin_top: if wearing.is_empty() { 14 } else { 2 })
+                                Column(gap: 0, fill: true) {
+                                    if !wearing.is_empty() {
+                                        Text(t("emergency:wearing.label"), style: note, weight: semibold, color: text)
+                                    }
+                                    Row(gap: 0) {
+                                        TextField(wearing, placeholder: t("emergency:wearing.label"), id: "emergency-wearing-input",
+                                                  style: body, placeholder_color: text,
+                                                  background: surface, border: surface, padding_x: 0,
+                                                  capitalize: sentences, on_change: wearing_changed, fill: true)
+                                        if wearing.is_empty() {
+                                            Text(t("emergency:wearing.hide"), style: body_bold, color: accent,
+                                                 action: dismiss_wearing, id: "emergency-wearing-dismiss", padding_x: md, padding_y: md)
+                                        }
+                                    }
+                                    Text(t("emergency:wearing.hint"), style: caption, color: text_secondary)
                                 }
                             }
-                            Text(t("emergency:wearing.hint"), style: caption, color: text_secondary)
                         }
                     }
                     // The search protocol.
@@ -644,7 +652,7 @@ twinui::screen! {
                                     // smallest text on the screen.
                                     if !step.hint.is_empty() {
                                         Row(gap: sm, align: top, margin_top: xxs) {
-                                            Icon("info.circle.fill", size: 18, color: accent, decorative: true, margin_top: 3)
+                                            Icon("lightbulb.fill", size: 18, color: primary_text, decorative: true, margin_top: 3)
                                             Text(step.hint, style: body, color: text, fill: true)
                                         }
                                     }

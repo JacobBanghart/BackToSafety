@@ -241,7 +241,7 @@ twinui::screen! {
                 // About, outside any card, small, one line each, so they read as secondary.
                 Column(gap: 0, padding_x: 17, margin_bottom: lg) {
                     Text(t("settings:sections.about.diagnostics"), style: caption, weight: semibold, tracking: 0.8, upper: true,
-                         color: text_secondary, margin_bottom: xs)
+                         color: text_secondary, margin_bottom: xs, heading: true)
                     DetailRow(heading: t("settings:sections.about.platform"), value: platform_words)
                     DetailRow(heading: t("settings:sections.about.theme"), value: theme_words)
                     if dev_mode {
