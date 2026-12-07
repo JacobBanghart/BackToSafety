@@ -1,6 +1,6 @@
 # Maestro parity harness
 
-The device side of `docs/PARITY_PLAN.md`. The same YAML drives the Android (Compose) and iOS
+The device side of `docs/history/PARITY_PLAN.md`. The same YAML drives the Android (Compose) and iOS
 (SwiftUI) apps, so it selects **only by testID** (`spec/testids.json`), never by coordinates. It matches visible text only where the text is the thing
 being tested.
 
@@ -30,7 +30,7 @@ python3 maestro/fidelity.py /tmp/captures        # vs the goldens (tier 2 ratche
 iOS runs on the Mac (`ssh "$NIJII_MAC"`, plain bash 3):
 
 ```sh
-maestro/build-ios.sh                            # the iOS app (kmp/iosApp), simulator build with test seams
+maestro/build-ios.sh                            # the iOS app (ios), simulator build with test seams
 maestro/start-simulator.sh 6 APP                # 6 "nijii-N" iPhone 17 Pro simulators, app installed
 maestro/capture-parallel-ios.sh /tmp/captures   # every state x light/dark/large-text
 python3 maestro/fidelity.py /tmp/captures --platform ios

@@ -5,9 +5,9 @@ install run it, and the app's own code, interpreted or JIT-compiled. A Baseline 
 the classes and methods to compile ahead of time; the startup profile is the part R8 puts
 first in the dex, so a cold start reads fewer pages.
 
-- `kmp/baselineprofile`: the generator (`BaselineProfileGenerator`) and the benchmarks that
+- `android/baselineprofile`: the generator (`BaselineProfileGenerator`) and the benchmarks that
   measure it (`StartupBenchmark`, `ScrollBenchmark`).
-- `kmp/androidApp/src/release/generated/baselineProfiles`: the generated `baseline-prof.txt`
+- `android/app/src/release/generated/baselineProfiles`: the generated `baseline-prof.txt`
   and `startup-prof.txt`, committed, so builds and CI need no device.
 - `androidx.profileinstaller` in the app: Play installs the profile with the app; on any other
   install (sideloads, other stores) profileinstaller writes it on the first launch and the
@@ -34,10 +34,10 @@ library there), and commit the two files.
    image carries). The run installs the release build signed with the debug key, and if that
    install fails, the task still succeeds, with only the warning "No baseline profile rules
    were generated".
-3. From `kmp/`, with `ANDROID_SERIAL` naming the device when more than one is connected:
+3. From `android/`, with `ANDROID_SERIAL` naming the device when more than one is connected:
 
    ```sh
-   ANDROID_SERIAL=emulator-5554 ./gradlew :androidApp:generateReleaseBaselineProfile
+   ANDROID_SERIAL=emulator-5554 ./gradlew :app:generateReleaseBaselineProfile
    ```
 
    It takes about 8 minutes on the emulator. The generator onboards and adds the contacts

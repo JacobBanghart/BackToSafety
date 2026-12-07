@@ -16,6 +16,10 @@ jobs:
   build-android-aab:
     # GitHub-hosted: free for public repositories. The image's Android SDK is at $ANDROID_HOME.
     runs-on: ubuntu-latest
+    env:
+      # The Gradle build runs cargo through scripts/heavy.sh's queue, meant for a shared dev
+      # machine; this runner is its own.
+      NIJII_HEAVY: '1'
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -29,6 +33,12 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
+
+      # The Rust core (core), which Gradle builds with cargo-ndk for arm64-v8a and x86_64.
+      - name: Setup Rust and cargo-ndk (mise.toml)
+        uses: jdx/mise-action@v5
+        with:
+          install_args: rust cargo-binstall cargo:cargo-ndk
 
       - name: Configure Android SDK and local.properties
         run: |
@@ -49,10 +59,13 @@ jobs:
           "$SDKMANAGER_BIN" --sdk_root="$SDK_PATH" \
             "platform-tools" \
             "platforms;android-37.0" \
-            "build-tools;36.0.0"
+            "build-tools;36.0.0" \
+            "ndk;29.0.14206865"
+
+          echo "ANDROID_NDK_HOME=$SDK_PATH/ndk/29.0.14206865" >> "$GITHUB_ENV"
 
           echo "Using Android SDK at $SDK_PATH"
-          printf 'sdk.dir=%s\n' "$SDK_PATH" > kmp/local.properties
+          printf 'sdk.dir=%s\n' "$SDK_PATH" > android/local.properties
 
       - name: Decode Android release keystore
         run: |
@@ -78,9 +91,11 @@ jobs:
 
           VERSION_NAME="$VERSION"
 
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
-          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          {
+            echo "version=$VERSION"
+            echo "version_code=$VERSION_CODE"
+            echo "version_name=$VERSION_NAME"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Stamp version into version.json
         run: |
@@ -94,11 +109,11 @@ jobs:
           PY
           cat version.json
 
-      # The native app (kmp/androidApp). Version name and code come from the version.json stamped
+      # The native app (android/app). Version name and code come from the version.json stamped
       # above; it signs with the same upload key the RN release used.
       - name: Build signed Android App Bundle
-        run: ./gradlew :androidApp:bundleRelease --console=plain --build-cache -Dorg.gradle.parallel=true
-        working-directory: kmp
+        run: ./gradlew :app:bundleRelease --console=plain --build-cache -Dorg.gradle.parallel=true
+        working-directory: android
         env:
           POSTHOG_KEY: phc_yiHs692GvzSjuCHNUTpSGx99UrD5cnCmJD7mjD7WBoJN
           POSTHOG_HOST: https://t.backtosafety.app
@@ -113,7 +128,7 @@ jobs:
           VERSION="${{ steps.release_meta.outputs.version }}"
 
           AAB_NAME="BackToSafety-${VERSION}.aab"
-          cp kmp/androidApp/build/outputs/bundle/release/androidApp-release.aab "kmp/androidApp/build/outputs/bundle/release/${AAB_NAME}"
+          cp android/app/build/outputs/bundle/release/app-release.aab "android/app/build/outputs/bundle/release/${AAB_NAME}"
 
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "aab_name=${AAB_NAME}" >> "$GITHUB_OUTPUT"
@@ -122,7 +137,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: app-release-aab-${{ steps.aab_meta.outputs.version }}
-          path: kmp/androidApp/build/outputs/bundle/release/${{ steps.aab_meta.outputs.aab_name }}
+          path: android/app/build/outputs/bundle/release/${{ steps.aab_meta.outputs.aab_name }}
           if-no-files-found: error
 
       - name: Attach AAB to GitHub Release
@@ -130,4 +145,4 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ github.event.release.tag_name || github.ref_name }}
-          files: kmp/androidApp/build/outputs/bundle/release/${{ steps.aab_meta.outputs.aab_name }}
+          files: android/app/build/outputs/bundle/release/${{ steps.aab_meta.outputs.aab_name }}
