@@ -64,6 +64,8 @@ twinui::screen! {
         pub description: String,
         pub hint: String,
         pub checked: bool,
+        /// What screen readers say of `checked`: "Done" or "Not done".
+        pub state: String,
         pub urgent: bool,
         pub places: String,
     }
@@ -206,6 +208,7 @@ twinui::screen! {
                         hint: s.hint.unwrap_or_default(),
                         places: places.clone(),
                         checked: done,
+                        state: if done { t!("emergency:checklist.done") } else { t!("emergency:checklist.notDone") },
                         urgent: s.urgent,
                         title: s.title,
                         description: s.description,
@@ -247,6 +250,8 @@ twinui::screen! {
                 return;
             }
             let Some(id) = self.steps.get(index as usize).map(|s| s.id.clone()) else { return };
+            // Felt as well as seen, as in the native apps.
+            twinui_haptics::play(Haptic::Tap);
             if let Some(active) = self.active.as_mut() {
                 if let Some(at) = active.checked_steps.iter().position(|c| *c == id) {
                     active.checked_steps.remove(at);
@@ -313,6 +318,7 @@ twinui::screen! {
             if self.active.is_none() {
                 return;
             }
+            twinui_haptics::play(Haptic::Tap);
             // Only a call that was placed counts: a phone with no dialer (an iPad) says so and
             // records nothing as called (57e88e5).
             analytics::dial_then(&t!("common:emergencyNumber"), DialTarget::Emergency, "emergency", || {
@@ -602,7 +608,11 @@ twinui::screen! {
                             // A done step steps back (the quiet surface, the plain border, secondary
                             // ink, struck through); the green check says it's done. An urgent one
                             // still to do has a red border, a red number and a PRIORITY badge.
+                            // A checkbox to TalkBack and VoiceOver, read as "Done" / "Not done" (the
+                            // native apps' Checkbox role and state).
                             Row(look: card, gap: md, align: top, action: toggle(index), id: format!("emergency-step-{}", step.id),
+                                checked: step.checked,
+                                value: step.state,
                                 background: if step.checked { surface_variant } else { surface },
                                 border: if step.urgent && !step.checked { error } else { border },
                                 border_width: if step.urgent && !step.checked { 2 } else { 1 }, padding: md) {
@@ -816,6 +826,8 @@ mod tests {
         exact: Mutex<Option<bool>>,
         /// Times the system's exact-alarm page opened.
         exact_pages: AtomicUsize,
+        /// What was felt.
+        haptics: Mutex<Vec<Haptic>>,
         /// Calls to open_settings.
         settings_pages: AtomicUsize,
         /// What cancel_legacy was given.
@@ -876,6 +888,12 @@ mod tests {
         fn watch_extras(&self, _: Vec<String>) {}
     }
 
+    impl twinui_haptics::HapticsPlatform for Phone {
+        fn play(&self, haptic: Haptic) {
+            self.haptics.lock().unwrap().push(haptic);
+        }
+    }
+
     /// One app in the process, so one test at a time: the app started, no search running, and a
     /// clock frozen at the same moment.
     struct App {
@@ -901,11 +919,13 @@ mod tests {
                     notifications: AtomicBool::new(true),
                     exact: Mutex::new(Some(true)),
                     exact_pages: AtomicUsize::new(0),
+                    haptics: Mutex::default(),
                     settings_pages: AtomicUsize::new(0),
                     legacy: Mutex::default(),
                 });
                 twinui_notifications::install_notifications_platform(phone.clone());
                 twinui_links::install_links_platform(phone.clone());
+                twinui_haptics::install_haptics_platform(phone.clone());
                 crate::start();
                 phone
             })
@@ -1137,6 +1157,22 @@ mod tests {
         assert_eq!(model.with_state(|m| m.seconds_left), shown, "the countdown stays where it stopped");
         assert!(app.phone.alerts.lock().unwrap().is_empty());
         nijii_core::analytics::Analytics::clear_sink();
+    }
+
+    /// A step is a checkbox to screen readers, its state worded "Done" / "Not done", and a tap
+    /// on it is felt (the native apps' Checkbox role and haptic).
+    #[test]
+    fn a_step_says_whether_its_done() {
+        let app = app();
+        let model = open_search();
+        let state = || model.with_state(|m| (m.steps[0].checked, m.steps[0].state.clone()));
+        assert_eq!(state(), (false, "Not done".into()));
+        app.phone.haptics.lock().unwrap().clear();
+        model.update(|m| m.toggle(0));
+        assert_eq!(state(), (true, "Done".into()));
+        assert_eq!(*app.phone.haptics.lock().unwrap(), [Haptic::Tap]);
+        model.update(|m| m.toggle(0));
+        assert_eq!(state(), (false, "Not done".into()));
     }
 
     /// The old screen keeps taking taps while AnimatedContent slides it out.
