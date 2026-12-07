@@ -141,8 +141,19 @@ jobs:
           done
 
           echo "PROVISIONING_PROFILE_UUID=$UUID" >> "$GITHUB_ENV"
+
+          # What Xcode will match against: the profile's team and app ID, and the identities.
+          PROFILE_TEAM=$(plutil -extract TeamIdentifier.0 raw "$RUNNER_TEMP/profile.plist")
+          if [ "$PROFILE_TEAM" = "$IOS_TEAM_ID" ]; then
+            echo "Profile team matches IOS_TEAM_ID"
+          else
+            echo "::warning::The profile's team ($PROFILE_TEAM) isn't IOS_TEAM_ID (${#IOS_TEAM_ID} characters)"
+          fi
+          plutil -extract Entitlements.application-identifier raw "$RUNNER_TEMP/profile.plist"
+          security find-identity -v -p codesigning "$KEYCHAIN_PATH"
         env:
           IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
 
       # ── Build ─────────────────────────────────────────────────────────────────
       - name: Build iOS archive (.xcarchive)
