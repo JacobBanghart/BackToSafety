@@ -34,6 +34,9 @@ jobs:
       MISE_DISABLE_TOOLS: gitleaks,ktlint,actionlint,swiftformat,shellcheck,cargo:cargo-bloat,android-sdk,cargo:cargo-ndk
       MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
       EVIDENCE: ${{ github.workspace }}/upgrade-evidence
+      # Maestro's XCTest driver builds and starts on the simulator the first time; on a cold runner
+      # that took just over Maestro's default 3 minutes.
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: '600000'
     steps:
       - name: Checkout
         uses: actions/checkout@v6
