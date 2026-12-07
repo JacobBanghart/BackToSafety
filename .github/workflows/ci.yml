@@ -94,8 +94,10 @@ jobs:
         run: |
           set -euo pipefail
           ndk="ndk;29.0.14206865"
-          # The runner's preinstalled SDK; its sdkmanager isn't on PATH.
-          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          # mise's Android SDK if an earlier job on this runner installed it (the self-hosted
+          # pool keeps its tools; mise then points ANDROID_HOME at it and puts its sdkmanager
+          # on PATH), otherwise the runner's preinstalled SDK, whose sdkmanager isn't on PATH.
+          sdkmanager="$(command -v sdkmanager || echo "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager")"
           yes | "$sdkmanager" --licenses >/dev/null || true
           "$sdkmanager" "$ndk"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
