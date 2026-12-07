@@ -807,6 +807,8 @@ mod tests {
         exact: Mutex<Option<bool>>,
         /// Times the system's exact-alarm page opened.
         exact_pages: AtomicUsize,
+        /// What cancel_legacy was given.
+        legacy: Mutex<Vec<twinui_notifications::LegacyIds>>,
     }
 
     impl LinksPlatform for Phone {
@@ -852,11 +854,12 @@ mod tests {
         fn hide_ongoing(&self) {
             *self.ongoing.lock().unwrap() = None;
         }
-        // twinui 0.3.0's additions; the app doesn't use them yet.
         fn open_settings(&self) -> bool {
             false
         }
-        fn cancel_legacy(&self, _: twinui_notifications::LegacyIds) {}
+        fn cancel_legacy(&self, ids: twinui_notifications::LegacyIds) {
+            self.legacy.lock().unwrap().push(ids);
+        }
         fn delete_channel(&self, _: String) {}
         fn watch_extras(&self, _: Vec<String>) {}
     }
@@ -886,6 +889,7 @@ mod tests {
                     notifications: AtomicBool::new(true),
                     exact: Mutex::new(Some(true)),
                     exact_pages: AtomicUsize::new(0),
+                    legacy: Mutex::default(),
                 });
                 twinui_notifications::install_notifications_platform(phone.clone());
                 twinui_links::install_links_platform(phone.clone());
@@ -1271,6 +1275,34 @@ mod tests {
         assert_eq!(twinui::navigation::current().as_deref(), Some(crate::home::Home::ROUTE), "no search to open");
         open_search();
         twinui_notifications::notification_opened(2);
+        twinui::task::settle();
+        assert_eq!(twinui::navigation::current().as_deref(), Some(Emergency::ROUTE));
+    }
+
+    /// The hand-written app's countdown alerts don't outlive the update: launch takes them down,
+    /// by its ids, so its "Time to call 911" can't go off after Found here.
+    #[test]
+    fn launch_takes_down_the_hand_written_apps_alerts() {
+        let app = app();
+        let ids = twinui_notifications::LegacyIds { android: vec![99, 100, 101], ios: vec!["countdown-warning".into(), "countdown-expired".into()] };
+        let legacy = app.phone.legacy.lock().unwrap().clone();
+        // Other tests launch again (a restart); each launch takes down the same ones.
+        assert!(!legacy.is_empty() && legacy.iter().all(|l| *l == ids), "{legacy:?}");
+    }
+
+    /// A tap on one of its alerts still in the shade opens the search, as it did there; with no
+    /// search running it does nothing.
+    #[test]
+    fn a_tapped_hand_written_alert_opens_the_search() {
+        let _app = app();
+        onboarded_and_unasked();
+        let tap = || twinui_notifications::LegacyTap { identifier: Some("countdown-expired".into()), extras: Default::default() };
+        twinui_notifications::notification_legacy_opened(tap());
+        twinui::task::settle();
+        assert_eq!(twinui::navigation::current().as_deref(), Some(crate::home::Home::ROUTE), "no search to open");
+        open_search();
+        twinui::navigation::reset(crate::home::Home::ROUTE);
+        twinui_notifications::notification_legacy_opened(tap());
         twinui::task::settle();
         assert_eq!(twinui::navigation::current().as_deref(), Some(Emergency::ROUTE));
     }
