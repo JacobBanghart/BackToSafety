@@ -103,6 +103,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
@@ -339,6 +340,7 @@ private fun twinIcon(name: String): androidx.compose.ui.graphics.vector.ImageVec
     "mappin" -> Icons.Filled.Place
     "location.fill" -> Icons.Filled.LocationOn
     "bell" -> Icons.Filled.Notifications
+    "bell.fill" -> Icons.Filled.Notifications
     "house" -> Icons.Filled.Home
     "magnifyingglass" -> Icons.Filled.Search
     "star.fill" -> Icons.Filled.Star
@@ -360,6 +362,7 @@ private fun twinIcon(name: String): androidx.compose.ui.graphics.vector.ImageVec
     "cross.fill" -> Icons.Filled.LocalHospital
     "cup.and.saucer.fill" -> Icons.Filled.LocalCafe
     "doc.on.clipboard.fill" -> Icons.Filled.ContentPaste
+    "doc.text.fill" -> Icons.Filled.Description
     "drop.fill" -> Icons.Filled.WaterDrop
     "eye.fill" -> Icons.Filled.Visibility
     "figure.walk" -> Icons.AutoMirrored.Filled.DirectionsWalk
@@ -368,6 +371,7 @@ private fun twinIcon(name: String): androidx.compose.ui.graphics.vector.ImageVec
     "fork.knife" -> Icons.Filled.Restaurant
     "gift.fill" -> Icons.Filled.CardGiftcard
     "globe" -> Icons.Filled.Language
+    "lightbulb.fill" -> Icons.Filled.Lightbulb
     "link" -> Icons.Filled.Link
     "mappin.and.ellipse" -> Icons.Filled.PinDrop
     "moon.fill" -> Icons.Filled.DarkMode
@@ -383,6 +387,7 @@ private fun twinIcon(name: String): androidx.compose.ui.graphics.vector.ImageVec
     "sun.max.fill" -> Icons.Filled.WbSunny
     "tag.fill" -> Icons.Filled.LocalOffer
     "ticket.fill" -> Icons.Filled.ConfirmationNumber
+    "tshirt.fill" -> Icons.Filled.Checkroom
     "wrench.fill" -> Icons.Filled.Build
     else -> Icons.Filled.Info
 }
