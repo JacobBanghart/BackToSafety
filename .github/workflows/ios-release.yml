@@ -38,6 +38,18 @@ jobs:
             echo "::error title=iOS signing secrets missing::Missing repository secrets:$missing. Add them under Settings > Secrets and variables > Actions (docs/ios-ci-setup-guide.md, Part C)."
             exit 1
           fi
+
+          printf '%s' "$IOS_PROVISIONING_PROFILE_BASE64" | base64 --decode > "$RUNNER_TEMP/check.mobileprovision"
+          # Xcode drops a profile whose signature doesn't verify ("Failed to load profile ...
+          # missing the required UUID property") and then finds no profile at all.
+          SIGNER=$(security cms -D -h 1 -i "$RUNNER_TEMP/check.mobileprovision" 2>&1 | grep -o 'signer0.status=[A-Za-z]*' || true)
+          echo "Profile signature: ${SIGNER:-unknown}"
+          case "$SIGNER" in
+            *DigestMismatch*|*Invalid*|*NotFound*|*NotTrusted*)
+              echo "::error title=Provisioning profile corrupt::IOS_PROVISIONING_PROFILE_BASE64 doesn't match Apple's signature ($SIGNER). Download the profile again (developer.apple.com > Profiles) and reset the secret (docs/ios-ci-setup-guide.md)."
+              exit 1 ;;
+          esac
+          rm -f "$RUNNER_TEMP/check.mobileprovision"
         env:
           IOS_CERTIFICATE_BASE64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
           IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
@@ -158,12 +170,6 @@ jobs:
           fi
           plutil -extract Entitlements.application-identifier raw "$RUNNER_TEMP/profile.plist"
           security find-identity -v -p codesigning
-          # Xcode drops a profile whose signature it can't verify ("missing the required UUID
-          # property"); show who signed it and until when.
-          security cms -D -h 1 -i "$PP_PATH" 2>&1 | grep -v -E '^\s*<|^\s*$' | head -20 || true
-          openssl pkcs7 -inform DER -in "$PP_PATH" -print_certs 2>/dev/null \
-            | awk '/subject=|issuer=/' || true
-          head -c 16 "$PP_PATH" | xxd | head -1
         env:
           IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
           IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}

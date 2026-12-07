@@ -160,6 +160,12 @@ To check new or renewed secrets without sending a build to Apple, run the workfl
 (**Actions → iOS Release Build & Submit → Run workflow**) with **Upload** off: it archives,
 signs and exports the IPA, and stops there.
 
+The provisioning profile doesn't need a Mac: download it again from **developer.apple.com →
+Certificates, IDs & Profiles → Profiles** and set the secret from any machine, for example
+`base64 -w0 BackToSafety_Distribution.mobileprovision | gh secret set IOS_PROVISIONING_PROFILE_BASE64`
+(`base64 -i …` on macOS). The workflow stops with "Provisioning profile corrupt" when the
+secret's bytes don't match Apple's signature.
+
 ---
 
 ## Part D — Triggering a build
