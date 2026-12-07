@@ -35,7 +35,7 @@ commit.
 ## Checks
 
 Fast, no device (`mise run check`, `mise run lint`, `mise run snapshots`; all in CI). Cargo and
-Gradle builds run through `scripts/heavy.sh`, which queues them (`CLAUDE.md`, "Load limits on the devbox"):
+Gradle builds run through `scripts/heavy.sh`, which queues them (`CLAUDE.md`, "Load limits on the dev machine"):
 
 - `spec/check.py`: testIDs in both apps, feature coverage, locale parity, option lists vs the
   schema.
@@ -51,14 +51,14 @@ Gradle builds run through `scripts/heavy.sh`, which queues them (`CLAUDE.md`, "L
   images under `__Snapshots__` and push: CI records them, fails, and uploads them as the
   `ios-snapshots` artifact; `mise run ios:snapshots` copies them in to commit.
 
-On devices (the devbox for Android, the Mac for iOS; `maestro/README.md`):
+On devices (a Linux machine with KVM for Android, the Mac for iOS; `maestro/README.md`):
 
 - `mise run android:flows` / `ios:flows`: every Maestro flow and the reorder gestures.
 - `mise run android:fidelity` / `ios:fidelity`: every screen against the goldens.
-- From the devbox, `mise run ios:remote <task>` runs any of these on the Mac.
+- From another machine, `mise run ios:remote <task>` runs any of these on the Mac.
 
 ## Releases
 
 Pushing a `v*` tag runs `android-release.yml` (signed AAB, attached to the GitHub release) and
-`ios-release.yml` (archive on the self-hosted Mac runner, uploaded to App Store Connect). See
+`ios-release.yml` (archive on GitHub's hosted macOS runner, uploaded to App Store Connect). See
 `docs/release-step-by-step.md`.

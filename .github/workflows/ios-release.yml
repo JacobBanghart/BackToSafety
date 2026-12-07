@@ -2,6 +2,11 @@ name: iOS Release Build & Submit
 
 on:
   workflow_dispatch:
+    inputs:
+      upload:
+        description: Upload to App Store Connect (off = sign and export only, to check the secrets)
+        type: boolean
+        default: false
   push:
     tags:
       - 'v*'
@@ -14,10 +19,34 @@ permissions:
 
 jobs:
   build-and-submit-ios:
-    runs-on: [self-hosted, macOS]
+    # GitHub-hosted: macOS minutes are free for public repositories. Signing comes only from
+    # the repository secrets below (docs/ios-ci-setup-guide.md).
+    runs-on: macos-26
     timeout-minutes: 60
 
     steps:
+      # Fail in seconds, with the names, when a signing secret is missing; the Android release
+      # (android-release.yml) runs on its own either way.
+      - name: Check signing secrets
+        run: |
+          missing=""
+          for name in IOS_CERTIFICATE_BASE64 IOS_CERTIFICATE_PASSWORD IOS_PROVISIONING_PROFILE_BASE64 \
+                      IOS_TEAM_ID ASC_API_KEY_BASE64 ASC_API_KEY_ID ASC_API_KEY_ISSUER_ID; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error title=iOS signing secrets missing::Missing repository secrets:$missing. Add them under Settings > Secrets and variables > Actions (docs/ios-ci-setup-guide.md, Part C)."
+            exit 1
+          fi
+        env:
+          IOS_CERTIFICATE_BASE64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+          ASC_API_KEY_BASE64: ${{ secrets.ASC_API_KEY_BASE64 }}
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_API_KEY_ISSUER_ID: ${{ secrets.ASC_API_KEY_ISSUER_ID }}
+
       - name: Checkout
         uses: actions/checkout@v6
 
@@ -25,8 +54,13 @@ jobs:
       - name: Derive version metadata from tag
         id: version
         run: |
-          # Strip leading 'v' so Apple gets e.g. "1.0.1" not "v1.0.1"
-          VERSION="${GITHUB_REF_NAME#v}"
+          # Strip leading 'v' so Apple gets e.g. "1.0.1" not "v1.0.1". A manual run keeps
+          # version.json's version.
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION="$(python3 -c 'import json; print(json.load(open("version.json"))["version"])')"
+          fi
           BUILD_NUMBER="${GITHUB_RUN_NUMBER}"
           echo "version_name=$VERSION" >> "$GITHUB_OUTPUT"
           echo "build_number=$BUILD_NUMBER" >> "$GITHUB_OUTPUT"
@@ -56,8 +90,7 @@ jobs:
       - name: Generate Xcode project
         working-directory: ios
         run: |
-          # The runner's service PATH leaves out Homebrew.
-          export PATH="/opt/homebrew/bin:$PATH"
+          xcodebuild -version
           command -v xcodegen >/dev/null || brew install xcodegen
           xcodegen generate
 
@@ -148,9 +181,15 @@ jobs:
           ASC_API_KEY_BASE64: ${{ secrets.ASC_API_KEY_BASE64 }}
           ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
 
+      # A manual run uploads only when asked; otherwise it exports the signed IPA, which proves
+      # the certificate, profile and API key without sending a build to Apple.
       - name: Export IPA and upload to App Store Connect
         run: |
           set -euo pipefail
+          DESTINATION="upload"
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ] && [ "${UPLOAD}" != "true" ]; then
+            DESTINATION="export"
+          fi
           cat > "$RUNNER_TEMP/ExportOptions.plist" << PLIST_EOF
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -159,7 +198,7 @@ jobs:
             <key>method</key>
             <string>app-store-connect</string>
             <key>destination</key>
-            <string>upload</string>
+            <string>${DESTINATION}</string>
             <key>teamID</key>
             <string>${IOS_TEAM_ID}</string>
             <key>uploadSymbols</key>
@@ -188,9 +227,11 @@ jobs:
           ASC_KEY_PATH: ${{ env.ASC_KEY_PATH }}
           ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
           ASC_API_KEY_ISSUER_ID: ${{ secrets.ASC_API_KEY_ISSUER_ID }}
+          UPLOAD: ${{ inputs.upload }}
 
       # ── Release ──────────────────────────────────────────────────────────────
       - name: Create GitHub Release
+        if: github.ref_type == 'tag'
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ github.ref_name }}

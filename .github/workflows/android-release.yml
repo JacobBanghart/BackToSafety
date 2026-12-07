@@ -14,11 +14,12 @@ permissions:
 
 jobs:
   build-android-aab:
-    runs-on: [self-hosted, linux]
+    # GitHub-hosted: free for public repositories. The image's Android SDK is at $ANDROID_HOME.
+    runs-on: ubuntu-latest
     env:
-      GRADLE_USER_HOME: /opt/hostedtoolcache/gradle
-      ANDROID_SDK_ROOT: /opt/hostedtoolcache/android-sdk
-      ANDROID_HOME: /opt/hostedtoolcache/android-sdk
+      # The Gradle build runs cargo through scripts/heavy.sh's queue, meant for a shared dev
+      # machine; this runner is its own.
+      NIJII_HEAVY: '1'
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -49,7 +50,7 @@ jobs:
             exit 1
           fi
 
-          SDK_PATH="${ANDROID_SDK_ROOT}"
+          SDK_PATH="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
           mkdir -p "$SDK_PATH"
 
           set +o pipefail
