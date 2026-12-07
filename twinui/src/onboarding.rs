@@ -100,10 +100,6 @@ twinui::screen! {
             }
             // The footer stays put under the scrolling content.
             Column(gap: lg, padding: lg) {
-                if !scrolled {
-                    Text(t("onboarding:welcome.scrollHint"), style: caption, color: text_disabled, weight: semibold,
-                         upper: true, tracking: 1, align: center)
-                }
                 Text(t("onboarding:welcome.getStarted"), look: card, style: body_large, weight: semibold,
                      color: on_primary, action: get_started, id: "onboarding-get-started", background: primary,
                      padding_x: 0, padding_y: md, align: center)

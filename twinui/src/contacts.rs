@@ -63,7 +63,7 @@ twinui::screen! {
         }
 
         fn form_title(&self) -> String {
-            if self.editing.is_some() { t!("contacts:form.editTitle") } else { t!("contacts:form.newTitle") }
+            if self.editing.is_some() { t!("contacts:form.editTitle") } else { t!("contacts:addContact") }
         }
 
         fn save_words(&self) -> String {

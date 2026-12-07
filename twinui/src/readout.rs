@@ -9,7 +9,7 @@ use nijii_core::Profile;
 use nijii_core::alerts::DialTarget;
 
 use crate::analytics::{self, Event};
-use crate::{local_date_time, store, today, translator};
+use crate::{local_clock, local_date, local_date_time, store, today, translator};
 use twinui::t;
 
 twinui::screen! {
@@ -122,7 +122,15 @@ twinui::screen! {
         }
 
         fn input(&self) -> Option<ReadoutInput> {
-            self.profile.clone().map(|profile| ReadoutInput { profile, last_seen_time: self.last_seen.clone(), today: today() })
+            // The clock and day for the spoken script ("9:00 AM today"), as nijii's readout gives them.
+            let started = store().active_emergency().ok().flatten().and_then(|e| e.started_at_ms());
+            self.profile.clone().map(|profile| ReadoutInput {
+                profile,
+                last_seen_time: self.last_seen.clone(),
+                today: today(),
+                last_seen_clock: started.map(local_clock),
+                last_seen_date: started.map(local_date),
+            })
         }
 
         fn back(&mut self) {

@@ -473,7 +473,7 @@ twinui::screen! {
                                   padding_x: 13, lines: 3, height: 64, capitalize: sentences, on_change: wearing_changed)
                         Row(gap: 0) {
                             Spacer()
-                            Text(t("emergency:wearing.dismiss"), style: caption, color: text_secondary,
+                            Text(t("emergency:wearing.hide"), style: caption, color: text_secondary,
                                  action: dismiss_wearing, id: "emergency-wearing-dismiss", padding_y: xs)
                         }
                     }

@@ -181,17 +181,6 @@ fun WelcomeScreen(modifier: Modifier = Modifier, store: WelcomeStore = WelcomeSt
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            if (!store.scrolled) {
-                Text(
-                    text = translated("onboarding:welcome.scrollHint").uppercase(),
-                    style = Tokens.caption,
-                    color = Tokens.textDisabled,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 1.sp,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
             Text(
                 text = translated("onboarding:welcome.getStarted"),
                 style = Tokens.bodyLarge,

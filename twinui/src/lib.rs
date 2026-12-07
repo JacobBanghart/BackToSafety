@@ -84,8 +84,11 @@ pub fn start() {
     // The channels' names in Settings, in the language of the moment.
     twinui::i18n::on_change(|| {
         use twinui_notifications::{Channel, Importance};
-        // From Android 8 the channel says how it vibrates: nijii's time's-up buzz.
-        twinui_notifications::channel(Channel { vibration_ms: vec![0, 500, 200, 500], ..Channel::new(COUNTDOWN_CHANNEL, &t!("emergency:alerts.channel"), Importance::High) });
+        // From Android 8 the channel says how it vibrates, so each alert has its own (nijii's
+        // CountdownNotifications, the same ids): a short double tap for the warning, long pulses
+        // once time is up.
+        twinui_notifications::channel(Channel { vibration_ms: vec![0, 30, 80, 30], ..Channel::new(WARNING_CHANNEL, &t!("emergency:alerts.warning.channel"), Importance::High) });
+        twinui_notifications::channel(Channel { vibration_ms: vec![0, 500, 200, 500], ..Channel::new(EXPIRED_CHANNEL, &t!("emergency:alerts.expired.channel"), Importance::High) });
         twinui_notifications::channel(Channel::new(emergency::ONGOING_CHANNEL, &t!("emergency:screenTitle"), Importance::Low));
     });
     // A tapped countdown alert opens the emergency, if it's still running (nijii's App.kt).
@@ -180,6 +183,17 @@ pub(crate) fn local_date_time(epoch_ms: i64) -> String {
     twinui::platform::format_date(epoch_ms, "yMdjms")
 }
 
+/// A clock time as the phone says it, in its locale and time zone: "9:05 AM", "09:05" (nijii's
+/// localeClock, for the spoken script).
+pub(crate) fn local_clock(epoch_ms: i64) -> String {
+    twinui::platform::format_date(epoch_ms, "jm")
+}
+
+/// The day of a time, in the phone's time zone (nijii's AppClock.dateOf).
+pub(crate) fn local_date(epoch_ms: i64) -> chrono::NaiveDate {
+    nijii_core::clock::AppClock::date_of(epoch_ms, twinui::platform::utc_offset_minutes() * 60)
+}
+
 /// Today in the phone's time zone, on nijii's clock.
 pub(crate) fn today() -> chrono::NaiveDate {
     let local = AppClockNow::now() + i64::from(twinui::platform::utc_offset_minutes()) * 60_000;
@@ -196,7 +210,8 @@ impl AppClockNow {
 /// EmergencyAway's notifications, through twinui-notifications (nijii's CountdownNotifications).
 pub(crate) struct Notifier;
 
-const COUNTDOWN_CHANNEL: &str = "emergency-countdown";
+const WARNING_CHANNEL: &str = "emergency_countdown_warning";
+const EXPIRED_CHANNEL: &str = "emergency_countdown_expired";
 
 impl AlertScheduler for Notifier {
     fn schedule(&self, alerts: Vec<ScheduledAlert>) {
@@ -208,13 +223,13 @@ impl AlertScheduler for Notifier {
         // runs at each launch of a running search, where what went off stays in the shade, and
         // what's left out has gone off. (iOS's cancel_all finishes later, and would take these.)
         for scheduled in alerts {
-            let (id, title, body) = match scheduled.alert {
-                nijii_core::emergency::CountdownAlert::Warning => (1, t!("emergency:alerts.warning.title"), t!("emergency:alerts.warning.body")),
-                nijii_core::emergency::CountdownAlert::Expired => (2, t!("emergency:alerts.expired.title"), t!("emergency:alerts.expired.body")),
+            let (id, channel, title, body) = match scheduled.alert {
+                nijii_core::emergency::CountdownAlert::Warning => (1, WARNING_CHANNEL, t!("emergency:alerts.warning.title"), t!("emergency:alerts.warning.body")),
+                nijii_core::emergency::CountdownAlert::Expired => (2, EXPIRED_CHANNEL, t!("emergency:alerts.expired.title"), t!("emergency:alerts.expired.body")),
             };
             twinui_notifications::schedule(twinui_notifications::Alert {
                 id,
-                channel: COUNTDOWN_CHANNEL.into(),
+                channel: channel.into(),
                 title,
                 body,
                 at_ms: real_now + (scheduled.fire_at_ms - clock_now),

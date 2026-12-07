@@ -110,7 +110,7 @@ twinui::screen! {
             }
         }
         fn form_title(&self) -> String {
-            if self.editing.is_some() { t!("destinations:form.editTitle") } else { t!("destinations:form.newTitle") }
+            if self.editing.is_some() { t!("destinations:form.editTitle") } else { t!("destinations:addDestination") }
         }
         fn save_words(&self) -> String { if self.editing.is_some() { t!("common:update") } else { t!("common:add") } }
 
