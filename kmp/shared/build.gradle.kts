@@ -27,7 +27,7 @@ kotlin {
         compileSdk = 37
         minSdk = 24
     }
-    // Plain JVM target: the vector tests run here, on the devbox, in seconds.
+    // Plain JVM target: the vector tests run here, on any JVM, in seconds.
     jvm()
     // The SwiftUI app links the core as a static framework, which its first Xcode build phase
     // builds (embedAndSignAppleFrameworkForXcode) for the configuration and SDK being built.

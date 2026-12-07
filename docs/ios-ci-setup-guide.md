@@ -149,23 +149,16 @@ The workflow reads your 10-character Apple Team ID from the `IOS_TEAM_ID` secret
 (`RELEASE_TEAM_ID` and `RELEASE_PROFILE_UUID` in `kmp/iosApp/project.yml`), so the Swift
 packages aren't asked for a provisioning profile.
 
-### Install the Self-Hosted Runner on Your Mac
+### Where it runs
 
-1. Go to your GitHub repo → **Settings → Actions → Runners → New self-hosted runner**
-2. Select **macOS** as the operating system
-3. Follow the commands shown on screen to download and configure the runner
-4. After configuration, install it as a background service so it starts automatically:
+The workflow runs on GitHub's hosted macOS runner (`macos-26`; macOS minutes are free for
+public repositories), so no Mac has to be awake. It installs Java and XcodeGen itself, and
+signs only with the secrets above. When one is missing, its first step fails within seconds
+and names it.
 
-```bash
-./svc.sh install
-./svc.sh start
-```
-
-The runner lives in `~/github/actions-runner` on the Mac and is labeled `self-hosted, macOS`.
-It runs as a launchd agent, so the Mac has to be awake and logged in as that user: turn off
-automatic sleep on power (`sudo pmset -c sleep 0`). The workflow needs Xcode, Homebrew's
-`xcodegen` (`brew install xcodegen`; the workflow adds `/opt/homebrew/bin` to `PATH`) and
-installs Java itself.
+To check new or renewed secrets without sending a build to Apple, run the workflow by hand
+(**Actions → iOS Release Build & Submit → Run workflow**) with **Upload** off: it archives,
+signs and exports the IPA, and stops there.
 
 ---
 
@@ -178,5 +171,5 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-The runner on your Mac will pick it up, build the IPA, and submit it to App Store Connect.
+GitHub's hosted macOS runner picks it up, builds the IPA, and submits it to App Store Connect.
 The build will appear in **App Store Connect → TestFlight** within a few minutes of upload.
