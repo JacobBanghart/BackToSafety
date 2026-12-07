@@ -40,7 +40,7 @@ Not installed by mise:
 | `ios:runner`, `ios:snapshots` | The [GitHub CLI](https://cli.github.com) (`gh`), signed in |
 | Android emulators on Linux | KVM (`/dev/kvm` writable, or the `kvm` group) |
 | Anything iOS (on the Mac) | Xcode with an iOS simulator runtime, and XcodeGen (`brew install xcodegen`); `mise run ios:setup` checks both |
-| `ios:remote` from another machine | SSH access to the Mac; `NIJII_MAC` (default `jacob@10.1.0.17`) and `NIJII_MAC_DIR` (default `nijii-remote`) say where |
+| `ios:remote` from another machine | SSH access to the Mac; `NIJII_MAC` (the Mac as `user@host`, required) and `NIJII_MAC_DIR` (default `nijii-remote`) say where |
 
 ## Tasks
 

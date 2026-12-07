@@ -10,7 +10,7 @@ The `mise` tasks in the main README (`android:flows`, `android:fidelity`, `ios:f
 `ios:fidelity`) wrap everything below; use them unless you need one step on its own. The
 Android SDK and Maestro come from `mise.toml`, and `start-emulator.sh` creates its
 `nijii-pixel7` emulator (API 36, 4 GB) the first time. Linux needs `/dev/kvm` usable (the devbox
-gets it from CT 201's `dev0`). iOS needs the Mac with Xcode and XcodeGen.
+gets it from the dev machine's GPU render node). iOS needs the Mac with Xcode and XcodeGen.
 
 ## Running
 
@@ -28,7 +28,7 @@ python3 maestro/sync_features.py                # after adding a flow
 python3 maestro/fidelity.py /tmp/captures        # vs the goldens (tier 2 ratchet: pixels + layout)
 ```
 
-iOS runs on the Mac (`ssh jacob@10.1.0.17`, plain bash 3):
+iOS runs on the Mac (`ssh "$NIJII_MAC"`, plain bash 3):
 
 ```sh
 maestro/build-ios.sh                            # the iOS app (kmp/iosApp), simulator build with test seams
