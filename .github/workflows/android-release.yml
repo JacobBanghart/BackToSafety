@@ -14,11 +14,8 @@ permissions:
 
 jobs:
   build-android-aab:
-    runs-on: [self-hosted, linux]
-    env:
-      GRADLE_USER_HOME: /opt/hostedtoolcache/gradle
-      ANDROID_SDK_ROOT: /opt/hostedtoolcache/android-sdk
-      ANDROID_HOME: /opt/hostedtoolcache/android-sdk
+    # GitHub-hosted: free for public repositories. The image's Android SDK is at $ANDROID_HOME.
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -43,7 +40,7 @@ jobs:
             exit 1
           fi
 
-          SDK_PATH="${ANDROID_SDK_ROOT}"
+          SDK_PATH="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
           mkdir -p "$SDK_PATH"
 
           set +o pipefail

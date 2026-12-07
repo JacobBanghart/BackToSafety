@@ -37,7 +37,7 @@ Not installed by mise:
 | Needed for | What |
 | --- | --- |
 | Contract checks, screenshot comparison (`spec/check.py`, `maestro/*.py`) | Python 3 (the fidelity tasks install Pillow into `.venv` themselves) |
-| `ios:runner`, `ios:snapshots` | The [GitHub CLI](https://cli.github.com) (`gh`), signed in |
+| `ios:snapshots` | The [GitHub CLI](https://cli.github.com) (`gh`), signed in |
 | Android emulators on Linux | KVM (`/dev/kvm` writable, or the `kvm` group) |
 | Anything iOS (on the Mac) | Xcode with an iOS simulator runtime, and XcodeGen (`brew install xcodegen`); `mise run ios:setup` checks both |
 | `ios:remote` from another machine | SSH access to the Mac; `NIJII_MAC` (the Mac as `user@host`, required) and `NIJII_MAC_DIR` (default `nijii-remote`) say where |
@@ -79,7 +79,6 @@ The Mac:
 | Task | What it does |
 | --- | --- |
 | `mise run ios:remote <task>` | From another machine: copy this working copy to the Mac and run a task there (says so quickly when the Mac is asleep) |
-| `mise run ios:runner` | Check the Mac's GitHub Actions runner (iOS releases) and start it if the Mac is up |
 
 ## Repository
 

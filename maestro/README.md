@@ -9,8 +9,7 @@ being tested.
 The `mise` tasks in the main README (`android:flows`, `android:fidelity`, `ios:flows`,
 `ios:fidelity`) wrap everything below; use them unless you need one step on its own. The
 Android SDK and Maestro come from `mise.toml`, and `start-emulator.sh` creates its
-`nijii-pixel7` emulator (API 36, 4 GB) the first time. Linux needs `/dev/kvm` usable (the devbox
-gets it from the dev machine's GPU render node). iOS needs the Mac with Xcode and XcodeGen.
+`nijii-pixel7` emulator (API 36, 4 GB) the first time. Linux needs `/dev/kvm` usable. iOS needs the Mac with Xcode and XcodeGen.
 
 ## Running
 
