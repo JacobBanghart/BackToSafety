@@ -38,6 +38,12 @@ pub enum StoreError {
     UnrecognizedDatabase,
     /// [`Store::close`] was called (tests): every call fails, as on a closed Room database.
     Closed,
+    /// The database never opened ([`Store::failed`]): every call fails with what opening it
+    /// failed with, its type name (`kind`, as [`StoreError::type_name`] gave it) and message.
+    Unopened {
+        kind: &'static str,
+        detail: String,
+    },
 }
 
 impl StoreError {
@@ -49,6 +55,7 @@ impl StoreError {
             StoreError::NewerDatabase(_) => "NewerDatabase",
             StoreError::UnrecognizedDatabase => "UnrecognizedDatabase",
             StoreError::Closed => "Closed",
+            StoreError::Unopened { kind, .. } => kind,
         }
     }
 }
@@ -63,6 +70,7 @@ impl std::fmt::Display for StoreError {
                 f.write_str("database has tables of an unrecognized schema")
             }
             StoreError::Closed => f.write_str("the store is closed"),
+            StoreError::Unopened { detail, .. } => write!(f, "the database didn't open: {detail}"),
         }
     }
 }
@@ -142,6 +150,8 @@ pub struct Store {
     migrated_from: Option<i32>,
     migration_ms: Mutex<Option<u64>>,
     photo_cleaner: RwLock<Option<PhotoCleanerFn>>,
+    /// Why the database never opened ([`Store::failed`]); None for one that did.
+    open_error: Option<(&'static str, String)>,
 }
 
 /// SQLite's CURRENT_TIMESTAMP: UTC, "YYYY-MM-DD HH:MM:SS".
@@ -180,6 +190,27 @@ impl Store {
         Ok(store)
     }
 
+    /// A store whose database couldn't be opened ([`Store::open`] failed with `error`: a full
+    /// disk, a folder that can't be created, no permission). Every call returns that error, so
+    /// the app still starts and each screen shows its own load or save error, as the iOS app's
+    /// failed store does (c5c2e96): nothing is accepted and then lost, and nothing panics.
+    pub fn failed(error: StoreError) -> Store {
+        let open_error = Some((error.type_name(), error.to_string()));
+        Store {
+            db: Mutex::new(None),
+            cached_device_id: Mutex::new(None),
+            migrated_from: None,
+            migration_ms: Mutex::new(None),
+            photo_cleaner: RwLock::new(None),
+            open_error,
+        }
+    }
+
+    /// Whether the database never opened ([`Store::failed`]).
+    pub fn is_failed(&self) -> bool {
+        self.open_error.is_some()
+    }
+
     /// A fresh, private database that lives as long as the Store (tests and previews).
     pub fn open_in_memory() -> Result<Store> {
         let mut conn = Connection::open_in_memory()?;
@@ -194,6 +225,7 @@ impl Store {
             migrated_from,
             migration_ms: Mutex::new(None),
             photo_cleaner: RwLock::new(None),
+            open_error: None,
         }
     }
 
@@ -238,7 +270,13 @@ impl Store {
     /// The connection, the schema set up (or migrated) on it first if it isn't yet.
     fn conn(&self) -> Result<ConnGuard<'_>> {
         let mut guard = self.db.lock().unwrap_or_else(|e| e.into_inner());
-        let db = guard.as_mut().ok_or(StoreError::Closed)?;
+        let db = guard.as_mut().ok_or_else(|| match &self.open_error {
+            Some((kind, detail)) => StoreError::Unopened {
+                kind,
+                detail: detail.clone(),
+            },
+            None => StoreError::Closed,
+        })?;
         if !db.ready {
             let started = Instant::now();
             let set_up = Self::set_up(&mut db.conn);

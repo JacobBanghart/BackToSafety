@@ -141,6 +141,12 @@ impl From<StoreError> for StoreFailure {
             StoreError::NewerDatabase(version) => StoreFailure::NewerDatabase { version },
             StoreError::UnrecognizedDatabase => StoreFailure::UnrecognizedDatabase,
             StoreError::Closed => StoreFailure::Closed,
+            // What opening failed with, again: a file error or SQLite's (the schema's own
+            // errors wait for the first call, on an open store).
+            StoreError::Unopened { kind, detail } => match kind {
+                "IoError" => StoreFailure::Io { detail },
+                _ => StoreFailure::Sqlite { detail },
+            },
         }
     }
 }
