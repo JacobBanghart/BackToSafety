@@ -508,7 +508,7 @@ twinui::screen! {
                 Row(gap: 0, frame: 48, justify: center, action: ask_to_leave, id: "emergency-back") {
                     Icon("chevron.left", size: 24, color: text, label: t("common:back"))
                 }
-                Text(t("emergency:screenTitle"), style: headline, weight: semibold, color: text, lines: 1, fill: true,
+                Text(t("emergency:screenTitle"), style: title, color: text, lines: 1, fill: true,
                      id: "emergency-title")
             }
             if load_failed {
@@ -576,7 +576,7 @@ twinui::screen! {
                             Row(gap: 0) {
                                 TextField(wearing, placeholder: t("emergency:wearing.label"), id: "emergency-wearing-input",
                                           style: body, placeholder_color: text,
-                                          background: surface, border: surface, padding_x: 0, lines: 5,
+                                          background: surface, border: surface, padding_x: 0,
                                           capitalize: sentences, on_change: wearing_changed, fill: true)
                                 if wearing.is_empty() {
                                     Text(t("emergency:wearing.hide"), style: body_bold, color: accent,

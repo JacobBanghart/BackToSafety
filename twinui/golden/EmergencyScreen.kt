@@ -292,9 +292,8 @@ fun EmergencyScreen(modifier: Modifier = Modifier, store: EmergencyStore = Emerg
             }
             Text(
                 text = translated("emergency:screenTitle"),
-                style = Tokens.headline,
+                style = Tokens.title,
                 color = Tokens.text,
-                fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f).testTag("emergency-title"),
@@ -572,13 +571,13 @@ private fun ColumnScope.EmergencyPart4(store: EmergencyStore) {
             BasicTextField(
                 value = wearingField,
                 onValueChange = { wearingField = it; store.model.setWearing(it.text); store.model.wearingChanged() },
-                singleLine = false,
+                singleLine = true,
                 textStyle = Tokens.body.copy(color = Tokens.text),
                 cursorBrush = SolidColor(Tokens.text),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                modifier = Modifier.weight(1f).heightIn(min = 80.dp).testTag("emergency-wearing-input").clip(RoundedCornerShape(8.dp)).background(Tokens.surface).border(1.dp, Tokens.surface, RoundedCornerShape(8.dp)),
+                modifier = Modifier.weight(1f).height(48.dp).testTag("emergency-wearing-input").clip(RoundedCornerShape(8.dp)).background(Tokens.surface).border(1.dp, Tokens.surface, RoundedCornerShape(8.dp)),
                 decorationBox = { inner ->
-                    Box(Modifier.padding(vertical = 8.dp), contentAlignment = Alignment.TopStart) {
+                    Box(Modifier, contentAlignment = Alignment.CenterStart) {
                         if (store.wearing.isEmpty()) Text(translated("emergency:wearing.label"), style = Tokens.body, color = Tokens.text)
                         inner()
                     }
