@@ -9,8 +9,6 @@ use crate::analytics::{self, Event};
 use crate::store;
 use twinui::t;
 
-/// SettingsScreen.kt's SCHEMA_VERSION (shown in developer mode).
-const SCHEMA_VERSION: u32 = 2;
 /// Quick taps on the version that unlock developer mode, each within this long of the last.
 const TAPS_TO_UNLOCK: i32 = 7;
 const TAP_WINDOW_MS: i64 = 1000;
@@ -126,26 +124,48 @@ twinui::screen! {
         }
 
         fn version(&self) -> String {
-            let version = format!("{} ({})", env!("CARGO_PKG_VERSION"), BUILD);
+            let version = version_label(env!("NIJII_APP_VERSION"), env!("NIJII_APP_BUILD"));
             if self.dev_mode { version + &t!("settings:sections.about.devSuffix") } else { version }
+        }
+
+        /// The ID shortened to one line ("0e43f605…90b9"): the whole UUID wrapped mid-string at
+        /// large text, and support needs it pasted, not read out. The copy is the whole ID.
+        fn short_device_id(&self) -> String {
+            nijii_core::formatters::abbreviate_id(&self.device_id, 8, 4)
+        }
+        fn device_id_label(&self) -> String {
+            format!("{}, {}, {}", t!("settings:sections.about.deviceId"), self.short_device_id(), t!("settings:sections.about.copyDeviceId"))
+        }
+
+        /// The support details' values are words from the catalog, not raw keys.
+        fn platform_words(&self) -> String {
+            if cfg!(target_os = "ios") { t!("settings:sections.about.platformIos") } else { t!("settings:sections.about.platformAndroid") }
+        }
+        fn theme_words(&self) -> String {
+            if twinui::platform::dark_mode() { t!("settings:themeOptions.dark") } else { t!("settings:themeOptions.light") }
+        }
+        fn schema(&self) -> String {
+            nijii_core::store::DATABASE_VERSION.to_string()
         }
     }
 
+    // A theme or language choice: a 2 dp edge, tint and primary_light when chosen; the symbol
+    // and the words in primary_text then (tint on primary_light is under 4.5:1).
     component ThemeOption(symbol, name, tag, chosen, tap) {
         Card(action: tap, id: tag, background: if chosen { primary_light } else { clear },
              border: if chosen { tint } else { border }, border_width: 2, padding_x: 0, padding_y: lg, gap: xs,
-             align: center) {
-            Text(symbol, style: emoji_large)
-            Text(name, style: option, color: if chosen { tint } else { text }, weight: if chosen { semibold } else { regular })
+             align: center, fill: true) {
+            Icon(symbol, size: 24, color: if chosen { primary_text } else { text_secondary }, decorative: true)
+            Text(name, style: option, color: if chosen { primary_text } else { text }, weight: if chosen { semibold } else { regular })
         }
     }
 
     // Option without a symbol (the developer tools' languages).
     component LanguageOption(name, tag, chosen, tap) {
-        Text(name, look: card, style: option, color: if chosen { tint } else { text },
+        Text(name, look: card, style: option, color: if chosen { primary_text } else { text },
              weight: if chosen { semibold } else { regular }, action: tap, id: tag,
              background: if chosen { primary_light } else { clear }, border: if chosen { tint } else { border },
-             border_width: 2, padding_x: 0, padding_y: lg, align: center)
+             border_width: 2, padding_x: 0, padding_y: lg, align: center, fill: true)
     }
 
     // AppCard: lg inside its 1 dp border (17 here), its header and what it's about over what
@@ -158,19 +178,31 @@ twinui::screen! {
         }
     }
 
+    // A support detail: label and value on one line at 14, no rule, the labels a 120 column so
+    // each value reads with its label; 40 tall.
+    component DetailRow(heading, value) {
+        Row(gap: sm, padding_y: 10) {
+            Text(heading, style: label, weight: medium, tracking: 0, color: text_secondary, min_width: 120)
+            Text(value, style: label, tracking: 0, color: text, lines: 1, fill: true)
+        }
+    }
+
     view(on_enter: appeared, on_resume: check_exact_alarms) {
         Column(background: background) {
             ScreenHeader(heading: t("settings:screenTitle"), tag: "settings-title", back_tag: "settings-back")
-            Scroll(gap: 0, padding: xl, background: background, padding_bottom: 36) {
+            // The 16 margin of every other screen; the cards lg apart, and each md over its own.
+            Scroll(gap: 0, padding: lg, background: background, padding_bottom: xxl) {
                 SettingsCard(symbol: "paintbrush.fill", symbol_color: text,
                              heading: t("settings:sections.appearance.title"),
                              words: t("settings:sections.appearance.description"), margin_bottom: 28) {
                     Row(gap: md) {
-                        ThemeOption(symbol: "📱", name: t("settings:themeOptions.system"), tag: "settings-theme-system",
+                        // twinui maps no phone outline (native: iphone); a gear says "the device's
+                        // setting" until it does.
+                        ThemeOption(symbol: "gearshape", name: t("settings:themeOptions.system"), tag: "settings-theme-system",
                                     chosen: theme == "system", tap: choose_system)
-                        ThemeOption(symbol: "☀️", name: t("settings:themeOptions.light"), tag: "settings-theme-light",
+                        ThemeOption(symbol: "sun.max.fill", name: t("settings:themeOptions.light"), tag: "settings-theme-light",
                                     chosen: theme == "light", tap: choose_light)
-                        ThemeOption(symbol: "🌙", name: t("settings:themeOptions.dark"), tag: "settings-theme-dark",
+                        ThemeOption(symbol: "moon.fill", name: t("settings:themeOptions.dark"), tag: "settings-theme-dark",
                                     chosen: theme == "dark", tap: choose_dark)
                     }
                 }
@@ -180,18 +212,10 @@ twinui::screen! {
                         Button(t("common:openSettings"), action: allow_exact_alarms, id: "settings-allow-alarms")
                     }
                 }
-                SettingsCard(symbol: "trash.fill", symbol_color: error, heading: t("settings:sections.deleteAccount.title"),
-                             words: t("settings:sections.deleteAccount.description")) {
-                    Row(gap: sm, justify: center, action: delete_account, id: "settings-delete-account",
-                        radius: radius_md, background: error, padding_x: 20, padding_y: 14, dimmed: deleting) {
-                        Icon("trash.fill", size: 18, color: on_status, decorative: true)
-                        Text(delete_words, style: body_bold, color: on_status)
-                    }
-                }
                 if dev_mode {
                     SettingsCard(symbol: "wrench.fill", symbol_color: text,
                                  heading: t("settings:sections.devTools.title"),
-                                 words: t("settings:sections.devTools.description"), margin_top: 28) {
+                                 words: t("settings:sections.devTools.description"), margin_bottom: 28) {
                         SectionHeader(symbol: "globe", symbol_color: text, heading: t("settings:languageSection.title"))
                         Text(t("settings:languageSection.description"), color: text_secondary, margin_bottom: lg)
                         Row(gap: md) {
@@ -200,33 +224,66 @@ twinui::screen! {
                         }
                     }
                 }
-                Card(padding: 17, margin_top: 28) {
+                Card(padding: 17, margin_bottom: 28) {
                     Text(t("settings:sections.about.title"), style: subtitle, color: text)
                     // The app's label (twinui.toml `name`, the same key).
                     ListItem(heading: t("settings:sections.about.app"), value: t("home:appTitle"))
-                    TappableListItem(heading: t("settings:sections.about.version"), value: version, tag: "settings-version",
-                                     value_tag: "settings-version-value", tap: version_tapped)
-                    ListItem(heading: t("settings:sections.about.platform"), value: std::env::consts::OS)
-                    ListItem(heading: t("settings:sections.about.theme"), value: if twinui::platform::dark_mode() { "dark" } else { "light" })
-                    if dev_mode {
-                        ListItem(heading: t("settings:sections.about.dbSchema"), value: SCHEMA_VERSION)
+                    // The last row: no rule under it.
+                    Column(action: version_tapped, id: "settings-version", padding_y: sm, fill: true) {
+                        Text(t("settings:sections.about.version"), style: caption, color: text_secondary, margin_bottom: 2)
+                        Text(version, color: text, id: "settings-version-value")
                     }
-                    TappableListItem(heading: t("settings:sections.about.deviceId"), value: device_id, tag: "settings-device-id",
-                                     value_tag: "settings-device-id-value", tap: copy_device_id)
+                }
+                // Platform, theme and the device ID are for support, not for the caregiver: under
+                // About, outside any card, small, one line each, so they read as secondary.
+                Column(gap: 0, padding_x: 17, margin_bottom: lg) {
+                    Text(t("settings:sections.about.diagnostics"), style: caption, weight: semibold, tracking: 0.8, upper: true,
+                         color: text_secondary, margin_bottom: xs)
+                    DetailRow(heading: t("settings:sections.about.platform"), value: platform_words)
+                    DetailRow(heading: t("settings:sections.about.theme"), value: theme_words)
+                    if dev_mode {
+                        DetailRow(heading: t("settings:sections.about.dbSchema"), value: schema)
+                    }
+                    // A 48 button, read with what it does.
+                    Row(gap: sm, action: copy_device_id, id: "settings-device-id", label: device_id_label, padding_y: 14) {
+                        Text(t("settings:sections.about.deviceId"), style: label, weight: medium, tracking: 0,
+                             color: text_secondary, min_width: 120)
+                        Text(short_device_id, style: label, tracking: 0, color: text, lines: 1, fill: true,
+                             id: "settings-device-id-value")
+                        Icon("doc.on.clipboard.fill", size: 18, color: primary_text, decorative: true)
+                    }
+                }
+                // The danger zone sits last and is outlined, not a solid red block: deleting
+                // everything is rare and final, so it shouldn't read as prominently as a routine
+                // option. The rule sets it apart from the support details; the red wash and edge
+                // carry the warning beyond the icon.
+                Divider(color: border, margin_top: sm, margin_bottom: 24)
+                Card(padding: 17, background: danger_card, border: danger_border) {
+                    SectionHeader(symbol: "trash.fill", symbol_color: error, heading: t("settings:sections.deleteAccount.title"))
+                    Text(t("settings:sections.deleteAccount.description"), color: text_secondary, margin_bottom: lg)
+                    Row(gap: sm, justify: center, action: delete_account, id: "settings-delete-account",
+                        radius: radius_lg, background: surface, border: error, border_width: 1.5, padding_x: 20,
+                        padding_y: md, dimmed: deleting) {
+                        Icon("trash.fill", size: 18, color: error, decorative: true)
+                        Text(delete_words, style: body_bold, color: error)
+                    }
                 }
             }
         }
     }
 }
 
-/// The build number (twinui.toml `build`, nijii's version.json).
-const BUILD: u32 = 13;
+/// "1.3.3 (13)", or the version alone when the build says nothing more (an internal build, or a
+/// build number equal to it), as nijii's versionLabel.
+fn version_label(version: &str, build: &str) -> String {
+    if version.starts_with("internal-") || build == version { version.to_owned() } else { format!("{version} ({build})") }
+}
 
 #[cfg(test)]
 mod tests {
     use std::sync::{Arc, Mutex};
 
-    use super::{SettingsModel, SettingsObserver};
+    use super::{version_label, SettingsModel, SettingsObserver};
     use crate::contacts::{ContactsModel, ContactsObserver};
 
     /// A store as the generated ones are: told the names, it reads them back from the model.
@@ -278,5 +335,17 @@ mod tests {
 
         settings.choose_english();
         assert_eq!(twinui::i18n::language(), "en");
+    }
+
+    /// Settings shows the version and build twinui.toml has, which the CLI builds into the app
+    /// and the release workflows stamp: not a number of its own.
+    #[test]
+    fn the_version_shown_is_the_one_built() {
+        let manifest: toml::Table = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/twinui.toml")).unwrap().parse().unwrap();
+        let app = manifest["app"].as_table().unwrap();
+        let built = format!("{} ({})", app["version"].as_str().unwrap(), app["build"].as_integer().unwrap());
+        assert_eq!(version_label(env!("NIJII_APP_VERSION"), env!("NIJII_APP_BUILD")), built);
+        assert_eq!(version_label("internal-42", "42"), "internal-42");
+        assert_eq!(version_label("7", "7"), "7");
     }
 }

@@ -345,7 +345,7 @@ fun EmergencyScreen(modifier: Modifier = Modifier, store: EmergencyStore = Emerg
                     imageVector = Icons.Filled.CheckCircle,
                     contentDescription = null,
                     tint = Tokens.success,
-                    modifier = Modifier.size(72.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.paletteGreen500A125).wrapContentSize().size(40.dp),
+                    modifier = Modifier.size(72.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.paletteGreen700A125).wrapContentSize().size(40.dp),
                 )
             },
             content = {

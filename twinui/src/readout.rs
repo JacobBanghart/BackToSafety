@@ -44,6 +44,8 @@ twinui::screen! {
         pub detail: String,
         pub phone: String,
         pub tag: String,
+        /// "Call John Smith": the number alone doesn't say who answers.
+        pub call_label: String,
     }
 
     impl Readout {
@@ -117,6 +119,7 @@ twinui::screen! {
                     }),
                     phone: nijii_core::phone::format_phone_number(&c.phone),
                     tag: format!("readout-contact-{i}-call"),
+                    call_label: t!("contacts:actions.callName", name = c.name.clone()),
                 })
                 .collect();
         }
@@ -161,18 +164,19 @@ twinui::screen! {
         }
 
         fn copy_script(&mut self) {
-            if twinui::clipboard::copy(&self.script()) {
-                analytics::event(Event::ReadoutScriptCopied);
-                self.copied = "script".into();
-                self.copied_at = AppClock::now_ms();
-            }
+            let script = self.script();
+            self.copy(&script, "script");
         }
 
         fn copy_all(&mut self) {
             let block = self.input().map(|i| readout::build_copy_block(&i, &translator("readout"))).unwrap_or_default();
-            if twinui::clipboard::copy(&block) {
-                analytics::event(Event::ReadoutDetailsCopied);
-                self.copied = "all".into();
+            self.copy(&block, "all");
+        }
+
+        /// Copies the script ("script") or the whole block ("all"), and shows "Copied" for a moment.
+        fn copy(&mut self, text: &str, what: &str) {
+            if copy(text, what) {
+                self.copied = what.into();
                 self.copied_at = AppClock::now_ms();
             }
         }
@@ -223,11 +227,12 @@ twinui::screen! {
         fn hotline(&self) -> String { self.profile.as_ref().and_then(|p| p.medic_alert_hotline.clone()).unwrap_or_default() }
     }
 
-    // A readout card's title: its symbol and words in the section's tint.
+    // A readout card's title: its symbol in the section's tint, the words in ink at 14 (12 read
+    // as fine print). Green is kept for status (Found, a copied script, call buttons).
     component SectionTitle(symbol, heading, tint_color) {
-        Row(gap: xs, fill: true) {
-            Icon(symbol, size: 14, color: tint_color, decorative: true)
-            Text(heading, style: section, color: tint_color, upper: true)
+        Row(gap: xs, fill: true, margin_bottom: xs) {
+            Icon(symbol, size: 16, color: tint_color, decorative: true)
+            Text(heading, style: section, color: text, upper: true)
         }
     }
 
@@ -248,9 +253,9 @@ twinui::screen! {
     }
 
     component Warn(words, symbol_size) {
-        Row(look: [card, warning_note], gap: sm) {
+        Row(look: [card, warning_note], gap: sm, align: top) {
             Icon("exclamationmark.triangle.fill", size: symbol_size, color: warning, decorative: true)
-            Text(words, style: field, color: warning_text)
+            Text(words, style: field, color: warning_text, fill: true)
         }
     }
 
@@ -258,23 +263,58 @@ twinui::screen! {
         Column(background: background) {
             ScreenHeader(heading: t("readout:screenTitle"), tag: "readout-title", back_tag: "readout-back")
             Scroll(gap: md, padding: lg, background: background, padding_bottom: 28) {
-                Text(t("readout:callButton"), look: card, style: body_large, weight: bold, color: on_status,
-                     action: call_911, id: "readout-call-911", background: error, shadow: 2, padding_x: 0,
-                     padding_y: lg, align: center)
+                // Call 911: the most prominent action, the solid red of the search screen's.
+                Row(look: card, gap: sm, justify: center, action: call_911, id: "readout-call-911", background: emergency_active,
+                    radius: radius_lg, shadow: 2, padding_x: 0, padding_y: lg) {
+                    Icon("phone.fill", size: 22, color: on_status, decorative: true)
+                    Text(t("readout:callButton"), style: body_large, weight: bold, color: on_status)
+                }
                 Card(border_width: 0.5, padding: lg, gap: xs) {
-                    Row(gap: 0, action: toggle_script, id: "readout-script-toggle", fill: true) {
+                    Row(gap: 0, action: toggle_script, id: "readout-script-toggle", fill: true, padding_y: md) {
                         SectionTitle(symbol: "phone.connection.fill", heading: t("readout:sections.script.label"),
-                                             tint_color: success)
+                                     tint_color: primary_text, margin_bottom: 0)
                         Icon(if expanded { "chevron.up" } else { "chevron.down" }, size: 16, color: text_secondary, decorative: true)
                     }
                     if expanded {
-                        Text(t("readout:sections.script.hint"), style: caption, color: text_secondary)
-                        Text(script, style: modal_text, color: text, id: "readout-script-text")
+                        Text(t("readout:sections.script.hint"), style: caption, color: text_secondary, margin_top: xxs,
+                             margin_bottom: xs)
+                        // What is read to the dispatcher, at a comfortable reading size.
+                        Text(script, style: body_large, color: text, id: "readout-script-text")
                         if has_missing {
-                            Text(missing, style: caption, color: warning, id: "readout-script-missing", margin_top: md)
+                            // The one prompt that improves the script: a callout at body size.
+                            Row(look: card, gap: sm, align: top, background: callout_bg, border: callout_border, padding: md,
+                                margin_top: md) {
+                                Icon("info.circle.fill", size: 18, color: warning, decorative: true, margin_top: 3)
+                                Text(missing, style: body, weight: medium, color: text, id: "readout-script-missing", fill: true)
+                            }
                         }
                     } else {
-                        Text(t("readout:sections.script.collapsed"), style: caption, color: text_secondary)
+                        Text(t("readout:sections.script.collapsed"), style: caption, color: text_secondary, margin_top: xxs,
+                             margin_bottom: xs)
+                    }
+                }
+                // The people to call come straight after the script, before who is missing: a call
+                // is the most urgent thing here, and under the identity card it fell below the fold
+                // at large text.
+                if !contacts.is_empty() {
+                    Section(symbol: "phone.fill", heading: t("readout:contacts.title"), tint_color: primary_text) {
+                        for contact, index in contacts {
+                            Divider(color: border, margin_bottom: sm)
+                            Row(gap: md) {
+                                Column(gap: 2, fill: true) {
+                                    Text(contact.name, style: body_bold, color: text)
+                                    Text(contact.detail, style: caption, color: text_secondary)
+                                }
+                                // A full-size button (56, 18 bold): calling the family is a key
+                                // action under stress.
+                                Row(gap: sm, action: call_contact(index), id: contact.tag,
+                                    label: contact.call_label, radius: radius_lg, background: success, padding_x: lg,
+                                    padding_y: 14) {
+                                    Icon("phone.fill", size: 20, color: on_status, decorative: true)
+                                    Text(contact.phone, style: body_large, weight: bold, color: on_status)
+                                }
+                            }
+                        }
                     }
                 }
                 // Who they are.
@@ -285,7 +325,7 @@ twinui::screen! {
                         }
                     }
                     if self.photo().is_empty() {
-                        Icon("person.fill", size: 36, color: primary, decorative: true, frame: 80, radius: radius_md,
+                        Icon("person.fill", size: 36, color: primary_text, decorative: true, frame: 80, radius: radius_md,
                              background: primary_light)
                     }
                     Column(gap: xs, fill: true) {
@@ -294,7 +334,7 @@ twinui::screen! {
                             Text(goes_by, italic: true, color: text_secondary, lines: 1)
                         }
                         if has_dob {
-                            Row(gap: xs) {
+                            Row(gap: xs, margin_top: xxs) {
                                 Icon("calendar", size: 12, color: text_secondary, decorative: true)
                                 Text(dob, style: caption, color: text_secondary)
                             }
@@ -302,17 +342,17 @@ twinui::screen! {
                     }
                 }
                 if last_seen.is_some() {
-                    Section(symbol: "clock.fill", heading: t("readout:sections.location.title"), tint_color: primary) {
+                    Section(symbol: "clock.fill", heading: t("readout:sections.location.title"), tint_color: primary_text) {
                         InfoLine(heading: t("readout:sections.location.time"), value: last_seen)
                     }
                 }
                 if !chips.is_empty() || !marks.is_empty() {
-                    Section(symbol: "eye.fill", heading: t("readout:sections.appearance.title"), tint_color: primary) {
+                    Section(symbol: "eye.fill", heading: t("readout:sections.appearance.title"), tint_color: primary_text) {
                         if !chips.is_empty() {
-                            Flow(gap: sm) {
+                            Flow(gap: sm, margin_bottom: xs) {
                                 for chip in chips {
                                     Card(radius: radius_md, background: surface_variant, border_width: 0.5, padding_x: md,
-                                         padding_y: sm, align: center) {
+                                         padding_y: sm, align: center, min_width: 80) {
                                         Text(chip.label, style: small, color: text_secondary)
                                         Text(chip.value, style: body_bold, color: text, lines: 1)
                                     }
@@ -320,7 +360,7 @@ twinui::screen! {
                             }
                         }
                         if needs_vehicle {
-                            Warn(words: vehicle_note, symbol_size: 14, margin_top: md)
+                            Warn(words: vehicle_note, symbol_size: 14, margin_top: sm)
                         }
                         for row in marks {
                             InfoLine(heading: row.label, value: row.value)
@@ -336,14 +376,14 @@ twinui::screen! {
                     }
                 }
                 if !communication.is_empty() {
-                    Section(symbol: "bubble.left.fill", heading: t("readout:sections.communication.title"), tint_color: primary) {
+                    Section(symbol: "bubble.left.fill", heading: t("readout:sections.communication.title"), tint_color: primary_text) {
                         for row in communication {
                             InfoLine(heading: row.label, value: row.value)
                         }
                     }
                 }
                 if !devices.is_empty() || self.has_hotline() {
-                    Section(symbol: "location.fill", heading: t("readout:sections.devices.title"), tint_color: primary) {
+                    Section(symbol: "location.fill", heading: t("readout:sections.devices.title"), tint_color: primary_text) {
                         for row in devices {
                             InfoLine(heading: row.label, value: row.value)
                         }
@@ -354,26 +394,8 @@ twinui::screen! {
                         }
                     }
                 }
-                if !contacts.is_empty() {
-                    Section(symbol: "phone.fill", heading: t("readout:contacts.title"), tint_color: success) {
-                        for contact, index in contacts {
-                            Divider(color: border, margin_bottom: md)
-                            Row(gap: md) {
-                                Column(gap: 2, fill: true) {
-                                    Text(contact.name, style: body_bold, color: text, lines: 1)
-                                    Text(contact.detail, style: caption, color: text_secondary, lines: 1)
-                                }
-                                Row(gap: xs, action: call_contact(index), id: contact.tag, radius: radius_md,
-                                    background: success, padding_x: md, padding_y: sm) {
-                                    Icon("phone.fill", size: 14, color: on_status, decorative: true)
-                                    Text(contact.phone, style: body_bold, color: on_status)
-                                }
-                            }
-                        }
-                    }
-                }
                 Column(gap: sm) {
-                    Row(gap: sm, justify: center, action: copy_script, id: "readout-copy-script", radius: radius_md,
+                    Row(gap: sm, justify: center, action: copy_script, id: "readout-copy-script", radius: radius_lg,
                         background: primary, padding_y: md) {
                         if copied == "script" {
                             Icon("checkmark.circle.fill", size: 18, color: on_primary, decorative: true)
@@ -384,9 +406,9 @@ twinui::screen! {
                         }
                     }
                     Row(look: card, gap: sm, justify: center, action: copy_all, id: "readout-copy-all",
-                        radius: radius_md, padding_x: 0, padding_y: md) {
+                        radius: radius_lg, padding_x: 0, padding_y: md) {
                         if copied == "all" {
-                            Icon("checkmark.circle.fill", size: 18, color: success, decorative: true)
+                            Icon("checkmark.circle.fill", size: 18, color: success_text, decorative: true)
                             Text(t("readout:copiedFullButton"), color: text)
                         } else {
                             Icon("square.and.arrow.up", size: 18, color: text, decorative: true)
@@ -400,5 +422,71 @@ twinui::screen! {
                 }
             }
         }
+    }
+}
+
+/// Puts the script ("script") or the whole block ("all") on the clipboard and reports it; a copy
+/// that fails says so, as Android's toast does: someone about to paste it into a message would
+/// otherwise send nothing.
+fn copy(text: &str, what: &str) -> bool {
+    let script = what == "script";
+    let copied = twinui::clipboard::copy(text);
+    if copied {
+        analytics::event(if script { Event::ReadoutScriptCopied } else { Event::ReadoutDetailsCopied });
+    } else {
+        let failed = if script { t!("readout:copyScriptFailed") } else { t!("readout:copyDetailsFailed") };
+        twinui::dialog::alert(&t!("readout:copyFailed"), &failed, &t!("common:ok"));
+    }
+    copied
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::{Arc, Mutex};
+
+    use twinui::clipboard::ClipboardPlatform;
+    use twinui::dialog::{DateRequest, DialogPresenter, DialogRequest};
+
+    use super::copy;
+
+    struct Clipboard(AtomicBool);
+    impl ClipboardPlatform for Clipboard {
+        fn copy(&self, _text: String) -> bool {
+            self.0.load(Ordering::SeqCst)
+        }
+    }
+
+    #[derive(Default)]
+    struct Dialogs(Mutex<Vec<DialogRequest>>);
+    impl DialogPresenter for Dialogs {
+        fn present(&self, request: DialogRequest) {
+            self.0.lock().unwrap().push(request);
+        }
+        fn present_date(&self, _request: DateRequest) {}
+    }
+
+    /// A copy that fails says so, the script's and the details' each in their words; one that
+    /// works doesn't. Android's clipboard can throw; the user would paste nothing.
+    #[test]
+    fn a_failed_copy_says_so() {
+        twinui::i18n::install(crate::CATALOG);
+        let clipboard = Arc::new(Clipboard(AtomicBool::new(false)));
+        twinui::clipboard::clipboard_platform(clipboard.clone());
+        let dialogs = Arc::new(Dialogs::default());
+        twinui::dialog::dialog_presenter(dialogs.clone());
+        let failures = || -> Vec<String> {
+            dialogs.0.lock().unwrap().iter().filter(|d| d.title == "Copy Failed").map(|d| d.message.clone()).collect()
+        };
+
+        assert!(!copy("script", "script"));
+        twinui::dialog::dialog_answered(0);
+        assert!(!copy("details", "all"));
+        twinui::dialog::dialog_answered(0);
+        assert_eq!(failures(), ["Unable to copy the 911 script right now.", "Unable to copy the full details right now."]);
+
+        clipboard.0.store(true, Ordering::SeqCst);
+        assert!(copy("script", "script"));
+        assert_eq!(failures().len(), 2, "no dialog when it worked");
     }
 }

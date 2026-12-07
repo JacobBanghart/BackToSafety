@@ -14,17 +14,25 @@ final class HomeStore {
     private(set) var emergency: Bool
     private(set) var info: [InfoItem] = []
     private var infoVersion: UInt64 = 0
+    private(set) var readiness: [HomeReadinessRow] = []
+    private var readinessVersion: UInt64 = 0
     private(set) var askingExactAlarms: Bool
     private(set) var title: String
+    private(set) var running: Bool
     private(set) var sweep: Double
     private(set) var buttonTitle: String
     private(set) var buttonSubtitle: String
+    private(set) var countdown: String
+    private(set) var stepsDone: String
     private(set) var contactsSubtitle: String
+    private(set) var placesSubtitle: String
+    private(set) var readinessSummary: String
     private(set) var exprPhotoIsEmpty: Bool
     private(set) var exprFormatSelfButtonTitleSelf: String
     private(set) var exprFormatTHomeQuickactionsContactsSelf: String
-    private(set) var exprFormatTHomeQuickactionsPlacesTHome: String
+    private(set) var exprFormatTHomeQuickactionsPlacesSelf: String
     private(set) var exprInfoIsEmpty: Bool
+    private(set) var exprReadinessIsEmpty: Bool
 
     init(model: HomeModel = HomeModel.shared()) {
         self.model = model
@@ -33,16 +41,23 @@ final class HomeStore {
         emergency = model.emergency()
         askingExactAlarms = model.askingExactAlarms()
         title = model.title()
+        running = model.running()
         sweep = model.sweep()
         buttonTitle = model.buttonTitle()
         buttonSubtitle = model.buttonSubtitle()
+        countdown = model.countdown()
+        stepsDone = model.stepsDone()
         contactsSubtitle = model.contactsSubtitle()
+        placesSubtitle = model.placesSubtitle()
+        readinessSummary = model.readinessSummary()
         exprPhotoIsEmpty = model.exprPhotoIsEmpty()
         exprFormatSelfButtonTitleSelf = model.exprFormatSelfButtonTitleSelf()
         exprFormatTHomeQuickactionsContactsSelf = model.exprFormatTHomeQuickactionsContactsSelf()
-        exprFormatTHomeQuickactionsPlacesTHome = model.exprFormatTHomeQuickactionsPlacesTHome()
+        exprFormatTHomeQuickactionsPlacesSelf = model.exprFormatTHomeQuickactionsPlacesSelf()
         exprInfoIsEmpty = model.exprInfoIsEmpty()
+        exprReadinessIsEmpty = model.exprReadinessIsEmpty()
         applyInfo()
+        applyReadiness()
         model.observe(observer: HomeObserverRelay { [weak self] names in self?.refresh(names) })
     }
 
@@ -60,12 +75,17 @@ final class HomeStore {
                 if emergency != self.emergency { self.emergency = emergency }
             case "info":
                 applyInfo()
+            case "readiness":
+                applyReadiness()
             case "asking_exact_alarms":
                 let askingExactAlarms = model.askingExactAlarms()
                 if askingExactAlarms != self.askingExactAlarms { self.askingExactAlarms = askingExactAlarms }
             case "title":
                 let title = model.title()
                 if title != self.title { self.title = title }
+            case "running":
+                let running = model.running()
+                if running != self.running { self.running = running }
             case "sweep":
                 let sweep = model.sweep()
                 if sweep != self.sweep { self.sweep = sweep }
@@ -75,9 +95,21 @@ final class HomeStore {
             case "button_subtitle":
                 let buttonSubtitle = model.buttonSubtitle()
                 if buttonSubtitle != self.buttonSubtitle { self.buttonSubtitle = buttonSubtitle }
+            case "countdown":
+                let countdown = model.countdown()
+                if countdown != self.countdown { self.countdown = countdown }
+            case "steps_done":
+                let stepsDone = model.stepsDone()
+                if stepsDone != self.stepsDone { self.stepsDone = stepsDone }
             case "contacts_subtitle":
                 let contactsSubtitle = model.contactsSubtitle()
                 if contactsSubtitle != self.contactsSubtitle { self.contactsSubtitle = contactsSubtitle }
+            case "places_subtitle":
+                let placesSubtitle = model.placesSubtitle()
+                if placesSubtitle != self.placesSubtitle { self.placesSubtitle = placesSubtitle }
+            case "readiness_summary":
+                let readinessSummary = model.readinessSummary()
+                if readinessSummary != self.readinessSummary { self.readinessSummary = readinessSummary }
             case "expr_photo_is_empty":
                 let exprPhotoIsEmpty = model.exprPhotoIsEmpty()
                 if exprPhotoIsEmpty != self.exprPhotoIsEmpty { self.exprPhotoIsEmpty = exprPhotoIsEmpty }
@@ -87,12 +119,15 @@ final class HomeStore {
             case "expr_format_t_home_quickactions_contacts_self":
                 let exprFormatTHomeQuickactionsContactsSelf = model.exprFormatTHomeQuickactionsContactsSelf()
                 if exprFormatTHomeQuickactionsContactsSelf != self.exprFormatTHomeQuickactionsContactsSelf { self.exprFormatTHomeQuickactionsContactsSelf = exprFormatTHomeQuickactionsContactsSelf }
-            case "expr_format_t_home_quickactions_places_t_home":
-                let exprFormatTHomeQuickactionsPlacesTHome = model.exprFormatTHomeQuickactionsPlacesTHome()
-                if exprFormatTHomeQuickactionsPlacesTHome != self.exprFormatTHomeQuickactionsPlacesTHome { self.exprFormatTHomeQuickactionsPlacesTHome = exprFormatTHomeQuickactionsPlacesTHome }
+            case "expr_format_t_home_quickactions_places_self":
+                let exprFormatTHomeQuickactionsPlacesSelf = model.exprFormatTHomeQuickactionsPlacesSelf()
+                if exprFormatTHomeQuickactionsPlacesSelf != self.exprFormatTHomeQuickactionsPlacesSelf { self.exprFormatTHomeQuickactionsPlacesSelf = exprFormatTHomeQuickactionsPlacesSelf }
             case "expr_info_is_empty":
                 let exprInfoIsEmpty = model.exprInfoIsEmpty()
                 if exprInfoIsEmpty != self.exprInfoIsEmpty { self.exprInfoIsEmpty = exprInfoIsEmpty }
+            case "expr_readiness_is_empty":
+                let exprReadinessIsEmpty = model.exprReadinessIsEmpty()
+                if exprReadinessIsEmpty != self.exprReadinessIsEmpty { self.exprReadinessIsEmpty = exprReadinessIsEmpty }
             default:
                 break
             }
@@ -113,6 +148,22 @@ final class HomeStore {
             }
         }
         infoVersion = patch.version
+    }
+
+    /// Brings `readiness` up to Rust's: only the rows that changed cross over.
+    private func applyReadiness() {
+        let patch = model.readinessPatch(have: readinessVersion)
+        if patch.reset {
+            self.readiness = patch.items
+        } else {
+            var next = 0
+            for splice in patch.splices {
+                let at = Int(splice.at), insert = Int(splice.insert)
+                self.readiness.replaceSubrange(at..<at + Int(splice.remove), with: patch.items[next..<next + insert])
+                next += insert
+            }
+        }
+        readinessVersion = patch.version
     }
 }
 
@@ -139,10 +190,51 @@ struct HomeScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 HomePart1(store: store)
-                HomePart2(store: store)
+                VStack(alignment: .leading, spacing: 0) {
+                    HomePart2(store: store)
+                }
+                    .padding(.horizontal, 24).padding(.vertical, 16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background {
+                        ZStack(alignment: .leading) {
+                            RoundedRectangle(cornerRadius: 12).fill((store.emergency ? Tokens.emergencyActive : Tokens.emergencyIdle))
+                            GeometryReader { g in Tokens.emergencySweep.frame(width: g.size.width * min(max(store.sweep, 0), 1)) }
+                        }
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                    .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
+                    .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.openEmergency() }
+                    .accessibilityLabel(store.exprFormatSelfButtonTitleSelf)
+                    .accessibilityIdentifier("home-start-emergency")
+                    .padding(.bottom, 16)
                 HomePart3(store: store)
                 if store.hasProfile {
                     HomePart4(store: store)
+                }
+                if !store.exprReadinessIsEmpty {
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack(spacing: 8) {
+                            Text(translated("home:readiness.title"))
+                                .foregroundStyle(Tokens.text)
+                                .twinFont(Tokens.bodyBold)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            Text(store.readinessSummary)
+                                .foregroundStyle(Tokens.textSecondary)
+                                .twinFont(Tokens.label, weight: .medium, tracking: 0)
+                                .layoutPriority(1)
+                        }
+                            .padding(.horizontal, 16).padding(.vertical, 8)
+                        ForEach(Array(store.readiness.enumerated()), id: \.offset) { index, line in
+                            HomePart5(store: store, line: line, index: index)
+                        }
+                    }
+                        .padding(.horizontal, 1).padding(.vertical, 9)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
+                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                        .padding(.bottom, 16)
                 }
                 HStack(spacing: 8) {
                     Image(systemName: "gearshape")
@@ -152,7 +244,7 @@ struct HomeScreen: View {
                         .foregroundStyle(Tokens.textSecondary)
                         .accessibilityHidden(true)
                     Text(translated("home:settingsLink"))
-                        .foregroundStyle(Tokens.text)
+                        .foregroundStyle(Tokens.textSecondary)
                         .twinFont(Tokens.body)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: "chevron.right")
@@ -162,15 +254,13 @@ struct HomeScreen: View {
                         .foregroundStyle(Tokens.textSecondary)
                         .accessibilityHidden(true)
                 }
-                    .padding(16)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+                    .padding(.horizontal, 16).padding(.vertical, 12)
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.openSettings() }
                     .accessibilityIdentifier("home-settings")
+                    .padding(.bottom, 8)
             }
-                .padding(EdgeInsets(top: 20, leading: 16, bottom: 16, trailing: 16))
+                .padding(EdgeInsets(top: 20, leading: 16, bottom: 32, trailing: 16))
                 .containerRelativeFrame(.horizontal, alignment: .leading)
         }
             .scrollDismissesKeyboard(.interactively)
@@ -180,7 +270,7 @@ struct HomeScreen: View {
                     ZStack {
                         Tokens.overlay.ignoresSafeArea().onTapGesture { store.model.exactAlarmsAnswered() }
                         VStack(spacing: 0) {
-                            HomePart5(store: store)
+                            HomePart6(store: store)
                         }
                             .frame(maxWidth: 340)
                             .padding(.horizontal, 24)
@@ -220,7 +310,7 @@ private struct HomePart1: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             ZStack(alignment: .bottomTrailing) {
                 if !store.exprPhotoIsEmpty {
-                    TwinPhoto(path: store.photo, size: 56, shape: Circle(), label: translated("profile:screenTitle"))
+                    TwinPhoto(path: store.photo, size: 56, shape: Circle(), label: translated("home:editProfile"))
                         .accessibilityIdentifier("home-photo")
                 }
                 if store.exprPhotoIsEmpty {
@@ -229,7 +319,7 @@ private struct HomePart1: View {
                         .scaledToFit()
                         .frame(width: 28, height: 28)
                         .foregroundStyle(Tokens.textSecondary)
-                        .accessibilityLabel(translated("profile:screenTitle"))
+                        .accessibilityLabel(translated("home:editProfile"))
                         .frame(width: 56, height: 56)
                         .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
                         .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.border, lineWidth: 1))
@@ -242,8 +332,8 @@ private struct HomePart1: View {
                     .foregroundStyle(Tokens.onPrimary)
                     .accessibilityHidden(true)
                     .frame(width: 20, height: 20)
-                    .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.tint))
-                    .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.onPrimary, lineWidth: 2))
+                    .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primary))
+                    .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.background, lineWidth: 2))
                     .clipShape(RoundedRectangle(cornerRadius: 9999))
             }
                 .twinTappable(in: Rectangle()) { store.model.openProfile() }
@@ -254,12 +344,47 @@ private struct HomePart1: View {
     }
 }
 
-/// HomeScreen's piece with `home-start-emergency`.
+/// HomeScreen's piece.
 private struct HomePart2: View {
     var store: HomeStore
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        if store.running {
+            HStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "clock.fill")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 18, height: 18)
+                            .foregroundStyle(Tokens.onStatus)
+                            .accessibilityHidden(true)
+                        Text(translated("home:emergencyButton.activeTitle"))
+                            .foregroundStyle(Tokens.onStatus)
+                            .twinFont(Tokens.label, tracking: 1)
+                            .textCase(.uppercase)
+                    }
+                    HStack(spacing: 8) {
+                        Text(store.countdown)
+                            .foregroundStyle(Tokens.onStatus)
+                            .twinFont(Tokens.countdownSmall)
+                        Text(translated("home:emergencyButton.timeLeft"))
+                            .foregroundStyle(Tokens.onStatus)
+                            .twinFont(Tokens.title)
+                    }
+                    Text(store.stepsDone)
+                        .foregroundStyle(Tokens.onStatus)
+                        .twinFont(Tokens.body, weight: .medium)
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 24, height: 24)
+                    .foregroundStyle(Tokens.onStatus)
+                    .accessibilityHidden(true)
+            }
+        } else {
             HStack(spacing: 12) {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .resizable()
@@ -275,8 +400,8 @@ private struct HomePart2: View {
                         .foregroundStyle(Tokens.onStatus)
                         .twinFont(Tokens.bodyBold)
                     Text(store.buttonSubtitle)
-                        .foregroundStyle(Tokens.onStatusSoft)
-                        .twinFont(Tokens.caption)
+                        .foregroundStyle(Tokens.onStatus)
+                        .twinFont(Tokens.label, weight: .medium, tracking: 0)
                 }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: "chevron.right")
@@ -287,21 +412,6 @@ private struct HomePart2: View {
                     .accessibilityHidden(true)
             }
         }
-            .padding(.horizontal, 24).padding(.vertical, 16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background {
-                ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 16).fill((store.emergency ? Tokens.emergencyActive : Tokens.emergencyIdle))
-                    GeometryReader { g in Tokens.emergencyIdle.frame(width: g.size.width * min(max(store.sweep, 0), 1)) }
-                }
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 16))
-            .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
-            .twinTappable(in: RoundedRectangle(cornerRadius: 16)) { store.model.openEmergency() }
-            .accessibilityLabel(store.exprFormatSelfButtonTitleSelf)
-            .accessibilityIdentifier("home-start-emergency")
-            .padding(.bottom, 16)
     }
 }
 
@@ -311,21 +421,23 @@ private struct HomePart3: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            VStack(alignment: .center, spacing: 0) {
-                Text("📞")
-                    .foregroundStyle(Tokens.text)
-                    .twinFont(Tokens.emoji)
+            VStack(alignment: .center, spacing: 4) {
+                Image(systemName: "phone.fill")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 22, height: 22)
+                    .foregroundStyle(Tokens.primaryText)
+                    .accessibilityHidden(true)
                     .frame(width: 44, height: 44)
-                    .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
+                    .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.iconContainer))
                     .clipShape(RoundedRectangle(cornerRadius: 9999))
-                    .padding(.bottom, 8)
+                    .padding(.bottom, 4)
                 Text(translated("home:quickActions.contacts"))
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.bodyBold)
-                    .padding(.bottom, 4)
                 Text(store.contactsSubtitle)
                     .foregroundStyle(Tokens.textSecondary)
-                    .twinFont(Tokens.caption)
+                    .twinFont(Tokens.label, weight: .regular, tracking: 0)
             }
                 .padding(17)
                 .frame(maxWidth: .infinity, alignment: .center)
@@ -335,21 +447,23 @@ private struct HomePart3: View {
                 .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.openContacts() }
                 .accessibilityLabel(store.exprFormatTHomeQuickactionsContactsSelf)
                 .accessibilityIdentifier("home-contacts")
-            VStack(alignment: .center, spacing: 0) {
-                Text("📍")
-                    .foregroundStyle(Tokens.text)
-                    .twinFont(Tokens.emoji)
+            VStack(alignment: .center, spacing: 4) {
+                Image(systemName: "mappin.and.ellipse")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 22, height: 22)
+                    .foregroundStyle(Tokens.primaryText)
+                    .accessibilityHidden(true)
                     .frame(width: 44, height: 44)
-                    .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
+                    .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.iconContainer))
                     .clipShape(RoundedRectangle(cornerRadius: 9999))
-                    .padding(.bottom, 8)
+                    .padding(.bottom, 4)
                 Text(translated("home:quickActions.places"))
                     .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.bodyBold)
-                    .padding(.bottom, 4)
-                Text(translated("home:quickActions.placesSubtitle"))
+                Text(store.placesSubtitle)
                     .foregroundStyle(Tokens.textSecondary)
-                    .twinFont(Tokens.caption)
+                    .twinFont(Tokens.label, weight: .regular, tracking: 0)
             }
                 .padding(17)
                 .frame(maxWidth: .infinity, alignment: .center)
@@ -357,7 +471,7 @@ private struct HomePart3: View {
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
                 .clipShape(RoundedRectangle(cornerRadius: 12))
                 .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.openPlaces() }
-                .accessibilityLabel(store.exprFormatTHomeQuickactionsPlacesTHome)
+                .accessibilityLabel(store.exprFormatTHomeQuickactionsPlacesSelf)
                 .accessibilityIdentifier("home-places")
         }
             .padding(.bottom, 16)
@@ -369,42 +483,52 @@ private struct HomePart4: View {
     var store: HomeStore
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 2) {
-                Text(translated("home:emergencyInfo.title"))
-                    .foregroundStyle(Tokens.text)
-                    .twinFont(Tokens.bodyBold)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                HStack(spacing: 2) {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 12) {
+                Image(systemName: "note.text")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 22, height: 22)
+                    .foregroundStyle(Tokens.primaryText)
+                    .accessibilityHidden(true)
+                    .frame(width: 44, height: 44)
+                    .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.iconContainer))
+                    .clipShape(RoundedRectangle(cornerRadius: 9999))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(translated("home:emergencyInfo.title"))
+                        .foregroundStyle(Tokens.text)
+                        .twinFont(Tokens.bodyBold)
+                        .lineLimit(1)
                     Text(translated("home:emergencyInfo.script911"))
-                        .foregroundStyle(Tokens.tint)
+                        .foregroundStyle(Tokens.primaryText)
                         .twinFont(Tokens.caption, weight: .semibold)
-                    Image(systemName: "chevron.right")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 14, height: 14)
-                        .foregroundStyle(Tokens.tint)
-                        .accessibilityHidden(true)
                 }
-                    .padding(.horizontal, 8).padding(.vertical, 4)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primaryLight))
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-                    .layoutPriority(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 20, height: 20)
+                    .foregroundStyle(Tokens.primaryText)
+                    .accessibilityHidden(true)
             }
             if !store.exprInfoIsEmpty {
                 Rectangle().fill(Tokens.border).frame(height: 1)
-                ForEach(Array(store.info.enumerated()), id: \.offset) { _, item in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(item.label)
-                            .foregroundStyle(Tokens.textSecondary)
-                            .twinFont(Tokens.small, weight: .bold, tracking: 0.6)
-                            .textCase(.uppercase)
-                        Text(item.value)
-                            .foregroundStyle(Tokens.text)
-                            .twinFont(Tokens.body)
-                            .lineLimit(2)
+                    .padding(.top, 12)
+                VStack(alignment: .leading, spacing: 12) {
+                    ForEach(Array(store.info.enumerated()), id: \.offset) { _, item in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(item.label)
+                                .foregroundStyle(Tokens.textSecondary)
+                                .twinFont(Tokens.small, weight: .bold, tracking: 0.6)
+                                .textCase(.uppercase)
+                            Text(item.value)
+                                .foregroundStyle(Tokens.text)
+                                .twinFont(Tokens.body)
+                                .lineLimit(2)
+                        }
                     }
                 }
+                    .padding(.top, 12)
             }
         }
             .padding(17)
@@ -418,8 +542,58 @@ private struct HomePart4: View {
     }
 }
 
-/// HomeScreen's piece with `home-alarms-not-now`.
+/// HomeScreen's piece.
 private struct HomePart5: View {
+    var store: HomeStore
+    var line: HomeReadinessRow
+    var index: Int
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: (line.done ? "checkmark.circle.fill" : "plus"))
+                .resizable()
+                .scaledToFit()
+                .frame(width: (line.done ? 22 : 14), height: (line.done ? 22 : 14))
+                .foregroundStyle((line.done ? Tokens.successText : Tokens.primaryText))
+                .accessibilityHidden(true)
+                .frame(width: (line.done ? 22 : 20), height: (line.done ? 22 : 20))
+                .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder((line.done ? Tokens.clear : Tokens.primaryText), lineWidth: (line.done ? 0 : 1.5)))
+                .clipShape(RoundedRectangle(cornerRadius: 9999))
+                .padding((line.done ? 0 : 1))
+            Text(line.label)
+                .foregroundStyle(Tokens.text)
+                .twinFont(Tokens.body)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if line.done {
+                Text(line.state)
+                    .foregroundStyle(Tokens.textSecondary)
+                    .twinFont(Tokens.label, tracking: 0)
+                Image(systemName: "chevron.right")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 16, height: 16)
+                    .foregroundStyle(Tokens.textSecondary)
+                    .accessibilityHidden(true)
+            } else {
+                HStack(spacing: 0) {
+                    Text(line.state)
+                        .foregroundStyle(Tokens.primaryText)
+                        .twinFont(Tokens.bodyBold)
+                }
+                    .padding(.horizontal, 16)
+                    .frame(height: 36, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
+                    .clipShape(RoundedRectangle(cornerRadius: 9999))
+            }
+        }
+            .padding(.horizontal, 16).padding(.vertical, (line.done ? 12 : 8))
+            .twinTappable(in: Rectangle()) { store.model.openReadiness(index: UInt32(index)) }
+            .accessibilityLabel(line.exprFormatLineLabelLineState)
+    }
+}
+
+/// HomeScreen's piece with `home-alarms-not-now`.
+private struct HomePart6: View {
     var store: HomeStore
 
     var body: some View {

@@ -257,7 +257,7 @@ struct EmergencyScreen: View {
                             .foregroundStyle(Tokens.success)
                             .accessibilityHidden(true)
                             .frame(width: 72, height: 72)
-                            .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.paletteGreen500A125))
+                            .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.paletteGreen700A125))
                             .clipShape(RoundedRectangle(cornerRadius: 9999))
                     },
                     content: {
