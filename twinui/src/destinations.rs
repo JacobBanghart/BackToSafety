@@ -269,7 +269,7 @@ twinui::screen! {
         fn maps(&mut self, index: u32) {
             if let Some(address) = self.rows.get(index as usize).and_then(|d| d.address.clone()) {
                 analytics::event(Event::DestinationOpenInMaps);
-                twinui_links::open(&format!("geo:0,0?q={}", encode(&address)), |_| ());
+                twinui_links::open(&maps_url(&address, cfg!(target_os = "ios")), |_| ());
             }
         }
 
@@ -343,8 +343,8 @@ twinui::screen! {
                         for category, index in categories {
                             // Chosen: filled (water in the warning color); otherwise outlined.
                             Row(gap: 6, action: choose_category(index), id: category.tag, radius: radius_md,
-                                background: if !category.chosen { input_background } else if category.water { warning_fill } else { accent },
-                                border: if !category.chosen { input_border } else if category.water { warning_fill } else { accent },
+                                background: if !category.chosen { input_background } else if category.water { warning_fill } else { primary },
+                                border: if !category.chosen { input_border } else if category.water { warning_fill } else { primary },
                                 padding_x: md, padding_y: sm) {
                                 Icon(category.icon, size: 14, color: if !category.chosen { icon } else if category.water { on_status } else { on_primary }, decorative: true)
                                 Text(category.words, style: caption, weight: medium, color: if !category.chosen { text } else if category.water { on_status } else { on_primary })
@@ -366,9 +366,9 @@ twinui::screen! {
                          margin_bottom: xs)
                     Row(gap: md, margin_bottom: lg) {
                         RiskChoice(words: t("destinations:riskLevels.high"), tag: "destinations-form-risk-high",
-                                   chosen: form.risk == "high", tap: set(form.risk, "high"), tone: error)
+                                   chosen: form.risk == "high", tap: set(form.risk, "high"), tone: error_fill)
                         RiskChoice(words: t("destinations:riskLevels.medium"), tag: "destinations-form-risk-medium",
-                                   chosen: form.risk == "medium", tap: set(form.risk, "medium"), tone: warning)
+                                   chosen: form.risk == "medium", tap: set(form.risk, "medium"), tone: caution)
                         RiskChoice(words: t("destinations:riskLevels.low"), tag: "destinations-form-risk-low",
                                    chosen: form.risk == "low", tap: set(form.risk, "low"), tone: success)
                     }
@@ -386,65 +386,72 @@ twinui::screen! {
                 }
             } else {
                 ScreenHeader(heading: heading, tag: "destinations-title", back_tag: "destinations-back")
-                Scroll(gap: 0, padding: lg, background: background, padding_bottom: 56) {
-                    Row(look: card, gap: md, background: primary_light, padding: md, margin_bottom: lg) {
-                        Icon("info.circle.fill", size: 18, color: accent, decorative: true)
-                        Text(t("destinations:searchTip"), style: caption, color: text)
+                Scroll(gap: 0, padding: lg, background: background, padding_bottom: 40) {
+                    Row(look: card, gap: md, align: top, background: primary_light, padding: md, margin_bottom: lg) {
+                        Icon("info.circle.fill", size: 18, color: primary_text, decorative: true)
+                        Text(t("destinations:searchTip"), style: caption, color: text, fill: true)
                     }
                     if places.is_empty() {
-                        Column(gap: md, padding: xxl, align: center, fill: true) {
-                            Icon("mappin.and.ellipse", size: 40, color: primary, decorative: true, frame: 88,
-                                 radius: round, background: primary_light)
+                        Column(gap: md, padding_x: xxl, padding_y: 40, align: center, fill: true) {
+                            Icon("mappin.and.ellipse", size: 40, color: primary_text, decorative: true, frame: 88,
+                                 radius: round, background: primary_light, margin_bottom: sm)
                             Text(t("destinations:noDestinations.title"), style: title, color: text, align: center)
                             Text(empty_body, color: text_secondary, align: center)
                             Row(look: card, gap: sm, action: add, id: "destinations-empty-add", background: primary,
-                                padding_x: lg, padding_y: md, fill: false) {
+                                padding_x: xl, padding_y: md, margin_top: sm, fill: false) {
                                 Icon("plus", size: 18, color: on_primary, decorative: true)
                                 Text(t("destinations:noDestinations.button"), style: body_bold, color: on_primary)
                             }
                         }
                     } else {
-                        Text(t("common:nLocations", count: places.len()), color: text_secondary, margin_bottom: xxs)
-                        Text(t("destinations:reorderHint"), style: caption, color: text_secondary, margin_bottom: md)
+                        Text(t("common:nLocations", count: places.len()), color: text_secondary)
+                        Text(t("destinations:reorderHint"), style: caption, color: text_secondary, margin_top: xxs,
+                             margin_bottom: md)
                         for place, index in places, reorder: move_place {
-                            Card(action: view(index), id: format!("destinations-item-{index}"), padding: lg, gap: sm,
+                            Card(action: view(index), id: format!("destinations-item-{index}"), padding: lg, gap: 0,
                                  margin_bottom: md) {
-                                Row(gap: sm) {
-                                    Icon(place.icon, look: [card, category_tile], size: 16, color: accent,
-                                         decorative: true)
-                                    Text(place.name, style: body_large, weight: semibold, color: text, lines: 1, id: format!("destinations-item-{index}-name"), fill: true)
-                                    Icon("pencil", size: 18, color: accent, label: t("common:edit"),
-                                         action: edit(index), id: format!("destinations-item-{index}-edit"), frame: 40,
-                                         radius: radius_md)
-                                }
-                                Row(gap: xs) {
-                                    if place.high {
-                                        Text(place.risk, look: [card, risk_high], style: small, weight: semibold,
-                                             color: error, padding_x: sm, padding_y: xxs, fill: false)
+                                Row(gap: 0, margin_bottom: sm) {
+                                    Column(gap: 6, fill: true) {
+                                        Row(gap: 10) {
+                                            Icon(place.icon, look: [card, category_tile], size: 16, color: primary_text,
+                                                 decorative: true)
+                                            Text(place.name, style: body_large, weight: semibold, color: text, lines: 1,
+                                                 id: format!("destinations-item-{index}-name"), fill: true)
+                                        }
+                                        Row(gap: sm) {
+                                            if place.high {
+                                                Text(place.risk, look: [card, risk_high], style: small, weight: semibold,
+                                                     color: error_fill, padding_x: sm, padding_y: xxs, fill: false)
+                                            }
+                                            if place.medium {
+                                                Text(place.risk, look: [card, risk_medium], style: small, weight: semibold,
+                                                     color: caution, padding_x: sm, padding_y: xxs, fill: false)
+                                            }
+                                            if place.low {
+                                                Text(place.risk, look: [card, risk_low], style: small, weight: semibold,
+                                                     color: success, padding_x: sm, padding_y: xxs, fill: false)
+                                            }
+                                            Text(place.category, style: small, weight: medium, color: text_secondary,
+                                                 radius: radius_sm, background: surface_variant, border: border, padding_x: sm,
+                                                 padding_y: xxs)
+                                        }
                                     }
-                                    if place.medium {
-                                        Text(place.risk, look: [card, risk_medium], style: small, weight: semibold,
-                                             color: warning, padding_x: sm, padding_y: xxs, fill: false)
-                                    }
-                                    if place.low {
-                                        Text(place.risk, look: [card, risk_low], style: small, weight: semibold,
-                                             color: success, padding_x: sm, padding_y: xxs, fill: false)
-                                    }
-                                    Text(place.category, style: small, weight: medium, color: text_secondary,
-                                         radius: radius_sm, background: surface_variant, border: border, padding_x: sm,
-                                         padding_y: xxs)
+                                    Icon("pencil", look: [card, category_tile], size: 18, color: primary_text,
+                                         label: t("destinations:editName", name: place.name), action: edit(index),
+                                         id: format!("destinations-item-{index}-edit"), frame: 40, radius: radius_lg)
                                 }
                                 if !place.address.is_empty() {
-                                    Row(gap: sm, action: maps(index), id: format!("destinations-item-{index}-maps"),
-                                        fill: true) {
-                                        Icon("location", size: 14, color: accent, decorative: true)
-                                        Text(place.address, look: address)
+                                    Row(gap: 6, action: maps(index), id: format!("destinations-item-{index}-maps"),
+                                        radius: radius_md, background: surface_variant, padding_x: 10, padding_y: xs,
+                                        margin_bottom: xs, fill: true) {
+                                        Icon("location", size: 14, color: primary_text, decorative: true)
+                                        Text(place.address, look: address, fill: true)
                                     }
                                 }
                             }
                         }
                         Row(look: card, gap: sm, justify: center, action: add, id: "destinations-add",
-                            background: primary, padding: lg) {
+                            background: primary, padding: lg, margin_top: sm) {
                             Icon("plus", size: 20, color: on_primary, decorative: true)
                             Text(t("destinations:addDestination"), style: body_bold, color: on_primary)
                         }
@@ -454,7 +461,7 @@ twinui::screen! {
             Modal(shown: viewing.is_some(), on_dismiss: close_detail) {
                 Card(radius: radius_xl, padding: lg, gap: md) {
                     Row(gap: md) {
-                        Icon(detail_icon, look: [card, category_tile], size: 18, color: accent, decorative: true)
+                        Icon(detail_icon, look: [card, category_tile], size: 18, color: primary_text, decorative: true)
                         Column(gap: xs, fill: true) {
                             Text(detail_name, style: headline, color: text)
                             Text(detail_category, style: small, weight: medium, color: text_secondary)
@@ -508,12 +515,14 @@ fn place(d: &DestinationEntity) -> Place {
 }
 
 /// An "other" place's own type, from the "[Type: …]" first line of its notes; and the rest.
+/// Sliced after the prefix, not at a byte offset: a note the user typed as "[Type:é]" or
+/// "[Type:]" must not crash the screen (P-31).
 fn parse_other_label(category: Option<&str>, notes: &str) -> (String, String) {
-    if category != Some("other") || !notes.starts_with("[Type:") {
+    let Some(rest) = notes.strip_prefix("[Type:").filter(|_| category == Some("other")) else {
         return (String::new(), notes.to_owned());
-    }
-    match notes.find(']') {
-        Some(close) => (notes[7..close].trim().to_owned(), notes[close + 1..].trim_start_matches('\n').to_owned()),
+    };
+    match rest.find(']') {
+        Some(close) => (rest[..close].trim().to_owned(), rest[close + 1..].strip_prefix('\n').unwrap_or(&rest[close + 1..]).to_owned()),
         None => (String::new(), notes.to_owned()),
     }
 }
@@ -526,6 +535,12 @@ fn notes_with_other_label(label: &str, notes: &str) -> String {
     if notes.trim().is_empty() { prefix } else { format!("{prefix}\n{notes}") }
 }
 
+/// The address in the phone's maps app: Android's geo: intent (any maps app), Apple Maps' maps:
+/// scheme on iOS, where geo: opens nothing (P-29).
+fn maps_url(address: &str, ios: bool) -> String {
+    if ios { format!("maps:?q={}", encode(address)) } else { format!("geo:0,0?q={}", encode(address)) }
+}
+
 /// A query string's value, percent-encoded.
 fn encode(text: &str) -> String {
     text.bytes()
@@ -534,4 +549,28 @@ fn encode(text: &str) -> String {
             _ => format!("%{b:02X}"),
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{maps_url, notes_with_other_label, parse_other_label};
+
+    /// "[Type: …]" round-trips, and notes the user typed that only look like it don't crash: a
+    /// byte offset into "[Type:é" panicked, and "[Type:]" was sliced backwards.
+    #[test]
+    fn other_labels_parse_whatever_was_typed() {
+        let stored = notes_with_other_label("Bus stop", "By the bakery");
+        assert_eq!(parse_other_label(Some("other"), &stored), ("Bus stop".into(), "By the bakery".into()));
+        assert_eq!(parse_other_label(Some("other"), "[Type:é]\nrest"), ("é".into(), "rest".into()));
+        assert_eq!(parse_other_label(Some("other"), "[Type:]"), (String::new(), String::new()));
+        assert_eq!(parse_other_label(Some("other"), "[Type:éé no close"), (String::new(), "[Type:éé no close".into()));
+        assert_eq!(parse_other_label(Some("park"), "[Type: Bus stop]"), (String::new(), "[Type: Bus stop]".into()));
+    }
+
+    /// iOS opens Apple Maps' scheme; geo: does nothing there.
+    #[test]
+    fn maps_opens_the_platforms_scheme() {
+        assert_eq!(maps_url("200 River Rd", false), "geo:0,0?q=200%20River%20Rd");
+        assert_eq!(maps_url("200 River Rd", true), "maps:?q=200%20River%20Rd");
+    }
 }

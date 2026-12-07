@@ -105,6 +105,7 @@ const FIXED: &[(&str, &str)] = &[
     ("emergency_sweep", "palette.semantic.error"),
     ("success", "palette.semantic.success"),
     ("warning_fill", "colors.light.warning"),
+    ("caution", "palette.semantic.warning"),
     ("on_status", "colors.light.textOnPrimary"),
 ];
 

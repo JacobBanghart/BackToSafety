@@ -181,6 +181,8 @@ class ReadoutStore(val model: ReadoutModel) : ReadoutObserver {
         private set
     var copiedIsAll: Boolean by mutableStateOf(model.copiedIsAll())
         private set
+    var exprContactsIsEmpty: Boolean by mutableStateOf(model.exprContactsIsEmpty())
+        private set
     var exprSelfPhotoIsEmpty: Boolean by mutableStateOf(model.exprSelfPhotoIsEmpty())
         private set
     var exprLastSeenIsSome: Boolean by mutableStateOf(model.exprLastSeenIsSome())
@@ -194,8 +196,6 @@ class ReadoutStore(val model: ReadoutModel) : ReadoutObserver {
     var exprCommunicationIsEmpty: Boolean by mutableStateOf(model.exprCommunicationIsEmpty())
         private set
     var exprNotDevicesIsEmptyOrSelfHasHotline: Boolean by mutableStateOf(model.exprNotDevicesIsEmptyOrSelfHasHotline())
-        private set
-    var exprContactsIsEmpty: Boolean by mutableStateOf(model.exprContactsIsEmpty())
         private set
 
     /** What changed off the main thread since the last refresh posted. */
@@ -397,6 +397,7 @@ class ReadoutStore(val model: ReadoutModel) : ReadoutObserver {
                 "hotline" -> this.hotline = model.hotline()
                 "copied_is_script" -> this.copiedIsScript = model.copiedIsScript()
                 "copied_is_all" -> this.copiedIsAll = model.copiedIsAll()
+                "expr_contacts_is_empty" -> this.exprContactsIsEmpty = model.exprContactsIsEmpty()
                 "expr_self_photo_is_empty" -> this.exprSelfPhotoIsEmpty = model.exprSelfPhotoIsEmpty()
                 "expr_last_seen_is_some" -> this.exprLastSeenIsSome = model.exprLastSeenIsSome()
                 "expr_not_chips_is_empty_or_not_marks_is_empty" -> this.exprNotChipsIsEmptyOrNotMarksIsEmpty = model.exprNotChipsIsEmptyOrNotMarksIsEmpty()
@@ -404,7 +405,6 @@ class ReadoutStore(val model: ReadoutModel) : ReadoutObserver {
                 "expr_medical_is_empty" -> this.exprMedicalIsEmpty = model.exprMedicalIsEmpty()
                 "expr_communication_is_empty" -> this.exprCommunicationIsEmpty = model.exprCommunicationIsEmpty()
                 "expr_not_devices_is_empty_or_self_has_hotline" -> this.exprNotDevicesIsEmptyOrSelfHasHotline = model.exprNotDevicesIsEmptyOrSelfHasHotline()
-                "expr_contacts_is_empty" -> this.exprContactsIsEmpty = model.exprContactsIsEmpty()
             }
         }
     }
@@ -459,73 +459,136 @@ fun ReadoutScreen(modifier: Modifier = Modifier, store: ReadoutStore = ReadoutSt
                 )
             }
         }
-        ReadoutPart10(store)
+        ReadoutPart9(store)
     }
 }
 
-/** ReadoutScreen's piece with `readout-script-toggle`. */
+/** ReadoutScreen's piece with `readout-script-text`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
 private fun ColumnScope.ReadoutPart1(store: ReadoutStore) {
+    if (store.expanded) {
+        Text(
+            text = translated("readout:sections.script.hint"),
+            style = Tokens.caption,
+            color = Tokens.textSecondary,
+            modifier = Modifier.padding(top = 2.dp, bottom = 4.dp),
+        )
+        Text(
+            text = store.script,
+            style = Tokens.bodyLarge,
+            color = Tokens.text,
+            modifier = Modifier.testTag("readout-script-text"),
+        )
+        if (store.hasMissing) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(12.dp)).background(Tokens.calloutBg).border(1.dp, Tokens.calloutBorder, RoundedCornerShape(12.dp)).padding(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                TwinIcon(
+                    imageVector = Icons.Filled.Info,
+                    contentDescription = null,
+                    tint = Tokens.warning,
+                    modifier = Modifier.padding(top = 3.dp).size(18.dp),
+                )
+                Text(
+                    text = store.missing,
+                    style = Tokens.body,
+                    color = Tokens.text,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.weight(1f).testTag("readout-script-missing"),
+                )
+            }
+        }
+    } else {
+        Text(
+            text = translated("readout:sections.script.collapsed"),
+            style = Tokens.caption,
+            color = Tokens.textSecondary,
+            modifier = Modifier.padding(top = 2.dp, bottom = 4.dp),
+        )
+    }
+}
+
+/** The `Section` component, as ReadoutScreen uses it. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.ReadoutSection(
+    store: ReadoutStore,
+    symbol: androidx.compose.ui.graphics.vector.ImageVector,
+    heading: String,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Column(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(0.5.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().testTag("readout-script-toggle").clickable(role = Role.Button) { store.model.toggleScript() },
-            horizontalArrangement = Arrangement.spacedBy(0.dp),
+            modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
+            TwinIcon(
+                imageVector = symbol,
+                contentDescription = null,
+                tint = Tokens.primaryText,
+                modifier = Modifier.size(16.dp),
+            )
+            Text(
+                text = heading.uppercase(),
+                style = Tokens.section,
+                color = Tokens.text,
+            )
+        }
+        content()
+    }
+}
+
+/** ReadoutScreen's piece. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.ReadoutPart3(store: ReadoutStore) {
+    store.contacts.forEachIndexed { index, contact ->
+        HorizontalDivider(Modifier.padding(bottom = 8.dp), thickness = 1.dp, color = Tokens.border)
+        Row(
+            modifier = Modifier,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
                 modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = contact.name,
+                    style = Tokens.bodyBold,
+                    color = Tokens.text,
+                )
+                Text(
+                    text = contact.detail,
+                    style = Tokens.caption,
+                    color = Tokens.textSecondary,
+                )
+            }
+            Row(
+                modifier = Modifier.testTag(contact.tag).clip(RoundedCornerShape(12.dp)).background(Tokens.success).clickable(role = Role.Button) { store.model.callContact(index.toUInt()) }.clearAndSetSemantics { contentDescription = contact.callLabel }.padding(horizontal = 16.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 TwinIcon(
-                    imageVector = Icons.Filled.PhoneInTalk,
+                    imageVector = Icons.Filled.Phone,
                     contentDescription = null,
-                    tint = Tokens.success,
-                    modifier = Modifier.size(14.dp),
+                    tint = Tokens.onStatus,
+                    modifier = Modifier.size(20.dp),
                 )
                 Text(
-                    text = translated("readout:sections.script.label").uppercase(),
-                    style = Tokens.section,
-                    color = Tokens.success,
+                    text = contact.phone,
+                    style = Tokens.bodyLarge,
+                    color = Tokens.onStatus,
+                    fontWeight = FontWeight.Bold,
                 )
             }
-            TwinIcon(
-                imageVector = (if (store.expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown),
-                contentDescription = null,
-                tint = Tokens.textSecondary,
-                modifier = Modifier.size(16.dp),
-            )
-        }
-        if (store.expanded) {
-            Text(
-                text = translated("readout:sections.script.hint"),
-                style = Tokens.caption,
-                color = Tokens.textSecondary,
-            )
-            Text(
-                text = store.script,
-                style = Tokens.modalText,
-                color = Tokens.text,
-                modifier = Modifier.testTag("readout-script-text"),
-            )
-            if (store.hasMissing) {
-                Text(
-                    text = store.missing,
-                    style = Tokens.caption,
-                    color = Tokens.warning,
-                    modifier = Modifier.padding(top = 12.dp).testTag("readout-script-missing"),
-                )
-            }
-        } else {
-            Text(
-                text = translated("readout:sections.script.collapsed"),
-                style = Tokens.caption,
-                color = Tokens.textSecondary,
-            )
         }
     }
 }
@@ -533,7 +596,7 @@ private fun ColumnScope.ReadoutPart1(store: ReadoutStore) {
 /** ReadoutScreen's piece. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun RowScope.ReadoutPart2(store: ReadoutStore) {
+private fun RowScope.ReadoutPart4(store: ReadoutStore) {
     Column(
         modifier = Modifier.weight(1f),
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -557,7 +620,7 @@ private fun RowScope.ReadoutPart2(store: ReadoutStore) {
         }
         if (store.hasDob) {
             Row(
-                modifier = Modifier,
+                modifier = Modifier.padding(top = 2.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -577,44 +640,10 @@ private fun RowScope.ReadoutPart2(store: ReadoutStore) {
     }
 }
 
-/** The `Section` component, as ReadoutScreen uses it. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun ColumnScope.ReadoutSection(
-    store: ReadoutStore,
-    symbol: androidx.compose.ui.graphics.vector.ImageVector,
-    heading: String,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(0.5.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TwinIcon(
-                imageVector = symbol,
-                contentDescription = null,
-                tint = Tokens.primary,
-                modifier = Modifier.size(14.dp),
-            )
-            Text(
-                text = heading.uppercase(),
-                style = Tokens.section,
-                color = Tokens.primary,
-            )
-        }
-        content()
-    }
-}
-
 /** ReadoutScreen's piece. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.ReadoutPart4(store: ReadoutStore) {
+private fun ColumnScope.ReadoutPart5(store: ReadoutStore) {
     ReadoutSection(
         store = store,
         symbol = Icons.Filled.Visibility,
@@ -622,13 +651,13 @@ private fun ColumnScope.ReadoutPart4(store: ReadoutStore) {
         content = {
             if (!store.exprChipsIsEmpty) {
                 FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     store.chips.forEach { chip ->
                         Column(
-                            modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Tokens.surfaceVariant).border(0.5.dp, Tokens.border, RoundedCornerShape(8.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
+                            modifier = Modifier.widthIn(min = 80.dp).clip(RoundedCornerShape(8.dp)).background(Tokens.surfaceVariant).border(0.5.dp, Tokens.border, RoundedCornerShape(8.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
                             verticalArrangement = Arrangement.spacedBy(0.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
@@ -650,9 +679,9 @@ private fun ColumnScope.ReadoutPart4(store: ReadoutStore) {
             }
             if (store.needsVehicle) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(12.dp)).background(Tokens.paletteAmber500A82).border(1.dp, Tokens.paletteAmber500A25, RoundedCornerShape(12.dp)).padding(12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(12.dp)).background(Tokens.paletteAmber500A82).border(1.dp, Tokens.paletteAmber500A25, RoundedCornerShape(12.dp)).padding(12.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.Top,
                 ) {
                     TwinIcon(
                         imageVector = Icons.Filled.Warning,
@@ -664,6 +693,7 @@ private fun ColumnScope.ReadoutPart4(store: ReadoutStore) {
                         text = store.vehicleNote,
                         style = Tokens.field,
                         color = Tokens.warningText,
+                        modifier = Modifier.weight(1f),
                     )
                 }
             }
@@ -706,7 +736,7 @@ private fun ColumnScope.ReadoutSection2(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -714,12 +744,12 @@ private fun ColumnScope.ReadoutSection2(
                 imageVector = symbol,
                 contentDescription = null,
                 tint = Tokens.error,
-                modifier = Modifier.size(14.dp),
+                modifier = Modifier.size(16.dp),
             )
             Text(
                 text = heading.uppercase(),
                 style = Tokens.section,
-                color = Tokens.error,
+                color = Tokens.text,
             )
         }
         content()
@@ -729,7 +759,7 @@ private fun ColumnScope.ReadoutSection2(
 /** ReadoutScreen's piece with `readout-medicalert-hotline`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.ReadoutPart6(store: ReadoutStore) {
+private fun ColumnScope.ReadoutPart7(store: ReadoutStore) {
     ReadoutSection(
         store = store,
         symbol = Icons.Filled.LocationOn,
@@ -786,98 +816,16 @@ private fun ColumnScope.ReadoutPart6(store: ReadoutStore) {
     )
 }
 
-/** The `Section` component, as ReadoutScreen uses it. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun ColumnScope.ReadoutSection3(
-    store: ReadoutStore,
-    symbol: androidx.compose.ui.graphics.vector.ImageVector,
-    heading: String,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(0.5.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TwinIcon(
-                imageVector = symbol,
-                contentDescription = null,
-                tint = Tokens.success,
-                modifier = Modifier.size(14.dp),
-            )
-            Text(
-                text = heading.uppercase(),
-                style = Tokens.section,
-                color = Tokens.success,
-            )
-        }
-        content()
-    }
-}
-
-/** ReadoutScreen's piece. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun ColumnScope.ReadoutPart8(store: ReadoutStore, contact: ContactRow, index: Int) {
-    Row(
-        modifier = Modifier,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Text(
-                text = contact.name,
-                style = Tokens.bodyBold,
-                color = Tokens.text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = contact.detail,
-                style = Tokens.caption,
-                color = Tokens.textSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Row(
-            modifier = Modifier.testTag(contact.tag).clip(RoundedCornerShape(8.dp)).background(Tokens.success).clickable(role = Role.Button) { store.model.callContact(index.toUInt()) }.padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TwinIcon(
-                imageVector = Icons.Filled.Phone,
-                contentDescription = null,
-                tint = Tokens.onStatus,
-                modifier = Modifier.size(14.dp),
-            )
-            Text(
-                text = contact.phone,
-                style = Tokens.bodyBold,
-                color = Tokens.onStatus,
-            )
-        }
-    }
-}
-
 /** ReadoutScreen's piece with `readout-copy-script`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.ReadoutPart9(store: ReadoutStore) {
+private fun ColumnScope.ReadoutPart8(store: ReadoutStore) {
     Column(
         modifier = Modifier,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().testTag("readout-copy-script").clip(RoundedCornerShape(8.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.copyScript() }.padding(vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth().testTag("readout-copy-script").clip(RoundedCornerShape(12.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.copyScript() }.padding(vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -908,7 +856,7 @@ private fun ColumnScope.ReadoutPart9(store: ReadoutStore) {
             }
         }
         Row(
-            modifier = Modifier.fillMaxWidth().testTag("readout-copy-all").clip(RoundedCornerShape(8.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.copyAll() }.padding(vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth().testTag("readout-copy-all").clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.copyAll() }.padding(vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -944,20 +892,74 @@ private fun ColumnScope.ReadoutPart9(store: ReadoutStore) {
 /** ReadoutScreen's piece with `readout-call-911`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.ReadoutPart10(store: ReadoutStore) {
+private fun ColumnScope.ReadoutPart9(store: ReadoutStore) {
     Column(
         modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).imePadding().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(
-            text = translated("readout:callButton"),
-            style = Tokens.bodyLarge,
-            color = Tokens.onStatus,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().testTag("readout-call-911").shadow(2.dp, RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp)).background(Tokens.errorDark).clickable(role = Role.Button) { store.model.call911() }.padding(vertical = 16.dp),
-        )
-        ReadoutPart1(store)
+        Row(
+            modifier = Modifier.fillMaxWidth().testTag("readout-call-911").shadow(2.dp, RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp)).background(Tokens.emergencyActive).clickable(role = Role.Button) { store.model.call911() }.padding(vertical = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TwinIcon(
+                imageVector = Icons.Filled.Phone,
+                contentDescription = null,
+                tint = Tokens.onStatus,
+                modifier = Modifier.size(22.dp),
+            )
+            Text(
+                text = translated("readout:callButton"),
+                style = Tokens.bodyLarge,
+                color = Tokens.onStatus,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+        Column(
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(0.5.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().testTag("readout-script-toggle").clickable(role = Role.Button) { store.model.toggleScript() }.padding(vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(0.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TwinIcon(
+                        imageVector = Icons.Filled.PhoneInTalk,
+                        contentDescription = null,
+                        tint = Tokens.primaryText,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text = translated("readout:sections.script.label").uppercase(),
+                        style = Tokens.section,
+                        color = Tokens.text,
+                    )
+                }
+                TwinIcon(
+                    imageVector = (if (store.expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown),
+                    contentDescription = null,
+                    tint = Tokens.textSecondary,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+            ReadoutPart1(store)
+        }
+        if (!store.exprContactsIsEmpty) {
+            ReadoutSection(
+                store = store,
+                symbol = Icons.Filled.Phone,
+                heading = translated("readout:contacts.title"),
+                content = {
+                    ReadoutPart3(store)
+                },
+            )
+        }
         Row(
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(0.5.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -980,11 +982,11 @@ private fun ColumnScope.ReadoutPart10(store: ReadoutStore) {
                 TwinIcon(
                     imageVector = Icons.Filled.Person,
                     contentDescription = null,
-                    tint = Tokens.primary,
+                    tint = Tokens.primaryText,
                     modifier = Modifier.size(80.dp).clip(RoundedCornerShape(8.dp)).background(Tokens.primaryLight).wrapContentSize().size(36.dp),
                 )
             }
-            ReadoutPart2(store)
+            ReadoutPart4(store)
         }
         if (store.exprLastSeenIsSome) {
             ReadoutSection(
@@ -1015,12 +1017,12 @@ private fun ColumnScope.ReadoutPart10(store: ReadoutStore) {
             )
         }
         if (store.exprNotChipsIsEmptyOrNotMarksIsEmpty) {
-            ReadoutPart4(store)
+            ReadoutPart5(store)
         }
         Row(
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.paletteAmber500A82).border(1.dp, Tokens.paletteAmber500A25, RoundedCornerShape(12.dp)).padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Top,
         ) {
             TwinIcon(
                 imageVector = Icons.Filled.Warning,
@@ -1032,6 +1034,7 @@ private fun ColumnScope.ReadoutPart10(store: ReadoutStore) {
                 text = translated("readout:wearingCard"),
                 style = Tokens.field,
                 color = Tokens.warningText,
+                modifier = Modifier.weight(1f),
             )
         }
         if (!store.exprMedicalIsEmpty) {
@@ -1095,22 +1098,9 @@ private fun ColumnScope.ReadoutPart10(store: ReadoutStore) {
             )
         }
         if (store.exprNotDevicesIsEmptyOrSelfHasHotline) {
-            ReadoutPart6(store)
+            ReadoutPart7(store)
         }
-        if (!store.exprContactsIsEmpty) {
-            ReadoutSection3(
-                store = store,
-                symbol = Icons.Filled.Phone,
-                heading = translated("readout:contacts.title"),
-                content = {
-                    store.contacts.forEachIndexed { index, contact ->
-                        HorizontalDivider(Modifier.padding(bottom = 12.dp), thickness = 1.dp, color = Tokens.border)
-                        ReadoutPart8(store, contact, index)
-                    }
-                },
-            )
-        }
-        ReadoutPart9(store)
+        ReadoutPart8(store)
         Column(
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.silverBg).border(1.dp, Tokens.silverBorder, RoundedCornerShape(12.dp)).padding(17.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),

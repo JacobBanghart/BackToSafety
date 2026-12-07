@@ -120,6 +120,8 @@ import dev.twinui.runtime.TwinSurfaceTarget
 import uniffi.nijii.HomeModel
 import uniffi.nijii.HomeObserver
 import uniffi.nijii.InfoItem
+import uniffi.nijii.ReadinessLine
+import uniffi.nijii.HomeReadinessRow
 
 /** The Home screen's state for Compose. Rust owns it ([HomeModel]); this re-reads it on every change. */
 class HomeStore(val model: HomeModel) : HomeObserver {
@@ -136,9 +138,14 @@ class HomeStore(val model: HomeModel) : HomeObserver {
     var info: List<InfoItem> by mutableStateOf(emptyList())
         private set
     private var infoVersion: ULong = 0uL
+    var readiness: List<HomeReadinessRow> by mutableStateOf(emptyList())
+        private set
+    private var readinessVersion: ULong = 0uL
     var askingExactAlarms: Boolean by mutableStateOf(model.askingExactAlarms())
         private set
     var title: String by mutableStateOf(model.title())
+        private set
+    var running: Boolean by mutableStateOf(model.running())
         private set
     var sweep: Double by mutableStateOf(model.sweep())
         private set
@@ -146,7 +153,15 @@ class HomeStore(val model: HomeModel) : HomeObserver {
         private set
     var buttonSubtitle: String by mutableStateOf(model.buttonSubtitle())
         private set
+    var countdown: String by mutableStateOf(model.countdown())
+        private set
+    var stepsDone: String by mutableStateOf(model.stepsDone())
+        private set
     var contactsSubtitle: String by mutableStateOf(model.contactsSubtitle())
+        private set
+    var placesSubtitle: String by mutableStateOf(model.placesSubtitle())
+        private set
+    var readinessSummary: String by mutableStateOf(model.readinessSummary())
         private set
     var exprPhotoIsEmpty: Boolean by mutableStateOf(model.exprPhotoIsEmpty())
         private set
@@ -154,9 +169,11 @@ class HomeStore(val model: HomeModel) : HomeObserver {
         private set
     var exprFormatTHomeQuickactionsContactsSelf: String by mutableStateOf(model.exprFormatTHomeQuickactionsContactsSelf())
         private set
-    var exprFormatTHomeQuickactionsPlacesTHome: String by mutableStateOf(model.exprFormatTHomeQuickactionsPlacesTHome())
+    var exprFormatTHomeQuickactionsPlacesSelf: String by mutableStateOf(model.exprFormatTHomeQuickactionsPlacesSelf())
         private set
     var exprInfoIsEmpty: Boolean by mutableStateOf(model.exprInfoIsEmpty())
+        private set
+    var exprReadinessIsEmpty: Boolean by mutableStateOf(model.exprReadinessIsEmpty())
         private set
 
     /** What changed off the main thread since the last refresh posted. */
@@ -164,6 +181,7 @@ class HomeStore(val model: HomeModel) : HomeObserver {
 
     init {
         applyInfo()
+        applyReadiness()
         model.observe(this)
     }
 
@@ -193,6 +211,32 @@ class HomeStore(val model: HomeModel) : HomeObserver {
         infoVersion = patch.version
     }
 
+    /** Brings [readiness] up to Rust's: only the rows that changed cross over. */
+    @Synchronized
+    private fun applyReadiness() {
+        val patch = model.readinessPatch(readinessVersion)
+        if (patch.reset) {
+            this.readiness = patch.items
+        } else if (patch.splices.isNotEmpty()) {
+            val list = ArrayList(this.readiness)
+            var next = 0
+            for (splice in patch.splices) {
+                val at = splice.at.toInt()
+                val remove = splice.remove.toInt()
+                val items = patch.items.subList(next, next + splice.insert.toInt())
+                next += items.size
+                if (remove == items.size) {
+                    items.forEachIndexed { i, item -> list[at + i] = item }
+                } else {
+                    list.subList(at, at + remove).clear()
+                    list.addAll(at, items)
+                }
+            }
+            this.readiness = list
+        }
+        readinessVersion = patch.version
+    }
+
     override fun changed(names: List<String>) {
         if (TwinMain.isMain()) refresh(names) else TwinMain.post(pending, names, ::refresh)
     }
@@ -204,17 +248,24 @@ class HomeStore(val model: HomeModel) : HomeObserver {
                 "photo" -> this.photo = model.photo()
                 "emergency" -> this.emergency = model.emergency()
                 "info" -> applyInfo()
+                "readiness" -> applyReadiness()
                 "asking_exact_alarms" -> this.askingExactAlarms = model.askingExactAlarms()
                 "title" -> this.title = model.title()
+                "running" -> this.running = model.running()
                 "sweep" -> this.sweep = model.sweep()
                 "button_title" -> this.buttonTitle = model.buttonTitle()
                 "button_subtitle" -> this.buttonSubtitle = model.buttonSubtitle()
+                "countdown" -> this.countdown = model.countdown()
+                "steps_done" -> this.stepsDone = model.stepsDone()
                 "contacts_subtitle" -> this.contactsSubtitle = model.contactsSubtitle()
+                "places_subtitle" -> this.placesSubtitle = model.placesSubtitle()
+                "readiness_summary" -> this.readinessSummary = model.readinessSummary()
                 "expr_photo_is_empty" -> this.exprPhotoIsEmpty = model.exprPhotoIsEmpty()
                 "expr_format_self_button_title_self" -> this.exprFormatSelfButtonTitleSelf = model.exprFormatSelfButtonTitleSelf()
                 "expr_format_t_home_quickactions_contacts_self" -> this.exprFormatTHomeQuickactionsContactsSelf = model.exprFormatTHomeQuickactionsContactsSelf()
-                "expr_format_t_home_quickactions_places_t_home" -> this.exprFormatTHomeQuickactionsPlacesTHome = model.exprFormatTHomeQuickactionsPlacesTHome()
+                "expr_format_t_home_quickactions_places_self" -> this.exprFormatTHomeQuickactionsPlacesSelf = model.exprFormatTHomeQuickactionsPlacesSelf()
                 "expr_info_is_empty" -> this.exprInfoIsEmpty = model.exprInfoIsEmpty()
+                "expr_readiness_is_empty" -> this.exprReadinessIsEmpty = model.exprReadinessIsEmpty()
             }
         }
     }
@@ -235,54 +286,51 @@ fun HomeScreen(modifier: Modifier = Modifier, store: HomeStore = HomeStore.share
         onTick = { store.model.tick() },
     )
     Column(
-        modifier = modifier.fillMaxSize().background(Tokens.background).imePadding().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(start = 16.dp, top = 20.dp, end = 16.dp, bottom = 16.dp),
+        modifier = modifier.fillMaxSize().background(Tokens.background).imePadding().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(start = 16.dp, top = 20.dp, end = 16.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         HomePart1(store)
         Column(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp).testTag("home-start-emergency").shadow(4.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background((if (store.emergency) Tokens.emergencyActive else Tokens.emergencyIdle)).then(dev.twinui.runtime.TwinDraw.sweep(store.sweep.toFloat(), Tokens.emergencySweep)).clickable(role = Role.Button) { store.model.openEmergency() }.clearAndSetSemantics { contentDescription = store.exprFormatSelfButtonTitleSelf }.padding(horizontal = 24.dp, vertical = 16.dp),
+            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp).testTag("home-start-emergency").shadow(4.dp, RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp)).background((if (store.emergency) Tokens.emergencyActive else Tokens.emergencyIdle)).then(dev.twinui.runtime.TwinDraw.sweep(store.sweep.toFloat(), Tokens.emergencySweep)).clickable(role = Role.Button) { store.model.openEmergency() }.clearAndSetSemantics { contentDescription = store.exprFormatSelfButtonTitleSelf }.padding(horizontal = 24.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
-            Row(
-                modifier = Modifier,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TwinIcon(
-                    imageVector = Icons.Filled.Warning,
-                    contentDescription = null,
-                    tint = Tokens.onStatus,
-                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.paletteWhiteA20).wrapContentSize().size(28.dp),
-                )
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Text(
-                        text = store.buttonTitle,
-                        style = Tokens.bodyBold,
-                        color = Tokens.onStatus,
-                    )
-                    Text(
-                        text = store.buttonSubtitle,
-                        style = Tokens.caption,
-                        color = Tokens.onStatusSoft,
-                    )
-                }
-                TwinIcon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = Tokens.onStatusFaint,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        }
-        HomePart2(store)
-        if (store.hasProfile) {
             HomePart3(store)
         }
+        HomePart4(store)
+        if (store.hasProfile) {
+            HomePart5(store)
+        }
+        if (!store.exprReadinessIsEmpty) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp).clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(horizontal = 1.dp, vertical = 9.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = translated("home:readiness.title"),
+                        style = Tokens.bodyBold,
+                        color = Tokens.text,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = store.readinessSummary,
+                        style = Tokens.label,
+                        color = Tokens.textSecondary,
+                        fontWeight = FontWeight.Medium,
+                        letterSpacing = 0.sp,
+                    )
+                }
+                store.readiness.forEachIndexed { index, line ->
+                    HomePart6(store, line, index)
+                }
+            }
+        }
         Row(
-            modifier = Modifier.fillMaxWidth().testTag("home-settings").clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.openSettings() }.padding(16.dp),
+            modifier = Modifier.padding(bottom = 8.dp).testTag("home-settings").clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.openSettings() }.padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -295,7 +343,7 @@ fun HomeScreen(modifier: Modifier = Modifier, store: HomeStore = HomeStore.share
             Text(
                 text = translated("home:settingsLink"),
                 style = Tokens.body,
-                color = Tokens.text,
+                color = Tokens.textSecondary,
                 modifier = Modifier.weight(1f),
             )
             TwinIcon(
@@ -311,7 +359,7 @@ fun HomeScreen(modifier: Modifier = Modifier, store: HomeStore = HomeStore.share
                 SideEffect { window?.setDimAmount(0f); window?.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT) }
                 Box(Modifier.fillMaxSize().background(Tokens.overlay).clickable(interactionSource = null, indication = null) { store.model.exactAlarmsAnswered() }.padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
                     Column(Modifier.widthIn(max = 340.dp).fillMaxWidth().pointerInput(Unit) { detectTapGestures { } }.semantics { testTagsAsResourceId = true }) {
-                        HomePart4(store)
+                        HomePart7(store)
                     }
                 }
             }
@@ -353,14 +401,14 @@ private fun ColumnScope.HomePart1(store: HomeStore) {
             if (!store.exprPhotoIsEmpty) {
                 TwinPhoto(
                     path = store.photo,
-                    contentDescription = translated("profile:screenTitle"),
+                    contentDescription = translated("home:editProfile"),
                     modifier = Modifier.testTag("home-photo").size(56.dp).clip(CircleShape),
                 )
             }
             if (store.exprPhotoIsEmpty) {
                 TwinIcon(
                     imageVector = Icons.Filled.Person,
-                    contentDescription = translated("profile:screenTitle"),
+                    contentDescription = translated("home:editProfile"),
                     tint = Tokens.textSecondary,
                     modifier = Modifier.size(56.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).border(1.dp, Tokens.border, RoundedCornerShape(9999.dp)).wrapContentSize().size(28.dp),
                 )
@@ -369,7 +417,115 @@ private fun ColumnScope.HomePart1(store: HomeStore) {
                 imageVector = Icons.Filled.Edit,
                 contentDescription = null,
                 tint = Tokens.onPrimary,
-                modifier = Modifier.size(20.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.tint).border(2.dp, Tokens.onPrimary, RoundedCornerShape(9999.dp)).wrapContentSize().size(10.dp),
+                modifier = Modifier.size(20.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primary).border(2.dp, Tokens.background, RoundedCornerShape(9999.dp)).wrapContentSize().size(10.dp),
+            )
+        }
+    }
+}
+
+/** HomeScreen's piece. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun RowScope.HomePart2(store: HomeStore) {
+    Column(
+        modifier = Modifier.weight(1f),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Row(
+            modifier = Modifier,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TwinIcon(
+                imageVector = Icons.Filled.Schedule,
+                contentDescription = null,
+                tint = Tokens.onStatus,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                text = translated("home:emergencyButton.activeTitle").uppercase(),
+                style = Tokens.label,
+                color = Tokens.onStatus,
+                letterSpacing = 1.sp,
+            )
+        }
+        Row(
+            modifier = Modifier,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = store.countdown,
+                style = Tokens.countdownSmall,
+                color = Tokens.onStatus,
+            )
+            Text(
+                text = translated("home:emergencyButton.timeLeft"),
+                style = Tokens.title,
+                color = Tokens.onStatus,
+            )
+        }
+        Text(
+            text = store.stepsDone,
+            style = Tokens.body,
+            color = Tokens.onStatus,
+            fontWeight = FontWeight.Medium,
+        )
+    }
+}
+
+/** HomeScreen's piece. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.HomePart3(store: HomeStore) {
+    if (store.running) {
+        Row(
+            modifier = Modifier,
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            HomePart2(store)
+            TwinIcon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = Tokens.onStatus,
+                modifier = Modifier.size(24.dp),
+            )
+        }
+    } else {
+        Row(
+            modifier = Modifier,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TwinIcon(
+                imageVector = Icons.Filled.Warning,
+                contentDescription = null,
+                tint = Tokens.onStatus,
+                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.paletteWhiteA20).wrapContentSize().size(28.dp),
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = store.buttonTitle,
+                    style = Tokens.bodyBold,
+                    color = Tokens.onStatus,
+                )
+                Text(
+                    text = store.buttonSubtitle,
+                    style = Tokens.label,
+                    color = Tokens.onStatus,
+                    fontWeight = FontWeight.Medium,
+                    letterSpacing = 0.sp,
+                )
+            }
+            TwinIcon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = Tokens.onStatusFaint,
+                modifier = Modifier.size(20.dp),
             )
         }
     }
@@ -378,7 +534,7 @@ private fun ColumnScope.HomePart1(store: HomeStore) {
 /** HomeScreen's piece with `home-contacts`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.HomePart2(store: HomeStore) {
+private fun ColumnScope.HomePart4(store: HomeStore) {
     Row(
         modifier = Modifier.padding(bottom = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -386,48 +542,50 @@ private fun ColumnScope.HomePart2(store: HomeStore) {
     ) {
         Column(
             modifier = Modifier.weight(1f).testTag("home-contacts").clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.openContacts() }.clearAndSetSemantics { contentDescription = store.exprFormatTHomeQuickactionsContactsSelf }.padding(17.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(
-                text = "📞",
-                style = Tokens.emoji,
-                color = Tokens.text,
-                modifier = Modifier.padding(bottom = 8.dp).size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).wrapContentSize(),
+            TwinIcon(
+                imageVector = Icons.Filled.Phone,
+                contentDescription = null,
+                tint = Tokens.primaryText,
+                modifier = Modifier.padding(bottom = 4.dp).size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.iconContainer).wrapContentSize().size(22.dp),
             )
             Text(
                 text = translated("home:quickActions.contacts"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
-                modifier = Modifier.padding(bottom = 4.dp),
             )
             Text(
                 text = store.contactsSubtitle,
-                style = Tokens.caption,
+                style = Tokens.label,
                 color = Tokens.textSecondary,
+                fontWeight = FontWeight.Normal,
+                letterSpacing = 0.sp,
             )
         }
         Column(
-            modifier = Modifier.weight(1f).testTag("home-places").clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.openPlaces() }.clearAndSetSemantics { contentDescription = store.exprFormatTHomeQuickactionsPlacesTHome }.padding(17.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
+            modifier = Modifier.weight(1f).testTag("home-places").clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.openPlaces() }.clearAndSetSemantics { contentDescription = store.exprFormatTHomeQuickactionsPlacesSelf }.padding(17.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(
-                text = "📍",
-                style = Tokens.emoji,
-                color = Tokens.text,
-                modifier = Modifier.padding(bottom = 8.dp).size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).wrapContentSize(),
+            TwinIcon(
+                imageVector = Icons.Filled.PinDrop,
+                contentDescription = null,
+                tint = Tokens.primaryText,
+                modifier = Modifier.padding(bottom = 4.dp).size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.iconContainer).wrapContentSize().size(22.dp),
             )
             Text(
                 text = translated("home:quickActions.places"),
                 style = Tokens.bodyBold,
                 color = Tokens.text,
-                modifier = Modifier.padding(bottom = 4.dp),
             )
             Text(
-                text = translated("home:quickActions.placesSubtitle"),
-                style = Tokens.caption,
+                text = store.placesSubtitle,
+                style = Tokens.label,
                 color = Tokens.textSecondary,
+                fontWeight = FontWeight.Normal,
+                letterSpacing = 0.sp,
             )
         }
     }
@@ -436,63 +594,124 @@ private fun ColumnScope.HomePart2(store: HomeStore) {
 /** HomeScreen's piece with `home-readout`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.HomePart3(store: HomeStore) {
+private fun ColumnScope.HomePart5(store: HomeStore) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp).testTag("home-readout").clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.openReadout() }.padding(17.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Row(
             modifier = Modifier,
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = translated("home:emergencyInfo.title"),
-                style = Tokens.bodyBold,
-                color = Tokens.text,
-                modifier = Modifier.weight(1f),
+            TwinIcon(
+                imageVector = Icons.AutoMirrored.Filled.Notes,
+                contentDescription = null,
+                tint = Tokens.primaryText,
+                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.iconContainer).wrapContentSize().size(22.dp),
             )
-            Row(
-                modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Tokens.primaryLight).padding(horizontal = 8.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
+                Text(
+                    text = translated("home:emergencyInfo.title"),
+                    style = Tokens.bodyBold,
+                    color = Tokens.text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 Text(
                     text = translated("home:emergencyInfo.script911"),
                     style = Tokens.caption,
-                    color = Tokens.tint,
+                    color = Tokens.primaryText,
                     fontWeight = FontWeight.SemiBold,
                 )
-                TwinIcon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = Tokens.tint,
-                    modifier = Modifier.size(14.dp),
-                )
             }
+            TwinIcon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = Tokens.primaryText,
+                modifier = Modifier.size(20.dp),
+            )
         }
         if (!store.exprInfoIsEmpty) {
-            HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.border)
-            store.info.forEach { item ->
-                Column(
-                    modifier = Modifier,
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Text(
-                        text = item.label.uppercase(),
-                        style = Tokens.small,
-                        color = Tokens.textSecondary,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.6.sp,
-                    )
-                    Text(
-                        text = item.value,
-                        style = Tokens.body,
-                        color = Tokens.text,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+            HorizontalDivider(Modifier.padding(top = 12.dp), thickness = 1.dp, color = Tokens.border)
+            Column(
+                modifier = Modifier.padding(top = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                store.info.forEach { item ->
+                    Column(
+                        modifier = Modifier,
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = item.label.uppercase(),
+                            style = Tokens.small,
+                            color = Tokens.textSecondary,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.6.sp,
+                        )
+                        Text(
+                            text = item.value,
+                            style = Tokens.body,
+                            color = Tokens.text,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
+            }
+        }
+    }
+}
+
+/** HomeScreen's piece. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.HomePart6(store: HomeStore, line: HomeReadinessRow, index: Int) {
+    Row(
+        modifier = Modifier.clickable(role = Role.Button) { store.model.openReadiness(index.toUInt()) }.clearAndSetSemantics { contentDescription = line.exprFormatLineLabelLineState }.padding(horizontal = 16.dp, vertical = (if (line.done) 12.dp else 8.dp)),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TwinIcon(
+            imageVector = (if (line.done) Icons.Filled.CheckCircle else Icons.Filled.Add),
+            contentDescription = null,
+            tint = (if (line.done) Tokens.successText else Tokens.primaryText),
+            modifier = Modifier.padding((if (line.done) 0.dp else 1.dp)).size((if (line.done) 22.dp else 20.dp)).clip(RoundedCornerShape(9999.dp)).border((if (line.done) 0.dp else 1.5.dp), (if (line.done) Tokens.clear else Tokens.primaryText), RoundedCornerShape(9999.dp)).wrapContentSize().size((if (line.done) 22.dp else 14.dp)),
+        )
+        Text(
+            text = line.label,
+            style = Tokens.body,
+            color = Tokens.text,
+            modifier = Modifier.weight(1f),
+        )
+        if (line.done) {
+            Text(
+                text = line.state,
+                style = Tokens.label,
+                color = Tokens.textSecondary,
+                letterSpacing = 0.sp,
+            )
+            TwinIcon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = Tokens.textSecondary,
+                modifier = Modifier.size(16.dp),
+            )
+        } else {
+            Row(
+                modifier = Modifier.height(36.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(0.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = line.state,
+                    style = Tokens.bodyBold,
+                    color = Tokens.primaryText,
+                )
             }
         }
     }
@@ -501,7 +720,7 @@ private fun ColumnScope.HomePart3(store: HomeStore) {
 /** HomeScreen's piece with `home-alarms-not-now`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.HomePart4(store: HomeStore) {
+private fun ColumnScope.HomePart7(store: HomeStore) {
     Column(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Tokens.surface).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),

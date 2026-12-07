@@ -38,6 +38,7 @@ final class ReadoutStore {
     private(set) var hotline: String
     private(set) var copiedIsScript: Bool
     private(set) var copiedIsAll: Bool
+    private(set) var exprContactsIsEmpty: Bool
     private(set) var exprSelfPhotoIsEmpty: Bool
     private(set) var exprLastSeenIsSome: Bool
     private(set) var exprNotChipsIsEmptyOrNotMarksIsEmpty: Bool
@@ -45,7 +46,6 @@ final class ReadoutStore {
     private(set) var exprMedicalIsEmpty: Bool
     private(set) var exprCommunicationIsEmpty: Bool
     private(set) var exprNotDevicesIsEmptyOrSelfHasHotline: Bool
-    private(set) var exprContactsIsEmpty: Bool
 
     init(model: ReadoutModel = ReadoutModel.shared()) {
         self.model = model
@@ -66,6 +66,7 @@ final class ReadoutStore {
         hotline = model.hotline()
         copiedIsScript = model.copiedIsScript()
         copiedIsAll = model.copiedIsAll()
+        exprContactsIsEmpty = model.exprContactsIsEmpty()
         exprSelfPhotoIsEmpty = model.exprSelfPhotoIsEmpty()
         exprLastSeenIsSome = model.exprLastSeenIsSome()
         exprNotChipsIsEmptyOrNotMarksIsEmpty = model.exprNotChipsIsEmptyOrNotMarksIsEmpty()
@@ -73,7 +74,6 @@ final class ReadoutStore {
         exprMedicalIsEmpty = model.exprMedicalIsEmpty()
         exprCommunicationIsEmpty = model.exprCommunicationIsEmpty()
         exprNotDevicesIsEmptyOrSelfHasHotline = model.exprNotDevicesIsEmptyOrSelfHasHotline()
-        exprContactsIsEmpty = model.exprContactsIsEmpty()
         applyChips()
         applyMarks()
         applyMedical()
@@ -149,6 +149,9 @@ final class ReadoutStore {
             case "copied_is_all":
                 let copiedIsAll = model.copiedIsAll()
                 if copiedIsAll != self.copiedIsAll { self.copiedIsAll = copiedIsAll }
+            case "expr_contacts_is_empty":
+                let exprContactsIsEmpty = model.exprContactsIsEmpty()
+                if exprContactsIsEmpty != self.exprContactsIsEmpty { self.exprContactsIsEmpty = exprContactsIsEmpty }
             case "expr_self_photo_is_empty":
                 let exprSelfPhotoIsEmpty = model.exprSelfPhotoIsEmpty()
                 if exprSelfPhotoIsEmpty != self.exprSelfPhotoIsEmpty { self.exprSelfPhotoIsEmpty = exprSelfPhotoIsEmpty }
@@ -170,9 +173,6 @@ final class ReadoutStore {
             case "expr_not_devices_is_empty_or_self_has_hotline":
                 let exprNotDevicesIsEmptyOrSelfHasHotline = model.exprNotDevicesIsEmptyOrSelfHasHotline()
                 if exprNotDevicesIsEmptyOrSelfHasHotline != self.exprNotDevicesIsEmptyOrSelfHasHotline { self.exprNotDevicesIsEmptyOrSelfHasHotline = exprNotDevicesIsEmptyOrSelfHasHotline }
-            case "expr_contacts_is_empty":
-                let exprContactsIsEmpty = model.exprContactsIsEmpty()
-                if exprContactsIsEmpty != self.exprContactsIsEmpty { self.exprContactsIsEmpty = exprContactsIsEmpty }
             default:
                 break
             }
@@ -321,7 +321,7 @@ struct ReadoutScreen: View {
             }
                 .padding(.trailing, 44)
                 .padding(12)
-            ReadoutPart10(store: store)
+            ReadoutPart9(store: store)
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Tokens.background)
@@ -344,11 +344,11 @@ private struct ReadoutPart1: View {
                     Image(systemName: "phone.connection.fill")
                         .resizable()
                         .scaledToFit()
-                        .frame(width: 14, height: 14)
-                        .foregroundStyle(Tokens.success)
+                        .frame(width: 16, height: 16)
+                        .foregroundStyle(Tokens.primaryText)
                         .accessibilityHidden(true)
                     Text(translated("readout:sections.script.label"))
-                        .foregroundStyle(Tokens.success)
+                        .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.section)
                         .textCase(.uppercase)
                 }
@@ -360,6 +360,7 @@ private struct ReadoutPart1: View {
                     .foregroundStyle(Tokens.textSecondary)
                     .accessibilityHidden(true)
             }
+                .padding(.vertical, 12)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .twinTappable(in: Rectangle()) { store.model.toggleScript() }
                 .accessibilityIdentifier("readout-script-toggle")
@@ -367,84 +368,39 @@ private struct ReadoutPart1: View {
                 Text(translated("readout:sections.script.hint"))
                     .foregroundStyle(Tokens.textSecondary)
                     .twinFont(Tokens.caption)
+                    .padding(EdgeInsets(top: 2, leading: 0, bottom: 4, trailing: 0))
                 Text(store.script)
                     .foregroundStyle(Tokens.text)
-                    .twinFont(Tokens.modalText)
+                    .twinFont(Tokens.bodyLarge)
                     .accessibilityIdentifier("readout-script-text")
                 if store.hasMissing {
-                    Text(store.missing)
-                        .foregroundStyle(Tokens.warning)
-                        .twinFont(Tokens.caption)
-                        .accessibilityIdentifier("readout-script-missing")
+                    HStack(alignment: .top, spacing: 8) {
+                        Image(systemName: "info.circle.fill")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 18, height: 18)
+                            .foregroundStyle(Tokens.warning)
+                            .accessibilityHidden(true)
+                            .padding(.top, 3)
+                        Text(store.missing)
+                            .foregroundStyle(Tokens.text)
+                            .twinFont(Tokens.body, weight: .medium)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .accessibilityIdentifier("readout-script-missing")
+                    }
+                        .padding(12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.calloutBg))
+                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.calloutBorder, lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
                         .padding(.top, 12)
                 }
             } else {
                 Text(translated("readout:sections.script.collapsed"))
                     .foregroundStyle(Tokens.textSecondary)
                     .twinFont(Tokens.caption)
+                    .padding(EdgeInsets(top: 2, leading: 0, bottom: 4, trailing: 0))
             }
-        }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 0.5))
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-    }
-}
-
-/// ReadoutScreen's piece with `readout-photo`.
-private struct ReadoutPart2: View {
-    var store: ReadoutStore
-
-    var body: some View {
-        HStack(spacing: 12) {
-            if !store.exprSelfPhotoIsEmpty {
-                VStack(alignment: .center, spacing: 0) {
-                    TwinPhoto(path: store.photo, size: 80, shape: Rectangle(), label: nil)
-                        .accessibilityElement(children: .contain)
-                        .accessibilityIdentifier("readout-photo")
-                }
-                    .frame(width: 80, height: 80)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-            }
-            if store.exprSelfPhotoIsEmpty {
-                Image(systemName: "person.fill")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 36, height: 36)
-                    .foregroundStyle(Tokens.primary)
-                    .accessibilityHidden(true)
-                    .frame(width: 80, height: 80)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primaryLight))
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-            }
-            VStack(alignment: .leading, spacing: 4) {
-                Text(store.name)
-                    .foregroundStyle(Tokens.text)
-                    .twinFont(Tokens.headline)
-                    .lineLimit(1)
-                if store.hasNickname {
-                    Text(store.goesBy)
-                        .foregroundStyle(Tokens.textSecondary)
-                        .italic()
-                        .twinFont(Tokens.body)
-                        .lineLimit(1)
-                }
-                if store.hasDob {
-                    HStack(spacing: 4) {
-                        Image(systemName: "calendar")
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 12, height: 12)
-                            .foregroundStyle(Tokens.textSecondary)
-                            .accessibilityHidden(true)
-                        Text(store.dob)
-                            .foregroundStyle(Tokens.textSecondary)
-                            .twinFont(Tokens.caption)
-                    }
-                }
-            }
-                .frame(maxWidth: .infinity, alignment: .leading)
         }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -474,15 +430,16 @@ private struct ReadoutSection<Content: View>: View {
                 Image(systemName: symbol)
                     .resizable()
                     .scaledToFit()
-                    .frame(width: 14, height: 14)
-                    .foregroundStyle(Tokens.primary)
+                    .frame(width: 16, height: 16)
+                    .foregroundStyle(Tokens.primaryText)
                     .accessibilityHidden(true)
                 Text(heading)
-                    .foregroundStyle(Tokens.primary)
+                    .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.section)
                     .textCase(.uppercase)
             }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.bottom, 4)
             content
         }
             .padding(16)
@@ -494,7 +451,118 @@ private struct ReadoutSection<Content: View>: View {
 }
 
 /// ReadoutScreen's piece.
+private struct ReadoutPart3: View {
+    var store: ReadoutStore
+
+    var body: some View {
+        ReadoutSection(
+            store: store,
+            symbol: "phone.fill",
+            heading: translated("readout:contacts.title"),
+            content: {
+                ForEach(Array(store.contacts.enumerated()), id: \.offset) { index, contact in
+                    Rectangle().fill(Tokens.border).frame(height: 1)
+                        .padding(.bottom, 8)
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(contact.name)
+                                .foregroundStyle(Tokens.text)
+                                .twinFont(Tokens.bodyBold)
+                            Text(contact.detail)
+                                .foregroundStyle(Tokens.textSecondary)
+                                .twinFont(Tokens.caption)
+                        }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        HStack(spacing: 8) {
+                            Image(systemName: "phone.fill")
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 20, height: 20)
+                                .foregroundStyle(Tokens.onStatus)
+                                .accessibilityHidden(true)
+                            Text(contact.phone)
+                                .foregroundStyle(Tokens.onStatus)
+                                .twinFont(Tokens.bodyLarge, weight: .bold)
+                        }
+                            .padding(.horizontal, 16).padding(.vertical, 14)
+                            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.success))
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                            .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.callContact(index: UInt32(index)) }
+                            .accessibilityLabel(contact.callLabel)
+                            .accessibilityIdentifier(contact.tag)
+                            .layoutPriority(1)
+                    }
+                }
+            }
+        )
+    }
+}
+
+/// ReadoutScreen's piece with `readout-photo`.
 private struct ReadoutPart4: View {
+    var store: ReadoutStore
+
+    var body: some View {
+        HStack(spacing: 12) {
+            if !store.exprSelfPhotoIsEmpty {
+                VStack(alignment: .center, spacing: 0) {
+                    TwinPhoto(path: store.photo, size: 80, shape: Rectangle(), label: nil)
+                        .accessibilityElement(children: .contain)
+                        .accessibilityIdentifier("readout-photo")
+                }
+                    .frame(width: 80, height: 80)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+            }
+            if store.exprSelfPhotoIsEmpty {
+                Image(systemName: "person.fill")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 36, height: 36)
+                    .foregroundStyle(Tokens.primaryText)
+                    .accessibilityHidden(true)
+                    .frame(width: 80, height: 80)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primaryLight))
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(store.name)
+                    .foregroundStyle(Tokens.text)
+                    .twinFont(Tokens.headline)
+                    .lineLimit(1)
+                if store.hasNickname {
+                    Text(store.goesBy)
+                        .foregroundStyle(Tokens.textSecondary)
+                        .italic()
+                        .twinFont(Tokens.body)
+                        .lineLimit(1)
+                }
+                if store.hasDob {
+                    HStack(spacing: 4) {
+                        Image(systemName: "calendar")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 12, height: 12)
+                            .foregroundStyle(Tokens.textSecondary)
+                            .accessibilityHidden(true)
+                        Text(store.dob)
+                            .foregroundStyle(Tokens.textSecondary)
+                            .twinFont(Tokens.caption)
+                    }
+                        .padding(.top, 2)
+                }
+            }
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 0.5))
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+    }
+}
+
+/// ReadoutScreen's piece.
+private struct ReadoutPart5: View {
     var store: ReadoutStore
 
     var body: some View {
@@ -516,14 +584,16 @@ private struct ReadoutPart4: View {
                                     .lineLimit(1)
                             }
                                 .padding(.horizontal, 12).padding(.vertical, 8)
+                                .frame(minWidth: 80)
                                 .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.surfaceVariant))
                                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 0.5))
                                 .clipShape(RoundedRectangle(cornerRadius: 8))
                         }
                     }
+                        .padding(.bottom, 4)
                 }
                 if store.needsVehicle {
-                    HStack(spacing: 8) {
+                    HStack(alignment: .top, spacing: 8) {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .resizable()
                             .scaledToFit()
@@ -533,13 +603,14 @@ private struct ReadoutPart4: View {
                         Text(store.vehicleNote)
                             .foregroundStyle(Tokens.warningText)
                             .twinFont(Tokens.field)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
                         .padding(12)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.paletteAmber500A82))
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.paletteAmber500A25, lineWidth: 1))
                         .clipShape(RoundedRectangle(cornerRadius: 12))
-                        .padding(.top, 12)
+                        .padding(.top, 8)
                 }
                 ForEach(Array(store.marks.enumerated()), id: \.offset) { _, row in
                     VStack(alignment: .leading, spacing: 0) {
@@ -582,15 +653,16 @@ private struct ReadoutSection2<Content: View>: View {
                 Image(systemName: symbol)
                     .resizable()
                     .scaledToFit()
-                    .frame(width: 14, height: 14)
+                    .frame(width: 16, height: 16)
                     .foregroundStyle(Tokens.error)
                     .accessibilityHidden(true)
                 Text(heading)
-                    .foregroundStyle(Tokens.error)
+                    .foregroundStyle(Tokens.text)
                     .twinFont(Tokens.section)
                     .textCase(.uppercase)
             }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.bottom, 4)
             content
         }
             .padding(16)
@@ -602,7 +674,7 @@ private struct ReadoutSection2<Content: View>: View {
 }
 
 /// ReadoutScreen's piece with `readout-medicalert-hotline`.
-private struct ReadoutPart6: View {
+private struct ReadoutPart7: View {
     var store: ReadoutStore
 
     var body: some View {
@@ -653,96 +725,8 @@ private struct ReadoutPart6: View {
     }
 }
 
-/// The `Section` component, as ReadoutScreen uses it.
-private struct ReadoutSection3<Content: View>: View {
-    var store: ReadoutStore
-    var symbol: String
-    var heading: String
-    var content: Content
-
-    init(store: ReadoutStore, symbol: String, heading: String, @ViewBuilder content: () -> Content) {
-        self.store = store
-        self.symbol = symbol
-        self.heading = heading
-        self.content = content()
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 4) {
-                Image(systemName: symbol)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 14, height: 14)
-                    .foregroundStyle(Tokens.success)
-                    .accessibilityHidden(true)
-                Text(heading)
-                    .foregroundStyle(Tokens.success)
-                    .twinFont(Tokens.section)
-                    .textCase(.uppercase)
-            }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            content
-        }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 0.5))
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-    }
-}
-
-/// ReadoutScreen's piece.
-private struct ReadoutPart8: View {
-    var store: ReadoutStore
-
-    var body: some View {
-        ReadoutSection3(
-            store: store,
-            symbol: "phone.fill",
-            heading: translated("readout:contacts.title"),
-            content: {
-                ForEach(Array(store.contacts.enumerated()), id: \.offset) { index, contact in
-                    Rectangle().fill(Tokens.border).frame(height: 1)
-                        .padding(.bottom, 12)
-                    HStack(spacing: 12) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(contact.name)
-                                .foregroundStyle(Tokens.text)
-                                .twinFont(Tokens.bodyBold)
-                                .lineLimit(1)
-                            Text(contact.detail)
-                                .foregroundStyle(Tokens.textSecondary)
-                                .twinFont(Tokens.caption)
-                                .lineLimit(1)
-                        }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        HStack(spacing: 4) {
-                            Image(systemName: "phone.fill")
-                                .resizable()
-                                .scaledToFit()
-                                .frame(width: 14, height: 14)
-                                .foregroundStyle(Tokens.onStatus)
-                                .accessibilityHidden(true)
-                            Text(contact.phone)
-                                .foregroundStyle(Tokens.onStatus)
-                                .twinFont(Tokens.bodyBold)
-                        }
-                            .padding(.horizontal, 12).padding(.vertical, 8)
-                            .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.success))
-                            .clipShape(RoundedRectangle(cornerRadius: 8))
-                            .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.callContact(index: UInt32(index)) }
-                            .accessibilityIdentifier(contact.tag)
-                            .layoutPriority(1)
-                    }
-                }
-            }
-        )
-    }
-}
-
 /// ReadoutScreen's piece with `readout-copy-script`.
-private struct ReadoutPart9: View {
+private struct ReadoutPart8: View {
     var store: ReadoutStore
 
     var body: some View {
@@ -772,9 +756,9 @@ private struct ReadoutPart9: View {
             }
                 .padding(.vertical, 12)
                 .frame(maxWidth: .infinity, alignment: .center)
-                .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.primary))
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-                .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.copyScript() }
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.copyScript() }
                 .accessibilityIdentifier("readout-copy-script")
             HStack(spacing: 8) {
                 if store.copiedIsAll {
@@ -801,35 +785,45 @@ private struct ReadoutPart9: View {
             }
                 .padding(.vertical, 12)
                 .frame(maxWidth: .infinity, alignment: .center)
-                .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.surface))
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.border, lineWidth: 1))
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-                .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.copyAll() }
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.copyAll() }
                 .accessibilityIdentifier("readout-copy-all")
         }
     }
 }
 
 /// ReadoutScreen's piece with `readout-call-911`.
-private struct ReadoutPart10: View {
+private struct ReadoutPart9: View {
     var store: ReadoutStore
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                Text(translated("readout:callButton"))
-                    .foregroundStyle(Tokens.onStatus)
-                    .twinFont(Tokens.bodyLarge, weight: .bold)
-                    .multilineTextAlignment(.center)
+                HStack(spacing: 8) {
+                    Image(systemName: "phone.fill")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 22, height: 22)
+                        .foregroundStyle(Tokens.onStatus)
+                        .accessibilityHidden(true)
+                    Text(translated("readout:callButton"))
+                        .foregroundStyle(Tokens.onStatus)
+                        .twinFont(Tokens.bodyLarge, weight: .bold)
+                }
                     .padding(.vertical, 16)
                     .frame(maxWidth: .infinity, alignment: .center)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.errorDark))
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.emergencyActive))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     .shadow(color: .black.opacity(0.12), radius: 2, y: 1)
                     .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.call911() }
                     .accessibilityIdentifier("readout-call-911")
                 ReadoutPart1(store: store)
-                ReadoutPart2(store: store)
+                if !store.exprContactsIsEmpty {
+                    ReadoutPart3(store: store)
+                }
+                ReadoutPart4(store: store)
                 if store.exprLastSeenIsSome {
                     ReadoutSection(
                         store: store,
@@ -854,9 +848,9 @@ private struct ReadoutPart10: View {
                     )
                 }
                 if store.exprNotChipsIsEmptyOrNotMarksIsEmpty {
-                    ReadoutPart4(store: store)
+                    ReadoutPart5(store: store)
                 }
-                HStack(spacing: 8) {
+                HStack(alignment: .top, spacing: 8) {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .resizable()
                         .scaledToFit()
@@ -866,6 +860,7 @@ private struct ReadoutPart10: View {
                     Text(translated("readout:wearingCard"))
                         .foregroundStyle(Tokens.warningText)
                         .twinFont(Tokens.field)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -923,12 +918,9 @@ private struct ReadoutPart10: View {
                     )
                 }
                 if store.exprNotDevicesIsEmptyOrSelfHasHotline {
-                    ReadoutPart6(store: store)
+                    ReadoutPart7(store: store)
                 }
-                if !store.exprContactsIsEmpty {
-                    ReadoutPart8(store: store)
-                }
-                ReadoutPart9(store: store)
+                ReadoutPart8(store: store)
                 VStack(alignment: .leading, spacing: 8) {
                     Text(translated("readout:silverAlert.title"))
                         .foregroundStyle(Tokens.silverTitle)

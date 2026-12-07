@@ -87,6 +87,8 @@ error_fill = { light = "red.600", on = "on_status" }
 error_dark = { light = "red.700", on = "on_status" }
 success = { light = "green.700", on = "on_status" }
 warning_fill = { light = "amber.700", on = "on_status" }
+# A medium-risk place's badge and choice: palette.semantic's warning, as the native places screen.
+caution = "amber.500"
 # Home's emergency button (errorDark, idle or running) and its running sweep (error).
 emergency_idle = { light = "red.700", on = "on_status" }
 emergency_active = { light = "red.700", on = "on_status" }
@@ -99,6 +101,11 @@ warning = { light = "amber.700", dark = "amber.400" }
 # this in", not as an error.
 tertiary_container = { light = "day.tertiary_container", dark = "night.tertiary_container" }
 on_tertiary_container = { light = "day.on_tertiary_container", dark = "night.on_tertiary_container" }
+# The danger card (Delete Account): the card washed with error at 8% (#DC2626 over white,
+# #F87171 over dark mode's card, composited: a fill can't be see-through over the page), and
+# edged in error at 50%.
+danger_card = { light = "#FCEEEE", dark = "#372C2C" }
+danger_border = { light = "red.600@50%", dark = "red.400@50%" }
 clear = "#00000000"
 # What dims the screen under the emergency's dialogs (design tokens' overlay).
 overlay = { light = "black@40%", dark = "black@60%" }
@@ -116,7 +123,10 @@ tips_bg = { light = "purple.50", dark = "purple.900@37.6%" }
 tips_border = { light = "purple.100", dark = "purple.700" }
 tips_title = { light = "purple.800", dark = "purple.200" }
 tips_text = { light = "purple.700", dark = "purple.300" }
-# Readout: the amber notes, the Silver Alert card.
+# Readout: the script's "add for a stronger script" callout (warning at 12%, edged at 50%), the
+# amber notes, the Silver Alert card.
+callout_bg = { light = "amber.700@12%", dark = "amber.400@12%" }
+callout_border = { light = "amber.700@50%", dark = "amber.400@50%" }
 warning_text = { light = "neutral.700", dark = "gold.100" }
 silver_bg = { light = "gold.100", dark = "purple.900" }
 silver_border = { light = "gold.300", dark = "purple.700" }
@@ -170,8 +180,9 @@ action = { size = 18, line = 24, weight = "semibold" }
 step_text = { size = 16, line = 20 }
 tips = { size = 16, line = 24 }
 modal_text = { size = 16, line = 22 }
-section = { size = 12, line = 24, weight = "semibold", tracking = 0.5 }
-info_label = { size = 13, line = 18, tracking = 0.5 }
+# Readout: a card's title (label on body's 24 line), an info row's label (caption, 0.5 apart).
+section = { size = 14, line = 24, weight = "semibold", tracking = 0.5 }
+info_label = { size = 14, line = 20, tracking = 0.5 }
 # Contacts' "IN ALERT CIRCLE" badge.
 badge = { size = 10, line = 12, weight = "bold", tracking = 0.5 }
 

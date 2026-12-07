@@ -9,46 +9,45 @@ final class SettingsStore {
     static let shared = SettingsStore()
 
     let model: SettingsModel
-    private(set) var deviceId: String
     private(set) var devMode: Bool
     private(set) var deleting: Bool
     private(set) var exactAlarmsOff: Bool
     private(set) var deleteWords: String
     private(set) var version: String
+    private(set) var shortDeviceId: String
+    private(set) var deviceIdLabel: String
+    private(set) var platformWords: String
+    private(set) var themeWords: String
+    private(set) var schema: String
     private(set) var themeIsSystem: Bool
     private(set) var themeIsLight: Bool
     private(set) var themeIsDark: Bool
     private(set) var languageIsEn: Bool
     private(set) var languageIsEs: Bool
-    private(set) var exprStdEnvConstsOs: String
-    private(set) var exprIfTwinuiPlatformDarkModeDarkElse: String
-    private(set) var exprSchemaVersion: String
 
     init(model: SettingsModel = SettingsModel.shared()) {
         self.model = model
-        deviceId = model.deviceId()
         devMode = model.devMode()
         deleting = model.deleting()
         exactAlarmsOff = model.exactAlarmsOff()
         deleteWords = model.deleteWords()
         version = model.version()
+        shortDeviceId = model.shortDeviceId()
+        deviceIdLabel = model.deviceIdLabel()
+        platformWords = model.platformWords()
+        themeWords = model.themeWords()
+        schema = model.schema()
         themeIsSystem = model.themeIsSystem()
         themeIsLight = model.themeIsLight()
         themeIsDark = model.themeIsDark()
         languageIsEn = model.languageIsEn()
         languageIsEs = model.languageIsEs()
-        exprStdEnvConstsOs = model.exprStdEnvConstsOs()
-        exprIfTwinuiPlatformDarkModeDarkElse = model.exprIfTwinuiPlatformDarkModeDarkElse()
-        exprSchemaVersion = model.exprSchemaVersion()
         model.observe(observer: SettingsObserverRelay { [weak self] names in self?.refresh(names) })
     }
 
     func refresh(_ names: [String]) {
         for name in names {
             switch name {
-            case "device_id":
-                let deviceId = model.deviceId()
-                if deviceId != self.deviceId { self.deviceId = deviceId }
             case "dev_mode":
                 let devMode = model.devMode()
                 if devMode != self.devMode { self.devMode = devMode }
@@ -64,6 +63,21 @@ final class SettingsStore {
             case "version":
                 let version = model.version()
                 if version != self.version { self.version = version }
+            case "short_device_id":
+                let shortDeviceId = model.shortDeviceId()
+                if shortDeviceId != self.shortDeviceId { self.shortDeviceId = shortDeviceId }
+            case "device_id_label":
+                let deviceIdLabel = model.deviceIdLabel()
+                if deviceIdLabel != self.deviceIdLabel { self.deviceIdLabel = deviceIdLabel }
+            case "platform_words":
+                let platformWords = model.platformWords()
+                if platformWords != self.platformWords { self.platformWords = platformWords }
+            case "theme_words":
+                let themeWords = model.themeWords()
+                if themeWords != self.themeWords { self.themeWords = themeWords }
+            case "schema":
+                let schema = model.schema()
+                if schema != self.schema { self.schema = schema }
             case "theme_is_system":
                 let themeIsSystem = model.themeIsSystem()
                 if themeIsSystem != self.themeIsSystem { self.themeIsSystem = themeIsSystem }
@@ -79,15 +93,6 @@ final class SettingsStore {
             case "language_is_es":
                 let languageIsEs = model.languageIsEs()
                 if languageIsEs != self.languageIsEs { self.languageIsEs = languageIsEs }
-            case "expr_std_env_consts_os":
-                let exprStdEnvConstsOs = model.exprStdEnvConstsOs()
-                if exprStdEnvConstsOs != self.exprStdEnvConstsOs { self.exprStdEnvConstsOs = exprStdEnvConstsOs }
-            case "expr_if_twinui_platform_dark_mode_dark_else":
-                let exprIfTwinuiPlatformDarkModeDarkElse = model.exprIfTwinuiPlatformDarkModeDarkElse()
-                if exprIfTwinuiPlatformDarkModeDarkElse != self.exprIfTwinuiPlatformDarkModeDarkElse { self.exprIfTwinuiPlatformDarkModeDarkElse = exprIfTwinuiPlatformDarkModeDarkElse }
-            case "expr_schema_version":
-                let exprSchemaVersion = model.exprSchemaVersion()
-                if exprSchemaVersion != self.exprSchemaVersion { self.exprSchemaVersion = exprSchemaVersion }
             default:
                 break
             }
@@ -140,7 +145,7 @@ struct SettingsScreen: View {
             }
                 .padding(.trailing, 44)
                 .padding(12)
-            SettingsPart7(store: store)
+            SettingsPart6(store: store)
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Tokens.background)
@@ -204,11 +209,14 @@ private struct SettingsPart2: View {
     var body: some View {
         HStack(spacing: 12) {
             VStack(alignment: .center, spacing: 4) {
-                Text("📱")
-                    .foregroundStyle(Tokens.text)
-                    .twinFont(Tokens.emojiLarge)
+                Image(systemName: "gearshape")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 24, height: 24)
+                    .foregroundStyle((store.themeIsSystem ? Tokens.primaryText : Tokens.textSecondary))
+                    .accessibilityHidden(true)
                 Text(translated("settings:themeOptions.system"))
-                    .foregroundStyle((store.themeIsSystem ? Tokens.tint : Tokens.text))
+                    .foregroundStyle((store.themeIsSystem ? Tokens.primaryText : Tokens.text))
                     .twinFont(Tokens.option, weight: (store.themeIsSystem ? UIFont.Weight.semibold : UIFont.Weight.regular))
             }
                 .padding(.vertical, 16)
@@ -219,11 +227,14 @@ private struct SettingsPart2: View {
                 .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.chooseSystem() }
                 .accessibilityIdentifier("settings-theme-system")
             VStack(alignment: .center, spacing: 4) {
-                Text("☀️")
-                    .foregroundStyle(Tokens.text)
-                    .twinFont(Tokens.emojiLarge)
+                Image(systemName: "sun.max.fill")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 24, height: 24)
+                    .foregroundStyle((store.themeIsLight ? Tokens.primaryText : Tokens.textSecondary))
+                    .accessibilityHidden(true)
                 Text(translated("settings:themeOptions.light"))
-                    .foregroundStyle((store.themeIsLight ? Tokens.tint : Tokens.text))
+                    .foregroundStyle((store.themeIsLight ? Tokens.primaryText : Tokens.text))
                     .twinFont(Tokens.option, weight: (store.themeIsLight ? UIFont.Weight.semibold : UIFont.Weight.regular))
             }
                 .padding(.vertical, 16)
@@ -234,11 +245,14 @@ private struct SettingsPart2: View {
                 .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.chooseLight() }
                 .accessibilityIdentifier("settings-theme-light")
             VStack(alignment: .center, spacing: 4) {
-                Text("🌙")
-                    .foregroundStyle(Tokens.text)
-                    .twinFont(Tokens.emojiLarge)
+                Image(systemName: "moon.fill")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 24, height: 24)
+                    .foregroundStyle((store.themeIsDark ? Tokens.primaryText : Tokens.textSecondary))
+                    .accessibilityHidden(true)
                 Text(translated("settings:themeOptions.dark"))
-                    .foregroundStyle((store.themeIsDark ? Tokens.tint : Tokens.text))
+                    .foregroundStyle((store.themeIsDark ? Tokens.primaryText : Tokens.text))
                     .twinFont(Tokens.option, weight: (store.themeIsDark ? UIFont.Weight.semibold : UIFont.Weight.regular))
             }
                 .padding(.vertical, 16)
@@ -252,101 +266,12 @@ private struct SettingsPart2: View {
     }
 }
 
-/// The `SettingsCard` component, as SettingsScreen uses it.
-private struct SettingsSettingsCard2<Content: View>: View {
-    var store: SettingsStore
-    var symbol: String
-    var heading: String
-    var words: String
-    var content: Content
-
-    init(store: SettingsStore, symbol: String, heading: String, words: String, @ViewBuilder content: () -> Content) {
-        self.store = store
-        self.symbol = symbol
-        self.heading = heading
-        self.words = words
-        self.content = content()
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                Image(systemName: symbol)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 20, height: 20)
-                    .foregroundStyle(Tokens.error)
-                    .accessibilityHidden(true)
-                Text(heading)
-                    .foregroundStyle(Tokens.text)
-                    .twinFont(Tokens.subtitle)
-            }
-                .padding(.bottom, 8)
-            Text(words)
-                .foregroundStyle(Tokens.textSecondary)
-                .twinFont(Tokens.body)
-                .padding(.bottom, 16)
-            content
-        }
-            .padding(17)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-    }
-}
-
-/// The `SettingsCard` component, as SettingsScreen uses it.
-private struct SettingsSettingsCard3<Content: View>: View {
-    var store: SettingsStore
-    var symbol: String
-    var heading: String
-    var words: String
-    var content: Content
-
-    init(store: SettingsStore, symbol: String, heading: String, words: String, @ViewBuilder content: () -> Content) {
-        self.store = store
-        self.symbol = symbol
-        self.heading = heading
-        self.words = words
-        self.content = content()
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                Image(systemName: symbol)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 20, height: 20)
-                    .foregroundStyle(Tokens.text)
-                    .accessibilityHidden(true)
-                Text(heading)
-                    .foregroundStyle(Tokens.text)
-                    .twinFont(Tokens.subtitle)
-            }
-                .padding(.bottom, 8)
-            Text(words)
-                .foregroundStyle(Tokens.textSecondary)
-                .twinFont(Tokens.body)
-                .padding(.bottom, 16)
-            content
-        }
-            .padding(17)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-            .padding(.top, 28)
-    }
-}
-
 /// SettingsScreen's piece with `settings-language-en`.
-private struct SettingsPart5: View {
+private struct SettingsPart3: View {
     var store: SettingsStore
 
     var body: some View {
-        SettingsSettingsCard3(
+        SettingsSettingsCard(
             store: store,
             symbol: "wrench.fill",
             heading: translated("settings:sections.devTools.title"),
@@ -370,7 +295,7 @@ private struct SettingsPart5: View {
                     .padding(.bottom, 16)
                 HStack(spacing: 12) {
                     Text("English")
-                        .foregroundStyle((store.languageIsEn ? Tokens.tint : Tokens.text))
+                        .foregroundStyle((store.languageIsEn ? Tokens.primaryText : Tokens.text))
                         .twinFont(Tokens.option, weight: (store.languageIsEn ? UIFont.Weight.semibold : UIFont.Weight.regular))
                         .multilineTextAlignment(.center)
                         .padding(.vertical, 16)
@@ -381,7 +306,7 @@ private struct SettingsPart5: View {
                         .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.chooseEnglish() }
                         .accessibilityIdentifier("settings-language-en")
                     Text("Español")
-                        .foregroundStyle((store.languageIsEs ? Tokens.tint : Tokens.text))
+                        .foregroundStyle((store.languageIsEs ? Tokens.primaryText : Tokens.text))
                         .twinFont(Tokens.option, weight: (store.languageIsEs ? UIFont.Weight.semibold : UIFont.Weight.regular))
                         .multilineTextAlignment(.center)
                         .padding(.vertical, 16)
@@ -397,109 +322,139 @@ private struct SettingsPart5: View {
     }
 }
 
-/// SettingsScreen's piece with `settings-version`.
-private struct SettingsPart6: View {
+/// SettingsScreen's piece with `settings-device-id`.
+private struct SettingsPart4: View {
     var store: SettingsStore
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(translated("settings:sections.about.title"))
-                .foregroundStyle(Tokens.text)
-                .twinFont(Tokens.subtitle)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(translated("settings:sections.about.app"))
-                    .foregroundStyle(Tokens.textSecondary)
-                    .twinFont(Tokens.caption)
-                    .padding(.bottom, 2)
-                Text(translated("home:appTitle"))
-                    .foregroundStyle(Tokens.text)
-                    .twinFont(Tokens.body)
-                    .padding(.bottom, 8)
-                Rectangle().fill(Tokens.border).frame(height: 1)
-            }
-                .padding(.top, 8)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(translated("settings:sections.about.version"))
-                    .foregroundStyle(Tokens.textSecondary)
-                    .twinFont(Tokens.caption)
-                    .padding(.bottom, 2)
-                Text(store.version)
-                    .foregroundStyle(Tokens.text)
-                    .twinFont(Tokens.body)
-                    .accessibilityIdentifier("settings-version-value")
-                    .padding(.bottom, 8)
-                Rectangle().fill(Tokens.border).frame(height: 1)
-            }
-                .padding(.top, 8)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .twinTappable(in: Rectangle()) { store.model.versionTapped() }
-                .accessibilityIdentifier("settings-version")
-            VStack(alignment: .leading, spacing: 0) {
+            Text(translated("settings:sections.about.diagnostics"))
+                .foregroundStyle(Tokens.textSecondary)
+                .twinFont(Tokens.caption, weight: .semibold, tracking: 0.8)
+                .textCase(.uppercase)
+                .padding(.bottom, 4)
+            HStack(spacing: 8) {
                 Text(translated("settings:sections.about.platform"))
                     .foregroundStyle(Tokens.textSecondary)
-                    .twinFont(Tokens.caption)
-                    .padding(.bottom, 2)
-                Text(store.exprStdEnvConstsOs)
+                    .twinFont(Tokens.label, weight: .medium, tracking: 0)
+                    .frame(minWidth: 120)
+                    .layoutPriority(1)
+                Text(store.platformWords)
                     .foregroundStyle(Tokens.text)
-                    .twinFont(Tokens.body)
-                    .padding(.bottom, 8)
-                Rectangle().fill(Tokens.border).frame(height: 1)
+                    .twinFont(Tokens.label, tracking: 0)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-                .padding(.top, 8)
-            VStack(alignment: .leading, spacing: 0) {
+                .padding(.vertical, 10)
+            HStack(spacing: 8) {
                 Text(translated("settings:sections.about.theme"))
                     .foregroundStyle(Tokens.textSecondary)
-                    .twinFont(Tokens.caption)
-                    .padding(.bottom, 2)
-                Text(store.exprIfTwinuiPlatformDarkModeDarkElse)
+                    .twinFont(Tokens.label, weight: .medium, tracking: 0)
+                    .frame(minWidth: 120)
+                    .layoutPriority(1)
+                Text(store.themeWords)
                     .foregroundStyle(Tokens.text)
-                    .twinFont(Tokens.body)
-                    .padding(.bottom, 8)
-                Rectangle().fill(Tokens.border).frame(height: 1)
+                    .twinFont(Tokens.label, tracking: 0)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-                .padding(.top, 8)
+                .padding(.vertical, 10)
             if store.devMode {
-                VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 8) {
                     Text(translated("settings:sections.about.dbSchema"))
                         .foregroundStyle(Tokens.textSecondary)
-                        .twinFont(Tokens.caption)
-                        .padding(.bottom, 2)
-                    Text(store.exprSchemaVersion)
+                        .twinFont(Tokens.label, weight: .medium, tracking: 0)
+                        .frame(minWidth: 120)
+                        .layoutPriority(1)
+                    Text(store.schema)
                         .foregroundStyle(Tokens.text)
-                        .twinFont(Tokens.body)
-                        .padding(.bottom, 8)
-                    Rectangle().fill(Tokens.border).frame(height: 1)
+                        .twinFont(Tokens.label, tracking: 0)
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                    .padding(.top, 8)
+                    .padding(.vertical, 10)
             }
-            VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
                 Text(translated("settings:sections.about.deviceId"))
                     .foregroundStyle(Tokens.textSecondary)
-                    .twinFont(Tokens.caption)
-                    .padding(.bottom, 2)
-                Text(store.deviceId)
+                    .twinFont(Tokens.label, weight: .medium, tracking: 0)
+                    .frame(minWidth: 120)
+                    .layoutPriority(1)
+                Text(store.shortDeviceId)
                     .foregroundStyle(Tokens.text)
-                    .twinFont(Tokens.body)
+                    .twinFont(Tokens.label, tracking: 0)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("settings-device-id-value")
-                    .padding(.bottom, 8)
-                Rectangle().fill(Tokens.border).frame(height: 1)
+                Image(systemName: "doc.on.clipboard.fill")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 18, height: 18)
+                    .foregroundStyle(Tokens.primaryText)
+                    .accessibilityHidden(true)
             }
-                .padding(.top, 8)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 14)
                 .twinTappable(in: Rectangle()) { store.model.copyDeviceId() }
+                .accessibilityLabel(store.deviceIdLabel)
                 .accessibilityIdentifier("settings-device-id")
+        }
+            .padding(.horizontal, 17)
+            .padding(.bottom, 16)
+    }
+}
+
+/// SettingsScreen's piece with `settings-delete-account`.
+private struct SettingsPart5: View {
+    var store: SettingsStore
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                Image(systemName: "trash.fill")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 20, height: 20)
+                    .foregroundStyle(Tokens.error)
+                    .accessibilityHidden(true)
+                Text(translated("settings:sections.deleteAccount.title"))
+                    .foregroundStyle(Tokens.text)
+                    .twinFont(Tokens.subtitle)
+            }
+                .padding(.bottom, 8)
+            Text(translated("settings:sections.deleteAccount.description"))
+                .foregroundStyle(Tokens.textSecondary)
+                .twinFont(Tokens.body)
+                .padding(.bottom, 16)
+            HStack(spacing: 8) {
+                Image(systemName: "trash.fill")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 18, height: 18)
+                    .foregroundStyle(Tokens.error)
+                    .accessibilityHidden(true)
+                Text(store.deleteWords)
+                    .foregroundStyle(Tokens.error)
+                    .twinFont(Tokens.bodyBold)
+            }
+                .padding(.horizontal, 20).padding(.vertical, 12)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.error, lineWidth: 1.5))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .opacity(store.deleting ? 0.5 : 1)
+                .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.deleteAccount() }
+                .accessibilityIdentifier("settings-delete-account")
         }
             .padding(17)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.dangerCard))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.dangerBorder, lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: 12))
-            .padding(.top, 28)
     }
 }
 
 /// SettingsScreen's piece with `settings-theme-system`.
-private struct SettingsPart7: View {
+private struct SettingsPart6: View {
     var store: SettingsStore
 
     var body: some View {
@@ -532,38 +487,52 @@ private struct SettingsPart7: View {
                         }
                     )
                 }
-                SettingsSettingsCard2(
-                    store: store,
-                    symbol: "trash.fill",
-                    heading: translated("settings:sections.deleteAccount.title"),
-                    words: translated("settings:sections.deleteAccount.description"),
-                    content: {
-                        HStack(spacing: 8) {
-                            Image(systemName: "trash.fill")
-                                .resizable()
-                                .scaledToFit()
-                                .frame(width: 18, height: 18)
-                                .foregroundStyle(Tokens.onStatus)
-                                .accessibilityHidden(true)
-                            Text(store.deleteWords)
-                                .foregroundStyle(Tokens.onStatus)
-                                .twinFont(Tokens.bodyBold)
-                        }
-                            .padding(.horizontal, 20).padding(.vertical, 14)
-                            .frame(maxWidth: .infinity, alignment: .center)
-                            .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.error))
-                            .clipShape(RoundedRectangle(cornerRadius: 8))
-                            .opacity(store.deleting ? 0.5 : 1)
-                            .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.deleteAccount() }
-                            .accessibilityIdentifier("settings-delete-account")
-                    }
-                )
                 if store.devMode {
-                    SettingsPart5(store: store)
+                    SettingsPart3(store: store)
                 }
-                SettingsPart6(store: store)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(translated("settings:sections.about.title"))
+                        .foregroundStyle(Tokens.text)
+                        .twinFont(Tokens.subtitle)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(translated("settings:sections.about.app"))
+                            .foregroundStyle(Tokens.textSecondary)
+                            .twinFont(Tokens.caption)
+                            .padding(.bottom, 2)
+                        Text(translated("home:appTitle"))
+                            .foregroundStyle(Tokens.text)
+                            .twinFont(Tokens.body)
+                            .padding(.bottom, 8)
+                        Rectangle().fill(Tokens.border).frame(height: 1)
+                    }
+                        .padding(.top, 8)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(translated("settings:sections.about.version"))
+                            .foregroundStyle(Tokens.textSecondary)
+                            .twinFont(Tokens.caption)
+                            .padding(.bottom, 2)
+                        Text(store.version)
+                            .foregroundStyle(Tokens.text)
+                            .twinFont(Tokens.body)
+                            .accessibilityIdentifier("settings-version-value")
+                    }
+                        .padding(.vertical, 8)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .twinTappable(in: Rectangle()) { store.model.versionTapped() }
+                        .accessibilityIdentifier("settings-version")
+                }
+                    .padding(17)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.surface))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.border, lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                    .padding(.bottom, 28)
+                SettingsPart4(store: store)
+                Rectangle().fill(Tokens.border).frame(height: 1)
+                    .padding(EdgeInsets(top: 8, leading: 0, bottom: 24, trailing: 0))
+                SettingsPart5(store: store)
             }
-                .padding(EdgeInsets(top: 24, leading: 24, bottom: 36, trailing: 24))
+                .padding(EdgeInsets(top: 16, leading: 16, bottom: 32, trailing: 16))
                 .containerRelativeFrame(.horizontal, alignment: .leading)
         }
             .scrollDismissesKeyboard(.interactively)
