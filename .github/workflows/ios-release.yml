@@ -158,7 +158,12 @@ jobs:
           fi
           plutil -extract Entitlements.application-identifier raw "$RUNNER_TEMP/profile.plist"
           security find-identity -v -p codesigning
-          ls -l "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles" "$HOME/Library/MobileDevice/Provisioning Profiles"
+          # Xcode drops a profile whose signature it can't verify ("missing the required UUID
+          # property"); show who signed it and until when.
+          security cms -D -h 1 -i "$PP_PATH" 2>&1 | grep -v -E '^\s*<|^\s*$' | head -20 || true
+          openssl pkcs7 -inform DER -in "$PP_PATH" -print_certs 2>/dev/null \
+            | awk '/subject=|issuer=/' || true
+          head -c 16 "$PP_PATH" | xxd | head -1
         env:
           IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
           IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
