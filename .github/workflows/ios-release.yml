@@ -30,7 +30,7 @@ jobs:
       - name: Check signing secrets
         run: |
           missing=""
-          for name in IOS_CERTIFICATE_BASE64 IOS_CERTIFICATE_PASSWORD IOS_PROVISIONING_PROFILE_BASE64 \
+          for name in IOS_CERTIFICATE_BASE64 IOS_CERTIFICATE_PASSWORD \
                       IOS_TEAM_ID ASC_API_KEY_BASE64 ASC_API_KEY_ID ASC_API_KEY_ISSUER_ID; do
             [ -n "${!name}" ] || missing="$missing $name"
           done
@@ -38,18 +38,6 @@ jobs:
             echo "::error title=iOS signing secrets missing::Missing repository secrets:$missing. Add them under Settings > Secrets and variables > Actions (docs/ios-ci-setup-guide.md, Part C)."
             exit 1
           fi
-
-          printf '%s' "$IOS_PROVISIONING_PROFILE_BASE64" | base64 --decode > "$RUNNER_TEMP/check.mobileprovision"
-          # Xcode drops a profile whose signature doesn't verify ("Failed to load profile ...
-          # missing the required UUID property") and then finds no profile at all.
-          SIGNER=$(security cms -D -h 1 -i "$RUNNER_TEMP/check.mobileprovision" 2>&1 | grep -o 'signer0.status=[A-Za-z]*' || true)
-          echo "Profile signature: ${SIGNER:-unknown}"
-          case "$SIGNER" in
-            *DigestMismatch*|*Invalid*|*NotFound*|*NotTrusted*)
-              echo "::error title=Provisioning profile corrupt::IOS_PROVISIONING_PROFILE_BASE64 doesn't match Apple's signature ($SIGNER). Download the profile again (developer.apple.com > Profiles) and reset the secret (docs/ios-ci-setup-guide.md)."
-              exit 1 ;;
-          esac
-          rm -f "$RUNNER_TEMP/check.mobileprovision"
         env:
           IOS_CERTIFICATE_BASE64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
           IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
@@ -142,11 +130,88 @@ jobs:
           IOS_CERTIFICATE_BASE64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
           IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
 
+      # The App Store profile comes from Apple on every run, through the App Store Connect API
+      # key, so a stale or damaged stored copy can't break signing. IOS_PROVISIONING_PROFILE_BASE64
+      # is only a fallback for when the API can't supply one.
       - name: Install provisioning profile
         run: |
           set -euo pipefail
           PP_PATH="$RUNNER_TEMP/app.mobileprovision"
-          printf '%s' "$IOS_PROVISIONING_PROFILE_BASE64" | base64 --decode > "$PP_PATH"
+          KEY_PATH="$RUNNER_TEMP/asc-profiles.p8"
+          printf '%s' "$ASC_API_KEY_BASE64" | base64 --decode > "$KEY_PATH"
+          chmod 600 "$KEY_PATH"
+          if KEY_PATH="$KEY_PATH" OUT="$PP_PATH" python3 - <<'PY'
+          import base64, json, os, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
+
+          BUNDLE = "com.backtosafety.app"
+          PREFERRED_NAME = "BackToSafety Distribution"
+
+          def b64url(data):
+              return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
+
+          def der_int(der, i):
+              # One INTEGER of an ECDSA DER signature, as the 32 bytes ES256 wants.
+              assert der[i] == 2
+              n = der[i + 1]
+              return der[i + 2:i + 2 + n].lstrip(b"\0").rjust(32, b"\0"), i + 2 + n
+
+          now = int(time.time())
+          header = b64url(json.dumps({"alg": "ES256", "kid": os.environ["ASC_API_KEY_ID"], "typ": "JWT"}).encode())
+          claims = b64url(json.dumps({"iss": os.environ["ASC_API_KEY_ISSUER_ID"], "iat": now,
+                                      "exp": now + 600, "aud": "appstoreconnect-v1"}).encode())
+          signing_input = f"{header}.{claims}".encode()
+          der = subprocess.run(["openssl", "dgst", "-sha256", "-sign", os.environ["KEY_PATH"]],
+                               input=signing_input, capture_output=True, check=True).stdout
+          i = 2 + (der[1] & 0x7F) if der[1] & 0x80 else 2
+          r, i = der_int(der, i)
+          s, _ = der_int(der, i)
+          token = f"{header}.{claims}.{b64url(r + s)}"
+
+          def get(path):
+              request = urllib.request.Request("https://api.appstoreconnect.apple.com" + path,
+                                               headers={"Authorization": "Bearer " + token})
+              try:
+                  with urllib.request.urlopen(request, timeout=30) as response:
+                      return json.load(response)
+              except urllib.error.HTTPError as error:
+                  body = error.read()[:400].decode(errors="replace")
+                  sys.exit(f"App Store Connect {path.split('?')[0]}: HTTP {error.code} {body}")
+
+          query = urllib.parse.urlencode({"filter[identifier]": BUNDLE, "limit": "20"})
+          bundles = [b for b in get("/v1/bundleIds?" + query)["data"]
+                     if b["attributes"]["identifier"] == BUNDLE]
+          if not bundles:
+              sys.exit(f"App Store Connect has no bundle ID {BUNDLE}")
+          profiles = get(f"/v1/bundleIds/{bundles[0]['id']}/profiles?limit=200")["data"]
+          active = [p["attributes"] for p in profiles
+                    if p["attributes"]["profileType"] == "IOS_APP_STORE"
+                    and p["attributes"]["profileState"] == "ACTIVE"]
+          if not active:
+              sys.exit(f"App Store Connect has no active App Store profile for {BUNDLE}")
+          active.sort(key=lambda p: (p["name"] == PREFERRED_NAME, p["expirationDate"]), reverse=True)
+          with open(os.environ["OUT"], "wb") as out:
+              out.write(base64.b64decode(active[0]["profileContent"]))
+          print(f"From App Store Connect: {active[0]['name']} ({len(active)} active App Store profiles)")
+          PY
+          then
+            :
+          else
+            echo "::warning title=Profile not fetched::App Store Connect didn't supply the profile (above); falling back to IOS_PROVISIONING_PROFILE_BASE64."
+            if [ -z "${IOS_PROVISIONING_PROFILE_BASE64:-}" ]; then
+              echo "::error title=No provisioning profile::App Store Connect didn't supply one and IOS_PROVISIONING_PROFILE_BASE64 is empty."
+              exit 1
+            fi
+            printf '%s' "$IOS_PROVISIONING_PROFILE_BASE64" | base64 --decode > "$PP_PATH"
+            # Xcode drops a profile whose signature doesn't verify ("Failed to load profile ...
+            # missing the required UUID property") and then finds no profile at all.
+            SIGNER=$(security cms -D -h 1 -i "$PP_PATH" 2>&1 | grep -o 'signer0.status=[A-Za-z]*' || true)
+            case "$SIGNER" in
+              *DigestMismatch*|*Invalid*|*NotFound*|*NotTrusted*)
+                echo "::error title=Provisioning profile corrupt::IOS_PROVISIONING_PROFILE_BASE64 doesn't match Apple's signature ($SIGNER), and App Store Connect didn't supply a profile."
+                exit 1 ;;
+            esac
+          fi
+          rm -f "$KEY_PATH"
           security cms -D -i "$PP_PATH" > "$RUNNER_TEMP/profile.plist"
           UUID=$(plutil -extract UUID raw "$RUNNER_TEMP/profile.plist")
           echo "Profile $(plutil -extract Name raw "$RUNNER_TEMP/profile.plist"), $UUID," \
@@ -171,6 +236,9 @@ jobs:
           plutil -extract Entitlements.application-identifier raw "$RUNNER_TEMP/profile.plist"
           security find-identity -v -p codesigning
         env:
+          ASC_API_KEY_BASE64: ${{ secrets.ASC_API_KEY_BASE64 }}
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_API_KEY_ISSUER_ID: ${{ secrets.ASC_API_KEY_ISSUER_ID }}
           IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
           IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
 

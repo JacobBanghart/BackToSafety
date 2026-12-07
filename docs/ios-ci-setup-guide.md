@@ -137,7 +137,7 @@ and add each of these:
 | --------------------------------- | -------------------------------------------- |
 | `IOS_CERTIFICATE_BASE64`          | base64 output from dist_cert.p12             |
 | `IOS_CERTIFICATE_PASSWORD`        | password you chose when exporting the .p12   |
-| `IOS_PROVISIONING_PROFILE_BASE64` | base64 output from the .mobileprovision file |
+| `IOS_PROVISIONING_PROFILE_BASE64` | optional fallback: base64 of the .mobileprovision |
 | `ASC_API_KEY_ID`                  | Key ID from Account Holder (Step 3)          |
 | `ASC_API_KEY_ISSUER_ID`           | Issuer ID from Account Holder (Step 3)       |
 | `ASC_API_KEY_BASE64`              | base64 output from the .p8 file              |
@@ -160,11 +160,12 @@ To check new or renewed secrets without sending a build to Apple, run the workfl
 (**Actions → iOS Release Build & Submit → Run workflow**) with **Upload** off: it archives,
 signs and exports the IPA, and stops there.
 
-The provisioning profile doesn't need a Mac: download it again from **developer.apple.com →
-Certificates, IDs & Profiles → Profiles** and set the secret from any machine, for example
-`base64 -w0 BackToSafety_Distribution.mobileprovision | gh secret set IOS_PROVISIONING_PROFILE_BASE64`
-(`base64 -i …` on macOS). The workflow stops with "Provisioning profile corrupt" when the
-secret's bytes don't match Apple's signature.
+The workflow downloads the App Store provisioning profile from Apple on every run, through the
+App Store Connect API key (the newest active App Store profile for `com.backtosafety.app`,
+preferring one named "BackToSafety Distribution"), so a renewed or regenerated profile needs no
+secret change. `IOS_PROVISIONING_PROFILE_BASE64` is only a fallback for when the API can't supply
+one; the run then warns, and stops with "Provisioning profile corrupt" if that secret's bytes
+don't match Apple's signature.
 
 ---
 
