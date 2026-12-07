@@ -636,7 +636,7 @@ twinui::screen! {
                                         if step.urgent && !step.checked {
                                             Text(t("emergency:checklist.priority"), style: small, weight: bold,
                                                  tracking: 0.5, color: on_status, radius: radius_sm,
-                                                 background: error, padding_x: sm, padding_y: xxs)
+                                                 background: error_fill, padding_x: sm, padding_y: xxs)
                                         }
                                     }
                                     Text(step.description, style: step_text, color: text_secondary)
@@ -701,7 +701,7 @@ twinui::screen! {
             Dialog(shown: modal == CATCH_UP_WARNING || modal == CATCH_UP_EXPIRED, heading: self.catch_up_title(),
                    message: self.catch_up_body()) {
                 ModalButton(words: t("common:ok"), tag: "emergency-modal-catchup-ok",
-                            tone: if modal == CATCH_UP_EXPIRED { error } else { primary }, tap: dismiss)
+                            tone: if modal == CATCH_UP_EXPIRED { error_fill } else { primary }, tap: dismiss)
             }
             Dialog(shown: modal == NO_CONTACTS || modal == SMS_ERROR, heading: info_title, message: info_message) {
                 ModalButton(words: t("common:ok"), tag: "emergency-modal-info-ok", tone: primary, tap: dismiss)
