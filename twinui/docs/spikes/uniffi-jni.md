@@ -3,7 +3,7 @@
 The full report, with nijii's three-way comparison. twinui keeps a generic version (per call,
 size, what twinui does for JNI, upstream drafts) in its own docs/spikes/uniffi-jni.md; paths such
 as `docs/reference/...`, `examples/biglist` or `scripts/...` refer to the twinui repo (twinui
-merged the lane as be3615e; the measured builds were from 0a40ba1, which became b383c74 there).
+merged the lane as 488b815; the measured builds were from 7cf3b0c, which became b1b7272 there).
 
 UniFFI 0.33.0 shipped on 2026-11-20 with `uniffi-bindgen-kotlin-jni`, an experimental generator of
 Kotlin bindings over JNI instead of JNA, and with the two bugs that blocked twinui fixed (#3073,
