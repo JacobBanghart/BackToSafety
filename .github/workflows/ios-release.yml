@@ -126,17 +126,19 @@ jobs:
       - name: Install provisioning profile
         run: |
           set -euo pipefail
-          PP_DIR="$HOME/Library/MobileDevice/Provisioning Profiles"
-          mkdir -p "$PP_DIR"
           PP_PATH="$RUNNER_TEMP/app.mobileprovision"
           printf '%s' "$IOS_PROVISIONING_PROFILE_BASE64" | base64 --decode > "$PP_PATH"
+          security cms -D -i "$PP_PATH" > "$RUNNER_TEMP/profile.plist"
+          UUID=$(plutil -extract UUID raw "$RUNNER_TEMP/profile.plist")
+          echo "Profile $(plutil -extract Name raw "$RUNNER_TEMP/profile.plist"), $UUID," \
+            "expires $(plutil -extract ExpirationDate raw "$RUNNER_TEMP/profile.plist")"
 
-          # Extract UUID so we can name the file correctly
-          UUID=$(security cms -D -i "$PP_PATH" 2>/dev/null \
-            | plutil -extract UUID raw - 2>/dev/null \
-            || /usr/libexec/PlistBuddy -c "Print :UUID" \
-               /dev/stdin <<< "$(security cms -D -i "$PP_PATH")")
-          cp "$PP_PATH" "$PP_DIR/${UUID}.mobileprovision"
+          # Xcode 16 and later read profiles from UserData; older ones from MobileDevice.
+          for PP_DIR in "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles" \
+                        "$HOME/Library/MobileDevice/Provisioning Profiles"; do
+            mkdir -p "$PP_DIR"
+            cp "$PP_PATH" "$PP_DIR/${UUID}.mobileprovision"
+          done
 
           echo "PROVISIONING_PROFILE_UUID=$UUID" >> "$GITHUB_ENV"
         env:
@@ -241,8 +243,8 @@ jobs:
         run: |
           security delete-keychain "$KEYCHAIN_PATH" 2>/dev/null || true
           # Remove the provisioning profile so it doesn't accumulate
-          PP_DIR="$HOME/Library/MobileDevice/Provisioning Profiles"
-          rm -f "$PP_DIR/${PROVISIONING_PROFILE_UUID}.mobileprovision" 2>/dev/null || true
+          rm -f "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/${PROVISIONING_PROFILE_UUID}.mobileprovision" \
+            "$HOME/Library/MobileDevice/Provisioning Profiles/${PROVISIONING_PROFILE_UUID}.mobileprovision" 2>/dev/null || true
           # Remove API key
           rm -f "$ASC_KEY_PATH" 2>/dev/null || true
         env:
