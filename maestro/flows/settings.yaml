@@ -32,3 +32,10 @@ name: Theme persists; deleting the account returns to onboarding
       text: 'This will permanently.*'
 - assertVisible:
     id: onboarding-get-started
+# Onboarding starts again empty: nothing of the deleted person on the Name screen.
+- tapOn:
+    id: onboarding-get-started
+- assertVisible:
+    id: onboarding-name-input
+- assertNotVisible:
+    text: Margaret Smith

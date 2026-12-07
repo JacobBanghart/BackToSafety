@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# The app's generated code held to golden/: every screen's Compose and SwiftUI and the theme's
+# Tokens, as the twinui CLI of this app's commit writes them into the generated projects. A twinui
+# bump shows up here as a diff of what nijii gets; read it, then bless.
+#
+#   scripts/golden            generate android and ios, compare with golden/ (exits 1 on a difference)
+#   BLESS=1 scripts/golden    rewrite golden/ from what's generated (then git diff golden/)
+#
+# twinui holds the same files at crates/twinui-dsl/tests/golden/examples/nijii for as long as it
+# has a copy of this app.
+set -euo pipefail
+app="$(cd "$(dirname "$0")/.." && pwd)"
+golden="$app/golden"
+"$app/scripts/twinui" generate android >/dev/null
+"$app/scripts/twinui" generate ios >/dev/null
+# target/twinui/<package>/…, the Kotlin under the app id's package.
+package="$(sed -n 's/^name = "\(.*\)"/\1/p' "$app/Cargo.toml" | head -1)"
+id="$(sed -n 's/^id = "\(.*\)"/\1/p' "$app/twinui.toml" | head -1)"
+kotlin="$app/target/twinui/$package/android/app/src/main/kotlin/${id//.//}"
+swift="$app/target/twinui/$package/ios/Sources/Screens"
+generated=("$kotlin"/*Screen.kt "$kotlin"/Tokens.kt "$swift"/*Screen.swift "$swift"/Tokens.swift)
+if [ -n "${BLESS:-}" ]; then
+  rm -rf "$golden" && mkdir -p "$golden"
+  cp "${generated[@]}" "$golden/"
+  echo "golden: blessed ${#generated[@]} files; git diff -- $golden"
+  exit 0
+fi
+differ=()
+for file in "${generated[@]}"; do
+  cmp -s "$file" "$golden/$(basename "$file")" || differ+=("$(basename "$file")")
+done
+# A golden for a screen that's gone.
+for file in "$golden"/*; do
+  [[ " ${generated[*]##*/} " == *" $(basename "$file") "* ]] || differ+=("$(basename "$file") (no such screen now)")
+done
+if [ ${#differ[@]} -gt 0 ]; then
+  printf 'golden: the generated code differs from golden/ for:\n' >&2
+  printf '  %s\n' "${differ[@]}" >&2
+  echo "If intended (a twinui bump): BLESS=1 scripts/golden, and git diff golden/ shows what changed" >&2
+  exit 1
+fi
+echo "golden: ${#generated[@]} files match"

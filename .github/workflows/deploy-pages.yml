@@ -19,6 +19,8 @@ concurrency:
 
 jobs:
   deploy:
+    # Only this repository publishes the site, not a fork.
+    if: github.repository == 'JacobBanghart/BackToSafety'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
