@@ -106,14 +106,6 @@ struct WelcomeScreen: View {
                 .coordinateSpace(name: "scrolled")
                 .background(Tokens.background)
             VStack(alignment: .leading, spacing: 16) {
-                if !store.scrolled {
-                    Text(translated("onboarding:welcome.scrollHint"))
-                        .foregroundStyle(Tokens.textDisabled)
-                        .twinFont(Tokens.caption, weight: .semibold, tracking: 1)
-                        .textCase(.uppercase)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity, alignment: .center)
-                }
                 Text(translated("onboarding:welcome.getStarted"))
                     .foregroundStyle(Tokens.onPrimary)
                     .twinFont(Tokens.bodyLarge, weight: .semibold)

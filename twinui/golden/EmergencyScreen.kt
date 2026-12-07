@@ -422,7 +422,7 @@ private fun ColumnScope.EmergencyPart2(store: EmergencyStore) {
         ) {
             Spacer(Modifier.weight(1f))
             Text(
-                text = translated("emergency:wearing.dismiss"),
+                text = translated("emergency:wearing.hide"),
                 style = Tokens.caption,
                 color = Tokens.textSecondary,
                 modifier = Modifier.testTag("emergency-wearing-dismiss").clickable(role = Role.Button) { store.model.dismissWearing() }.padding(vertical = 4.dp),

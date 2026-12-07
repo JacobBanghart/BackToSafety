@@ -327,7 +327,7 @@ private struct EmergencyPart1: View {
                 .accessibilityIdentifier("emergency-wearing-input")
             HStack(spacing: 0) {
                 Spacer()
-                Text(translated("emergency:wearing.dismiss"))
+                Text(translated("emergency:wearing.hide"))
                     .foregroundStyle(Tokens.textSecondary)
                     .twinFont(Tokens.caption)
                     .padding(.vertical, 4)
