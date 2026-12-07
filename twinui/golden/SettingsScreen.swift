@@ -334,6 +334,7 @@ private struct SettingsPart4: View {
                 .foregroundStyle(Tokens.textSecondary)
                 .twinFont(Tokens.caption, weight: .semibold, tracking: 0.8)
                 .textCase(.uppercase)
+                .accessibilityAddTraits(.isHeader)
                 .padding(.bottom, 4)
             HStack(spacing: 8) {
                 Text(translated("settings:sections.about.platform"))

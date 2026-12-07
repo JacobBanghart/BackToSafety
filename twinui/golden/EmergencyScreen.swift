@@ -236,7 +236,7 @@ struct EmergencyScreen: View {
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("emergency-load-failed")
             } else {
-                EmergencyPart4(store: store)
+                EmergencyPart5(store: store)
             }
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -274,7 +274,7 @@ struct EmergencyScreen: View {
                             .accessibilityIdentifier("emergency-modal-found-ok")
                     }
                 )
-                EmergencyPart7(store: store)
+                EmergencyPart8(store: store)
                 EmergencyDialog2(
                     store: store,
                     shown: store.exprModalEqCatchUpWarningOrModalEq,
@@ -288,7 +288,7 @@ struct EmergencyScreen: View {
                         }
                             .padding(.horizontal, 16).padding(.vertical, 12)
                             .frame(maxWidth: .infinity, alignment: .center)
-                            .background(RoundedRectangle(cornerRadius: 8).fill((store.exprModalEqCatchUpExpired ? Tokens.error : Tokens.primary)))
+                            .background(RoundedRectangle(cornerRadius: 8).fill((store.exprModalEqCatchUpExpired ? Tokens.errorFill : Tokens.primary)))
                             .clipShape(RoundedRectangle(cornerRadius: 8))
                             .twinTappable(in: RoundedRectangle(cornerRadius: 8)) { store.model.dismiss() }
                             .accessibilityIdentifier("emergency-modal-catchup-ok")
@@ -332,11 +332,11 @@ private struct EmergencyPart1: View {
     var body: some View {
         HStack(spacing: 8) {
             VStack(alignment: .center, spacing: 4) {
-                Image(systemName: "note.text")
+                Image(systemName: "doc.text.fill")
                     .resizable()
                     .scaledToFit()
                     .frame(width: 24, height: 24)
-                    .foregroundStyle(Tokens.accent)
+                    .foregroundStyle(Tokens.primaryText)
                     .accessibilityHidden(true)
                 Text(translated("emergency:actions.infoSheet"))
                     .foregroundStyle(Tokens.text)
@@ -352,11 +352,11 @@ private struct EmergencyPart1: View {
                 .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.readout() }
                 .accessibilityIdentifier("emergency-readout")
             VStack(alignment: .center, spacing: 4) {
-                Image(systemName: "bell")
+                Image(systemName: "bell.fill")
                     .resizable()
                     .scaledToFit()
                     .frame(width: 24, height: 24)
-                    .foregroundStyle(Tokens.accent)
+                    .foregroundStyle(Tokens.primaryText)
                     .accessibilityHidden(true)
                 Text(translated("emergency:actions.alertCircle"))
                     .foregroundStyle(Tokens.text)
@@ -375,8 +375,57 @@ private struct EmergencyPart1: View {
     }
 }
 
-/// EmergencyScreen's piece.
+/// EmergencyScreen's piece with `emergency-wearing-input`.
 private struct EmergencyPart2: View {
+    var store: EmergencyStore
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: "tshirt.fill")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 20, height: 20)
+                .foregroundStyle(Tokens.primaryText)
+                .accessibilityHidden(true)
+                .padding(.top, (store.exprWearingIsEmpty ? 14 : 2))
+            VStack(alignment: .leading, spacing: 0) {
+                if !store.exprWearingIsEmpty {
+                    Text(translated("emergency:wearing.label"))
+                        .foregroundStyle(Tokens.text)
+                        .twinFont(Tokens.note, weight: .semibold)
+                }
+                HStack(spacing: 0) {
+                    TextField("", text: Binding(get: { store.wearing }, set: { store.model.setWearing(value: $0) }), prompt: Text(translated("emergency:wearing.label")).foregroundStyle(Tokens.text))
+                        .textFieldStyle(.plain)
+                        .twinFont(Tokens.body)
+                        .foregroundStyle(Tokens.text)
+                        .textInputAutocapitalization(.sentences)
+                        .onChange(of: store.wearing) { store.model.wearingChanged() }
+                        .frame(height: 48)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.surface))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.surface, lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                        .accessibilityIdentifier("emergency-wearing-input")
+                    if store.exprWearingIsEmpty {
+                        Text(translated("emergency:wearing.hide"))
+                            .foregroundStyle(Tokens.accent)
+                            .twinFont(Tokens.bodyBold)
+                            .padding(12)
+                            .twinTappable(in: Rectangle()) { store.model.dismissWearing() }
+                            .accessibilityIdentifier("emergency-wearing-dismiss")
+                    }
+                }
+                Text(translated("emergency:wearing.hint"))
+                    .foregroundStyle(Tokens.textSecondary)
+                    .twinFont(Tokens.caption)
+            }
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+/// EmergencyScreen's piece.
+private struct EmergencyPart3: View {
     var store: EmergencyStore
     var step: EmergencyStepsRow
 
@@ -400,7 +449,7 @@ private struct EmergencyPart2: View {
                         .foregroundStyle(Tokens.onStatus)
                         .twinFont(Tokens.small, weight: .bold, tracking: 0.5)
                         .padding(.horizontal, 8).padding(.vertical, 2)
-                        .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.error))
+                        .background(RoundedRectangle(cornerRadius: 4).fill(Tokens.errorFill))
                         .clipShape(RoundedRectangle(cornerRadius: 4))
                 }
             }
@@ -409,11 +458,11 @@ private struct EmergencyPart2: View {
                 .twinFont(Tokens.stepText)
             if !step.exprStepHintIsEmpty {
                 HStack(alignment: .top, spacing: 8) {
-                    Image(systemName: "info.circle.fill")
+                    Image(systemName: "lightbulb.fill")
                         .resizable()
                         .scaledToFit()
                         .frame(width: 18, height: 18)
-                        .foregroundStyle(Tokens.accent)
+                        .foregroundStyle(Tokens.primaryText)
                         .accessibilityHidden(true)
                         .padding(.top, 3)
                     Text(step.hint)
@@ -441,7 +490,7 @@ private struct EmergencyPart2: View {
 }
 
 /// EmergencyScreen's piece.
-private struct EmergencyPart3: View {
+private struct EmergencyPart4: View {
     var store: EmergencyStore
 
     var body: some View {
@@ -480,7 +529,7 @@ private struct EmergencyPart3: View {
                             .clipShape(RoundedRectangle(cornerRadius: 9999))
                             .padding(.top, 2)
                     }
-                    EmergencyPart2(store: store, step: step)
+                    EmergencyPart3(store: store, step: step)
                 }
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -488,6 +537,8 @@ private struct EmergencyPart3: View {
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder((step.exprStepUrgentAndNotStepChecked ? Tokens.error : Tokens.border), lineWidth: (step.exprStepUrgentAndNotStepChecked ? 2 : 1)))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.toggle(index: UInt32(index)) }
+                    .accessibilityAddTraits(step.checked ? .isSelected : [])
+                    .accessibilityValue(step.state)
                     .accessibilityIdentifier(step.exprFormatEmergencyStepStepId)
             }
         }
@@ -495,7 +546,7 @@ private struct EmergencyPart3: View {
 }
 
 /// EmergencyScreen's piece with `emergency-timer-label`.
-private struct EmergencyPart4: View {
+private struct EmergencyPart5: View {
     var store: EmergencyStore
 
     var body: some View {
@@ -589,35 +640,7 @@ private struct EmergencyPart4: View {
                 }
                 if store.showWearing {
                     VStack(alignment: .leading, spacing: 0) {
-                        if !store.exprWearingIsEmpty {
-                            Text(translated("emergency:wearing.label"))
-                                .foregroundStyle(Tokens.text)
-                                .twinFont(Tokens.note, weight: .semibold)
-                        }
-                        HStack(spacing: 0) {
-                            TextField("", text: Binding(get: { store.wearing }, set: { store.model.setWearing(value: $0) }), prompt: Text(translated("emergency:wearing.label")).foregroundStyle(Tokens.text))
-                                .textFieldStyle(.plain)
-                                .twinFont(Tokens.body)
-                                .foregroundStyle(Tokens.text)
-                                .textInputAutocapitalization(.sentences)
-                                .onChange(of: store.wearing) { store.model.wearingChanged() }
-                                .frame(height: 48)
-                                .background(RoundedRectangle(cornerRadius: 8).fill(Tokens.surface))
-                                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.surface, lineWidth: 1))
-                                .clipShape(RoundedRectangle(cornerRadius: 8))
-                                .accessibilityIdentifier("emergency-wearing-input")
-                            if store.exprWearingIsEmpty {
-                                Text(translated("emergency:wearing.hide"))
-                                    .foregroundStyle(Tokens.accent)
-                                    .twinFont(Tokens.bodyBold)
-                                    .padding(12)
-                                    .twinTappable(in: Rectangle()) { store.model.dismissWearing() }
-                                    .accessibilityIdentifier("emergency-wearing-dismiss")
-                            }
-                        }
-                        Text(translated("emergency:wearing.hint"))
-                            .foregroundStyle(Tokens.textSecondary)
-                            .twinFont(Tokens.caption)
+                        EmergencyPart2(store: store)
                     }
                         .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: (store.exprWearingIsEmpty ? 0 : 12)))
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -625,7 +648,7 @@ private struct EmergencyPart4: View {
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
                         .clipShape(RoundedRectangle(cornerRadius: 12))
                 }
-                EmergencyPart3(store: store)
+                EmergencyPart4(store: store)
                 VStack(alignment: .leading, spacing: 8) {
                     Text(translated("emergency:tips.title"))
                         .foregroundStyle(Tokens.tipsTitle)
@@ -751,7 +774,7 @@ private struct EmergencyDialog2<Content: View>: View {
 }
 
 /// EmergencyScreen's piece with `emergency-modal-leave-notifications-off`.
-private struct EmergencyPart7: View {
+private struct EmergencyPart8: View {
     var store: EmergencyStore
 
     var body: some View {
@@ -768,6 +791,14 @@ private struct EmergencyPart7: View {
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity, alignment: .center)
                         .accessibilityIdentifier("emergency-modal-leave-notifications-off")
+                    Text(translated("common:openSettings"))
+                        .foregroundStyle(Tokens.tint)
+                        .twinFont(Tokens.bodyBold)
+                        .multilineTextAlignment(.center)
+                        .padding(12)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .twinTappable(in: Rectangle()) { store.model.notificationSettings() }
+                        .accessibilityIdentifier("emergency-modal-leave-notifications-settings")
                 }
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 0) {

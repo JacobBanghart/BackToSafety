@@ -28,6 +28,10 @@ fn config() -> twinui_posthog::Config {
 /// At launch, before the store reports anything (data_migrated): PostHog, and nijii-core's sink.
 pub(crate) fn start() {
     twinui_posthog::setup(config());
+    // A failed migration's report is sent at once, and Delete Account forgets the identity
+    // (both apps' Analytics.flusher and .resetter).
+    Analytics::set_flusher(twinui_posthog::flush);
+    Analytics::set_resetter(twinui_posthog::reset);
     Analytics::set_sink(|name, properties| {
         // Debuggable builds write each event to logcat too, for checking without a PostHog project.
         if twinui::platform::debuggable() {

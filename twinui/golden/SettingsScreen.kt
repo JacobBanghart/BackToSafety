@@ -512,7 +512,7 @@ private fun ColumnScope.SettingsPart5(store: SettingsStore) {
             color = Tokens.textSecondary,
             fontWeight = FontWeight.SemiBold,
             letterSpacing = 0.8.sp,
-            modifier = Modifier.padding(bottom = 4.dp),
+            modifier = Modifier.padding(bottom = 4.dp).semantics(mergeDescendants = true) { heading() },
         )
         Row(
             modifier = Modifier.padding(vertical = 10.dp),

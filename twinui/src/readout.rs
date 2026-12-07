@@ -27,6 +27,13 @@ twinui::screen! {
         devices: Vec<InfoRow>,
         contacts: Vec<ContactRow>,
         phones: Vec<String>,
+        /// The script in runs, its blanks marked (shown as chips).
+        script_parts: Vec<ScriptRun>,
+    }
+
+    pub struct ScriptRun {
+        pub text: String,
+        pub blank: bool,
     }
 
     pub struct InfoRow {
@@ -51,7 +58,7 @@ twinui::screen! {
     impl Readout {
         fn photo(&self) -> String { self.profile.as_ref().and_then(|p| p.photo_uri.clone()).unwrap_or_default() }
 
-        fn appeared(&mut self) {
+        pub(crate) fn appeared(&mut self) {
             let store = store();
             let contacts = store.emergency_contacts().unwrap_or_default();
             // Last seen is when the active emergency started.
@@ -122,6 +129,7 @@ twinui::screen! {
                     call_label: t!("contacts:actions.callName", name = c.name.clone()),
                 })
                 .collect();
+            self.script_parts = self.script_runs();
         }
 
         fn input(&self) -> Option<ReadoutInput> {
@@ -150,8 +158,18 @@ twinui::screen! {
             self.expanded = !self.expanded;
         }
 
-        fn script(&self) -> String {
+        pub(crate) fn script(&self) -> String {
             self.input().map(|i| readout::build_script(&i, &translator("readout"))).unwrap_or_default()
+        }
+
+        /// The script in runs, each blank (the location, an unknown time) as the native apps show
+        /// it: in brackets, set off by no-break spaces, for a bold chip on the tertiary container.
+        pub(crate) fn script_runs(&self) -> Vec<ScriptRun> {
+            let parts = self.input().map(|i| readout::build_script_parts(&i, &translator("readout"))).unwrap_or_default();
+            parts
+                .into_iter()
+                .map(|p| ScriptRun { text: if p.blank { format!("\u{a0}[{}]\u{a0}", p.text) } else { p.text }, blank: p.blank })
+                .collect()
         }
 
         fn has_missing(&self) -> bool {
@@ -279,7 +297,18 @@ twinui::screen! {
                         Text(t("readout:sections.script.hint"), style: caption, color: text_secondary, margin_top: xxs,
                              margin_bottom: xs)
                         // What is read to the dispatcher, at a comfortable reading size.
-                        Text(script, style: body_large, color: text, id: "readout-script-text")
+                        // Blanks are gaps the caller fills in aloud: filled chips, said by their
+                        // shape and brackets rather than by color. Screen readers (and the copy) get
+                        // the plain script, its blanks in brackets.
+                        Text(style: body_large, color: text, id: "readout-script-text", label: script) {
+                            for part in script_parts {
+                                if part.blank {
+                                    Span(part.text, color: on_tertiary_container, background: tertiary_container, weight: bold)
+                                } else {
+                                    Span(part.text)
+                                }
+                            }
+                        }
                         if has_missing {
                             // The one prompt that improves the script: a callout at body size.
                             Row(look: card, gap: sm, align: top, background: callout_bg, border: callout_border, padding: md,
