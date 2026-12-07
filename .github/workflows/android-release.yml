@@ -14,8 +14,11 @@ permissions:
 
 jobs:
   build-android-aab:
-    # GitHub-hosted: free for public repositories. The image's Android SDK is at $ANDROID_HOME.
-    runs-on: ubuntu-latest
+    # Trusted runs (a push to main or a v* tag, a release, a manual run, by the owner) build on the
+    # owner's self-hosted pool, which keeps tools and build caches warm and refuses any other job;
+    # everything else, pull requests included, on GitHub-hosted Ubuntu.
+    # Either way the Android SDK is at $ANDROID_HOME.
+    runs-on: ${{ github.repository == 'JacobBanghart/BackToSafety' && github.triggering_actor == 'JacobBanghart' && (github.event_name == 'workflow_dispatch' || github.event_name == 'release' || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')))) && fromJSON('["self-hosted","linux","trusted"]') || 'ubuntu-latest' }}
     env:
       # The Gradle build runs cargo through scripts/heavy.sh's queue, meant for a shared dev
       # machine; this runner is its own.
@@ -38,6 +41,8 @@ jobs:
       - name: Setup Rust and cargo-ndk (mise.toml)
         uses: jdx/mise-action@v5
         with:
+          # GitHub's cache only on GitHub-hosted: the self-hosted pool keeps mise's tools itself.
+          cache: ${{ runner.environment == 'github-hosted' }}
           install_args: rust cargo-binstall cargo:cargo-ndk
 
       - name: Configure Android SDK and local.properties
