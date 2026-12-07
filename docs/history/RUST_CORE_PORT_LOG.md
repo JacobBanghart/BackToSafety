@@ -458,8 +458,8 @@ from the 22 files and delete the Gradle phase. Shared symbols Swift uses today: 
   - CI (read through plus `actionlint`, now in mise and `mise run lint`; nothing could be
     pushed): ci.yml has a `rust-core` job (cargo test) in place of `kotlin-core`; the Android
     job installs Rust, cargo-binstall + cargo-ndk (mise) and the NDK (sdkmanager, 29.0.14206865,
-    ANDROID_NDK_HOME), with NIJII_HEAVY=1 so Gradle's cargo calls skip the devbox queue;
-    android-release.yml (self-hosted) installs Rust, cargo-ndk and the NDK too. The Gradle
+    ANDROID_NDK_HOME), with NIJII_HEAVY=1 so Gradle's cargo calls skip the dev machine's queue;
+    android-release.yml installs Rust, cargo-ndk and the NDK too. The Gradle
     steps are otherwise unchanged. `lintRelease` passes locally. Untested on real runners:
     mise's `cargo:cargo-ndk` install on ubuntu-latest (binstall) and sdkmanager NDK install.
   - Gates after the deletion: `mise run check`, `mise run lint` (with actionlint), `mise run
