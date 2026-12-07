@@ -37,3 +37,7 @@ ongoing-reason = "Emergency search countdown: while a search the user started ru
 # keys for them (../i18n/locales); then `camera-reason = { t = "ns:key" }`.
 camera-reason = "Allow Back to Safety to use your camera to take a profile photo for emergency identification."
 library-reason = "Allow Back to Safety to access your photos so you can choose or update a profile picture for emergency identification."
+
+[contacts]
+# iOS asks with this (nijii's own words, ios/project.yml), as for photos above.
+contacts-reason = "Allow Back to Safety to access your contacts so you can quickly import emergency contacts."
