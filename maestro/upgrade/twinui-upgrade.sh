@@ -26,6 +26,10 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ADB="${ANDROID_HOME:-$HOME/Android/Sdk}/platform-tools/adb"
+# adb honors ANDROID_SERIAL but Maestro doesn't: without --device it takes whichever device it
+# finds first, and with another emulator up it would clear that one's app (as capture.sh does).
+MAESTRO=(maestro)
+[ -n "${ANDROID_SERIAL:-}" ] && MAESTRO+=(--device "$ANDROID_SERIAL")
 PKG=com.backtosafety.app
 DATA="/data/data/$PKG"
 DB="$DATA/files/SQLite/nijii.db"
@@ -64,7 +68,7 @@ snapshot() {
   "$ADB" shell "sqlite3 $DB \"select key, value from settings order by key;\"" >"$dir/settings.txt"
   # Files, with the photos' hashes; and shared preferences (Auto Backup's only domain, PostHog's
   # identity, twinui's pending alerts).
-  "$ADB" shell "ls -la $DATA/files $DATA/shared_prefs 2>&1" >"$dir/files.txt"
+  "$ADB" shell "ls -la $DATA/files $DATA/shared_prefs 2>&1" >"$dir/files.txt" || true  # no shared_prefs/ without a PostHog key
   "$ADB" shell "cd $DATA/files && sha256sum profile_photo_* 2>/dev/null" | sort >"$dir/photos.txt" || true
   "$ADB" shell "for f in $DATA/shared_prefs/*.xml; do echo \"== \$f\"; cat \"\$f\"; done 2>/dev/null" >"$dir/shared_prefs.txt" || true
   # Notification channels (id, importance, and what the user may change: the package's
@@ -85,8 +89,8 @@ echo "== installing the native build, filling data (fill.yaml, fill-more.yaml)"
 "$ADB" install "$native_apk" >/dev/null
 # As the user answering Allow on Home's prompt.
 [ "$sdk" -ge 33 ] && "$ADB" shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS
-maestro test --no-ansi "$HERE/fill.yaml" >"$OUT/fill.log" 2>&1 || { echo "fill failed: $OUT/fill.log"; exit 1; }
-maestro test --no-ansi "$HERE/fill-more.yaml" >"$OUT/fill-more.log" 2>&1 || { echo "fill-more failed: $OUT/fill-more.log"; exit 1; }
+"${MAESTRO[@]}" test --no-ansi "$HERE/fill.yaml" >"$OUT/fill.log" 2>&1 || { echo "fill failed: $OUT/fill.log"; exit 1; }
+"${MAESTRO[@]}" test --no-ansi "$HERE/fill-more.yaml" >"$OUT/fill-more.log" 2>&1 || { echo "fill-more failed: $OUT/fill-more.log"; exit 1; }
 # Away from the app, as a user would be when Play updates it.
 "$ADB" shell input keyevent KEYCODE_HOME
 sleep 5
@@ -106,7 +110,7 @@ echo "   $(cat "$OUT/after-update/version.txt" | tr '\n' ' ')"
 
 echo "== opening it from the launcher (verify-more.yaml, no force-stop)"
 "$ADB" shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
-maestro test --no-ansi "$HERE/verify-more.yaml" >"$OUT/verify-more.log" 2>&1 && ok "verify-more.yaml: photo, 3 contacts, 2 places, onboarding not shown" \
+"${MAESTRO[@]}" test --no-ansi "$HERE/verify-more.yaml" >"$OUT/verify-more.log" 2>&1 && ok "verify-more.yaml: photo, 3 contacts, 2 places, onboarding not shown" \
   || fail "verify-more.yaml: $OUT/verify-more.log"
 # The app's Home as the user sees it after the update: dark, as they set it (theme_preference).
 "$ADB" exec-out screencap -p >"$OUT/twinui-home.png"
@@ -158,7 +162,9 @@ echo "      exact alarms: before '$(grep SCHEDULE_EXACT_ALARM "$b/appops.txt" ||
 # Analytics: both builds use PostHog's Android SDK, whose identity is in shared preferences under
 # the key's name; the device_id setting is the distinct id both identify with.
 for field in distinctId anonymousId; do
-  before_v="$(grep -ho "name=\"$field\">[^<]*" "$b/shared_prefs.txt" | head -1)" after_v="$(grep -ho "name=\"$field\">[^<]*" "$a/shared_prefs.txt" | head -1)"
+  # `|| true`: with pipefail, a build without a key (no prefs file) would end the script here.
+  before_v="$(grep -ho "name=\"$field\">[^<]*" "$b/shared_prefs.txt" | head -1 || true)"
+  after_v="$(grep -ho "name=\"$field\">[^<]*" "$a/shared_prefs.txt" | head -1 || true)"
   if [ -z "$before_v" ]; then note "no PostHog $field before (a build without POSTHOG_KEY sets up no PostHog)"
   elif [ "$before_v" = "$after_v" ]; then ok "PostHog $field kept: ${after_v#*>}"
   else fail "PostHog $field: '${before_v#*>}' -> '${after_v#*>}'"; fi
@@ -212,7 +218,7 @@ if [ "${WAIT_STALE:-0}" = 1 ] && [ "$stale" != 0 ]; then
   fi
 fi
 
-maestro test --no-ansi "$HERE/verify.yaml" >"$OUT/verify.log" 2>&1 && ok "verify.yaml: the data upgrade.sh checks" || fail "verify.yaml: $OUT/verify.log"
+"${MAESTRO[@]}" test --no-ansi "$HERE/verify.yaml" >"$OUT/verify.log" 2>&1 && ok "verify.yaml: the data upgrade.sh checks" || fail "verify.yaml: $OUT/verify.log"
 
 echo "snapshots: $OUT"
 [ "$failures" = 0 ] && echo "twinui upgrade ok" || { echo "$failures check(s) failed"; exit 1; }
