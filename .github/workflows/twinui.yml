@@ -95,3 +95,52 @@ jobs:
             twinui/target/twinui/nijii/android/app/src/main/kotlin/
             twinui/target/twinui/nijii/ios/Sources/Screens/
           if-no-files-found: ignore
+
+  # The iOS app for the simulator (`twinui build ios --release`, no signing): the Rust library for
+  # the simulator, the generated SwiftUI and the Xcode project XcodeGen makes from it. The signed
+  # archive is ios-release.yml's.
+  ios:
+    name: twinui app (iOS simulator build)
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      # Only Rust (and XcodeGen, from Homebrew) here: not the Android tools either.
+      MISE_DISABLE_TOOLS: gitleaks,maestro,ktlint,actionlint,swiftformat,shellcheck,cargo:cargo-bloat,java,android-sdk,cargo:cargo-ndk
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Rust (mise.toml)
+        uses: jdx/mise-action@v5
+        with:
+          install_args: rust
+
+      - name: Cargo cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: twinui
+
+      - name: twinui CLI cache
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/twinui-cli
+          key: twinui-cli-${{ runner.os }}-${{ hashFiles('twinui/Cargo.lock') }}
+
+      - name: XcodeGen
+        run: |
+          xcodebuild -version
+          command -v xcodegen >/dev/null || brew install xcodegen
+
+      - name: Build for the simulator
+        run: twinui/scripts/twinui build ios --release
+
+      # The bundle the store gets: its id, version and build from twinui.toml. xcodebuild puts it
+      # in Xcode's DerivedData (the generated project is named after the crate).
+      - name: Check the bundle
+        run: |
+          set -euo pipefail
+          app=$(find "$HOME/Library/Developer/Xcode/DerivedData" -mindepth 5 -maxdepth 5 -type d -path "*/Build/Products/Release-iphonesimulator/*.app" | head -1)
+          test -n "$app" || { echo "no .app built"; exit 1; }
+          echo "$app"
+          plutil -p "$app/Info.plist" | grep -E 'CFBundleIdentifier|CFBundleShortVersionString|CFBundleVersion|CFBundleDisplayName'
+          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.backtosafety.app

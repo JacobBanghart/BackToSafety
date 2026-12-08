@@ -9,9 +9,16 @@ The apps track three versions:
 
 ## Rules
 
-1. Releases are cut by pushing a `v*` tag (for example `v1.4.0`). The release workflows stamp
-   the tag's version and their run number (the build number) into `version.json` before
-   building, so `version.json` in the repo only needs to be right for local builds.
+1. Releases are cut by pushing a `v*` tag (for example `v1.4.0`). The release workflows
+   (`android-release.yml`, `ios-release.yml`) build the twinui app (`twinui/`) and stamp the
+   tag's version and their run number (the build number) into `version.json` and
+   `twinui/twinui.toml` before building (`scripts/stamp-version`), so both files in the repo
+   only need to be right for local builds.
+   - The run number is the build number, so the workflow files keep their names: a new or
+     renamed workflow starts counting at 1 again.
+   - `lastStoreBuild` in `version.json` is the highest build each store has had (RN, native and
+     twinui builds alike). The stamp refuses a build number at or below it; raise it if a
+     store ever gets a build some other way.
 2. If the database structure changes:
    - Bump `DATABASE_VERSION` and add a migration (`core/src/store/migrations.rs`).
    - Update `spec/db-schema.json` and keep the upgrade fixture test passing
