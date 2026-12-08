@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fast local gate before a push; CI runs the full set (Kotlin tests, both app builds).
+# Fast local gate before a push; CI runs the full set (the core's and the app's tests, the builds).
 
 set -euo pipefail
 

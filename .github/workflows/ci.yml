@@ -29,13 +29,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
-      # Both apps carry every testID in spec/testids.json, and every feature's coverage
-      # references resolve (spec/check.py).
+      # The app carries every testID in spec/testids.json, every feature's coverage reference
+      # resolves, and the locales match English (spec/check.py).
       - name: Check
         run: python3 spec/check.py
 
   lint:
-    name: Lint (ktlint, SwiftFormat, actionlint)
+    name: Lint (actionlint, shellcheck)
     runs-on: *runner
     steps:
       - name: Checkout
@@ -46,7 +46,7 @@ jobs:
         with:
           # GitHub's cache only on GitHub-hosted: the self-hosted pool keeps mise's tools itself.
           cache: ${{ runner.environment == 'github-hosted' }}
-          install_args: java ktlint swiftformat actionlint
+          install_args: actionlint shellcheck
 
       - name: Lint
         run: mise run lint
@@ -70,118 +70,3 @@ jobs:
         working-directory: core
         run: cargo test -p nijii-core
 
-  kotlin-android:
-    name: Kotlin Android app (build)
-    runs-on: *runner
-    env:
-      # The Gradle build runs cargo through scripts/heavy.sh's queue, meant for a shared
-      # dev machine; this runner is its own.
-      NIJII_HEAVY: '1'
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-
-      # Java for Gradle; Rust with the Android targets (mise.toml) and cargo-ndk for the core,
-      # which Gradle builds for the device ABIs and for the JVM snapshot tests.
-      - name: Setup Java, Rust and cargo-ndk (mise.toml)
-        uses: jdx/mise-action@v5
-        with:
-          # GitHub's cache only on GitHub-hosted: the self-hosted pool keeps mise's tools itself.
-          cache: ${{ runner.environment == 'github-hosted' }}
-          install_args: java rust cargo-binstall cargo:cargo-ndk
-
-      - name: Install the Android NDK
-        run: |
-          set -euo pipefail
-          ndk="ndk;29.0.14206865"
-          # mise's Android SDK if an earlier job on this runner installed it (the self-hosted
-          # pool keeps its tools; mise then points ANDROID_HOME at it and puts its sdkmanager
-          # on PATH), otherwise the runner's preinstalled SDK, whose sdkmanager isn't on PATH.
-          sdkmanager="$(command -v sdkmanager || echo "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager")"
-          yes | "$sdkmanager" --licenses >/dev/null || true
-          "$sdkmanager" "$ndk"
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
-
-      - name: Build
-        working-directory: android
-        run: ./gradlew :app:assembleRelease --console=plain
-
-      # Android lint, errors only: calls to APIs newer than minSdk (API 24) crash older phones.
-      - name: Lint
-        working-directory: android
-        run: ./gradlew :app:lintRelease --console=plain
-
-      # Every main screen rendered on the JVM, compared with src/test/snapshots.
-      - name: Snapshot tests
-        working-directory: android
-        run: ./gradlew :app:testDebugUnitTest --console=plain
-
-      - name: Upload snapshot differences
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: android-snapshot-diffs
-          path: android/app/build/outputs/roborazzi/
-
-  kotlin-ios:
-    name: SwiftUI iOS app (build)
-    # GitHub-hosted: macOS minutes are free for public repositories.
-    runs-on: macos-15
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-
-      - name: Setup Rust (mise.toml)
-        uses: jdx/mise-action@v5
-        with:
-          install_args: rust
-
-      - name: Install XcodeGen
-        run: brew install xcodegen
-
-      # The SwiftUI app for the simulator, on the Rust core (build-ios.sh runs mise run ios:core).
-      - name: Build
-        run: maestro/build-ios.sh
-
-      # The app bundle carries its resources: icon, launch screen, privacy manifest, strings,
-      # and the version from version.json.
-      - name: Check the bundle
-        run: |
-          set -euo pipefail
-          APP=ios/build/Build/Products/Release-iphonesimulator/BackToSafety.app
-          for f in Assets.car SplashScreen.storyboardc PrivacyInfo.xcprivacy locales/en/common.json logo-full.png; do
-            test -e "$APP/$f" || { echo "missing $f"; exit 1; }
-          done
-          check() { [ "$2" = "$3" ] || { echo "$1: $2, expected $3"; exit 1; }; }
-          plist() { plutil -extract "$1" raw "$APP/Info.plist" 2>&1; }
-          json() { python3 -c "import json,sys; d=json.load(open('version.json')); print(eval(sys.argv[1]))" "$1"; }
-          check version "$(plist CFBundleShortVersionString)" "$(json 'd["version"]')"
-          check build "$(plist CFBundleVersion)" "$(json 'd["ios"]["buildNumber"]')"
-          # Older Xcodes write the icon name only under CFBundleIcons.
-          if plutil -extract CFBundleIconName raw "$APP/Info.plist" >/dev/null 2>&1; then
-            icon=$(plist CFBundleIconName)
-          else
-            icon=$(plist CFBundleIcons.CFBundlePrimaryIcon.CFBundleIconName)
-          fi
-          check icon "$icon" AppIcon
-
-      # Every main screen on a fixed simulator, compared with BackToSafetyTests/__Snapshots__.
-      # A missing reference is recorded and fails the run: the upload has it to commit.
-      - name: Snapshot tests
-        working-directory: ios
-        run: |
-          set -euo pipefail
-          xcodebuild -version
-          sim=$(xcrun simctl list devices available | grep -m1 -E '^ +iPhone 16 Pro \(' | grep -oE '[0-9A-F-]{36}')
-          TEST_RUNNER_SNAPSHOT_ARTIFACTS="$RUNNER_TEMP/snapshot-diffs" xcodebuild test \
-            -project BackToSafety.xcodeproj -scheme BackToSafety -destination "id=$sim" \
-            -derivedDataPath build-tests CODE_SIGNING_ALLOWED=NO -quiet
-
-      - name: Upload snapshots
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: ios-snapshots
-          path: |
-            ios/BackToSafetyTests/__Snapshots__/
-            ${{ runner.temp }}/snapshot-diffs/

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Install the Android SDK packages the Rust app builds with (NDK; into mise's android-sdk)"
+#MISE description="Install the Android SDK packages the app builds with (NDK; into mise's android-sdk)"
 #MISE depends=["android:sdk"]
 set -euo pipefail
 ndk="ndk;29.0.14206865"

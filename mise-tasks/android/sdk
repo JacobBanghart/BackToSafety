@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Install the Android SDK packages the Kotlin app builds with (into mise's android-sdk)"
+#MISE description="Install the Android SDK packages the app builds with (into mise's android-sdk)"
 set -euo pipefail
 # ANDROID_HOME and sdkmanager come from the android-sdk tool in mise.toml.
 packages=("platform-tools" "platforms;android-37.0" "build-tools;36.0.0")

@@ -1,19 +1,16 @@
 #!/usr/bin/env bash
-# Builds the iOS app (ios) as the parity harness runs it: Release, with test
-# seams on, for the arm64 simulator, unsigned. Prints the .app path. Needs a Mac with Xcode,
-# XcodeGen (brew install xcodegen) and the repo's mise tools (the Rust toolchain with the iOS
-# targets): mise run ios:core builds the Rust core and its Swift bindings, and the project's
-# first build phase refreshes them.
+# Builds the app (twinui/) as the harness runs it: Debug, for the simulator, unsigned. Debuggable
+# builds have the test seams on (backtosafety://debug/clock links). Prints the .app path. Needs a
+# Mac with Xcode, XcodeGen (brew install xcodegen) and the repo's mise tools (Rust with the iOS
+# targets). Plain bash 3 (macOS's /bin/bash).
 
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-# The Rust core's library and Swift bindings come first: the project lists the generated file.
-(cd "$ROOT" && mise run ios:core) >&2
-cd "$ROOT/ios"
-xcodegen generate --quiet >&2
-xcodebuild -project BackToSafety.xcodeproj -scheme BackToSafety -configuration Release \
-  -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
-  ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO \
-  SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) TEST_SEAMS' -quiet >&2
-echo "$ROOT/ios/build/Build/Products/Release-iphonesimulator/BackToSafety.app"
+"$ROOT/twinui/scripts/twinui" build ios >&2
+# xcodebuild puts it in Xcode's DerivedData (the generated project is named after the crate);
+# the newest one is this build's.
+app="$(find "$HOME/Library/Developer/Xcode/DerivedData" -mindepth 5 -maxdepth 5 -type d \
+  -path "*/Build/Products/Debug-iphonesimulator/*.app" -exec ls -dt {} + | head -1)"
+[ -n "$app" ] || { echo "build-ios.sh: no .app built" >&2; exit 1; }
+echo "$app"

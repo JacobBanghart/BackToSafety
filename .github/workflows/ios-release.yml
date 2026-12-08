@@ -27,7 +27,7 @@ jobs:
       # mise installs tools from GitHub releases; authenticated, it isn't held to 60 requests an hour.
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       # Only Rust (and XcodeGen, from Homebrew): none of the repository's other tools.
-      MISE_DISABLE_TOOLS: gitleaks,maestro,ktlint,actionlint,swiftformat,shellcheck,cargo:cargo-bloat,java,android-sdk,cargo:cargo-ndk
+      MISE_DISABLE_TOOLS: gitleaks,maestro,actionlint,shellcheck,cargo:cargo-bloat,java,android-sdk,cargo:cargo-ndk
       MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
 
     steps:

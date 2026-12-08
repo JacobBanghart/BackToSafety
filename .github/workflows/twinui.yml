@@ -38,7 +38,7 @@ env:
   # mise installs tools from GitHub releases; authenticated, it isn't held to 60 requests an hour.
   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   # The repository's tools the app doesn't use (linters, Maestro, size analysis).
-  MISE_DISABLE_TOOLS: gitleaks,maestro,ktlint,actionlint,swiftformat,shellcheck,cargo:cargo-bloat
+  MISE_DISABLE_TOOLS: gitleaks,maestro,actionlint,shellcheck,cargo:cargo-bloat
   # twinui/mise.toml (the app's target directory) beside the repository's.
   MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
 
@@ -105,7 +105,7 @@ jobs:
     timeout-minutes: 60
     env:
       # Only Rust (and XcodeGen, from Homebrew) here: not the Android tools either.
-      MISE_DISABLE_TOOLS: gitleaks,maestro,ktlint,actionlint,swiftformat,shellcheck,cargo:cargo-bloat,java,android-sdk,cargo:cargo-ndk
+      MISE_DISABLE_TOOLS: gitleaks,maestro,actionlint,shellcheck,cargo:cargo-bloat,java,android-sdk,cargo:cargo-ndk
     steps:
       - name: Checkout
         uses: actions/checkout@v6

@@ -26,7 +26,7 @@ jobs:
       # mise installs tools from GitHub releases; authenticated, it isn't held to 60 requests an hour.
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       # The repository's tools the release doesn't use (linters, Maestro, size analysis).
-      MISE_DISABLE_TOOLS: gitleaks,maestro,ktlint,actionlint,swiftformat,shellcheck,cargo:cargo-bloat
+      MISE_DISABLE_TOOLS: gitleaks,maestro,actionlint,shellcheck,cargo:cargo-bloat
       # twinui/mise.toml (the app's target directory) beside the repository's.
       MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
     steps:
