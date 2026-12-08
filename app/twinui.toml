@@ -53,7 +53,11 @@ library-reason = "Allow Back to Safety to access your photos so you can choose o
 devices = "iphone"
 full-screen = true
 # No encryption beyond the OS's (HTTPS): App Store Connect doesn't ask at each upload.
-info = { ITSAppUsesNonExemptEncryption = false }
+# NSContactsUsageDescription: the app only picks a number (CNContactPickerViewController, no
+# permission) and never asks, but twinui-contacts' Swift (v0.4.0) compiles CNContactStore in
+# whatever its features, and App Store Connect rejects a binary that references it without the
+# string (ITMS-90683, 1.5.1 build 66). The native app's own words (ios/project.yml at d494e28).
+info = { ITSAppUsesNonExemptEncryption = false, NSContactsUsageDescription = "Allow Back to Safety to access your contacts so you can quickly import emergency contacts." }
 
 # PrivacyInfo.xcprivacy, as the native app's ios/BackToSafety/PrivacyInfo.xcprivacy (d494e28): no tracking,
 # no collected data types declared, and the required-reason APIs (twinui adds UserDefaults, CA92.1,
