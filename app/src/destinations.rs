@@ -1,4 +1,4 @@
-//! Places to check (android/app/.../destinations/DestinationsScreen.kt): where they might go,
+//! Places to check (at d494e28, the native app's android/app/.../destinations/DestinationsScreen.kt): where they might go,
 //! riskiest first, with a detail sheet and the add/edit form. An "other" place keeps its own
 //! type as a "[Type: …]" first line of its notes, as nijii stores it.
 //! Long-press and drag to reorder. gap: the detail is a centered modal, not a bottom sheet.

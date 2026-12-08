@@ -1,4 +1,4 @@
-//! Home (android/app/.../home/HomeScreen.kt): who's cared for, the emergency button, contacts
+//! Home (at d494e28, the native app's android/app/.../home/HomeScreen.kt): who's cared for, the emergency button, contacts
 //! and places, the emergency info card, settings.
 
 use nijii_core::readiness::{readiness_checklist, ReadinessItem};

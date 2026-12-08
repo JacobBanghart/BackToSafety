@@ -1,4 +1,4 @@
-//! The 911 info sheet (android/app/.../readout/ReadoutScreen.kt): call 911, the script to read
+//! The 911 info sheet (at d494e28, the native app's android/app/.../readout/ReadoutScreen.kt): call 911, the script to read
 //! to dispatch, and everything about the person, the last-seen time, their contacts, and the
 //! Silver Alert note. nijii-core writes the script, what's missing from it and the copy block.
 

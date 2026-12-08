@@ -1,4 +1,4 @@
-//! The emergency search (android/app/.../emergency/EmergencyScreen.kt): the 15-minute
+//! The emergency search (at d494e28, the native app's android/app/.../emergency/EmergencyScreen.kt): the 15-minute
 //! countdown, what they're wearing, the actions (found, call 911, the info sheet, alert the
 //! circle), the search protocol and the tips. nijii-core decides everything (the steps, the
 //! countdown, its alerts, the alert text, alerts while away); the screen shows it, and the

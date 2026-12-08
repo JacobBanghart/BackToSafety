@@ -1,4 +1,4 @@
-//! Contacts (android/app/.../contacts/ContactsScreen.kt): the emergency contacts in priority
+//! Contacts (at d494e28, the native app's android/app/.../contacts/ContactsScreen.kt): the emergency contacts in priority
 //! order (long-press and drag to reorder), the add/edit form, and import from the address book.
 
 use nijii_core::store::ContactEntity;

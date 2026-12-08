@@ -1,4 +1,4 @@
-//! The profile editor (android/app/.../profile/ProfileScreen.kt): everything about the person,
+//! The profile editor (at d494e28, the native app's android/app/.../profile/ProfileScreen.kt): everything about the person,
 //! in four sections that open one at a time. Height, weight, the MedicAlert ID and hotline, and
 //! the date of birth are formatted as they're typed, by nijii-core.
 

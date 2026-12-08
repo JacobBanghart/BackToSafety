@@ -1,5 +1,10 @@
 # twinui app parity audit (2026-12-07)
 
+> The native apps (`android/`, `ios/`) were removed from the repository when this app became the
+> one app (the "Retire the native apps" pull request; `twinui/` became `app/`). d494e28 is the last
+> commit that has them. The `A/` and `I/` paths below are theirs, at 9a1584d (see **Paths**),
+> which has them too. `T/` paths are now under `app/`.
+
 What the twinui app (`app/`) lacks before it can replace the hand-written apps (`android/`,
 `ios/`) in the stores. Read-only audit at origin/main 9a1584d; twinui pinned at v0.2.0. Rows marked
 **FIXED** or **PARTIAL** say which commit closed them; the rest are open.

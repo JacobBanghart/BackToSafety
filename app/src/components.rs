@@ -1,4 +1,4 @@
-//! Pieces of view every nijii screen uses (nijii's android/app/.../ui/: ScreenHeader, AppCard,
+//! Pieces of view every nijii screen uses (at d494e28, the native app's android/app/.../ui/: ScreenHeader, AppCard,
 //! ListItem). Read by `screen!` and the twinui CLI; this expands to nothing.
 
 twinui::components! {

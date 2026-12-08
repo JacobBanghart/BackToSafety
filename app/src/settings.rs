@@ -1,4 +1,4 @@
-//! Settings (android/app/.../settings/SettingsScreen.kt): the theme, deleting everything, and
+//! Settings (at d494e28, the native app's android/app/.../settings/SettingsScreen.kt): the theme, deleting everything, and
 //! about the app.
 
 use nijii_core::Store;

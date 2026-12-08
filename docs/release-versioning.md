@@ -1,6 +1,6 @@
 # Release Versioning Guide
 
-The apps track three versions:
+The app tracks three versions:
 
 - App version (`version` in `version.json`): the public version users see in the stores.
 - Build numbers (`android.versionCode`, `ios.buildNumber` in `version.json`): monotonically
@@ -10,7 +10,7 @@ The apps track three versions:
 ## Rules
 
 1. Releases are cut by pushing a `v*` tag (for example `v1.4.0`). The release workflows
-   (`android-release.yml`, `ios-release.yml`) build the twinui app (`app/`) and stamp the
+   (`android-release.yml`, `ios-release.yml`) build the app (`app/`) and stamp the
    tag's version and their run number (the build number) into `version.json` and
    `app/twinui.toml` before building (`scripts/stamp-version`), so both files in the repo
    only need to be right for local builds.
@@ -29,4 +29,4 @@ The apps track three versions:
 
 - CI green on `main`.
 - Tag and push: `git tag v1.4.0 && git push origin v1.4.0`.
-- Verify in Settings > About: version label and platform.
+- Verify in Settings: the version and build (from `app/twinui.toml`, which the workflows stamp).

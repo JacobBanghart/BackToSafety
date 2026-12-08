@@ -7,8 +7,8 @@
 #   scripts/twinui build android --abis x86_64      --app defaults to this app
 #   scripts/twinui --version
 #
-# TWINUI_CLI_HOME (default ~/.cache/twinui-cli) holds one install per commit. twinui is private:
-# cargo fetches it with the git CLI (.cargo/config.toml), so git needs access to it.
+# TWINUI_CLI_HOME (default ~/.cache/twinui-cli) holds one install per commit. cargo fetches twinui
+# with the git CLI (.cargo/config.toml), so git's own settings (a proxy, an insteadOf) apply.
 set -euo pipefail
 app="$(cd "$(dirname "$0")/.." && pwd)"
 # git+https://github.com/JacobBanghart/twinui?rev=<sha>#<sha>

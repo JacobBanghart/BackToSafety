@@ -63,11 +63,14 @@ Output artifact:
 - AAB filename is versioned, for example:
   - `BackToSafety-v1.0.2.aab`
 
-Android app version metadata in CI:
+Android app version metadata in CI (`scripts/stamp-version`, which writes `version.json` and
+`app/twinui.toml` before the build):
 
-- `versionName` is set from the tag/release name (for example `internal-v1.0.0-build8`).
-- `versionCode` is derived from `buildX` when using `internal-v1.0.0-buildX` tags.
-- For non-tag manual runs, `versionCode` falls back to `GITHUB_RUN_NUMBER`.
+- `versionName` is a `v*` tag's version without the `v` (`v1.4.0` → `1.4.0`); a manual run or
+  an `internal-…` tag keeps `version.json`'s.
+- `versionCode` is the workflow's run number, or `X` for an `internal-v1.0.0-buildX` tag. It must
+  be above `android.lastStoreBuild` in `version.json` (the highest the Play Store has had, from
+  the RN, native and twinui builds alike); the stamp refuses it otherwise.
 
 ## 4) Upload to Google Play
 
@@ -99,20 +102,26 @@ Use this order for your first Android app submission:
 Suggested smoke test list:
 
 - App opens and onboarding works
-- Contacts permission and import work
+- Contact import works (the system picker, no contacts permission)
 - Camera/photo permission flows work
 - Emergency SMS handoff works
 - No unexpected permission prompts on startup
 
 ## Notes
 
-- The app is `android/app`; `./gradlew :app:bundleRelease` (in `android/`) builds the AAB.
-- Its Gradle config signs with the upload key from these env vars when they're set:
-  - `ANDROID_KEYSTORE_FILE`
-  - `ANDROID_KEYSTORE_PASSWORD`
-  - `ANDROID_KEY_ALIAS`
-  - `ANDROID_KEY_PASSWORD`
+- The app is `app/` (Rust screens on twinui). `app/scripts/twinui build android --release` builds
+  the APK and the AAB, in `app/target/twinui/nijii/android/app/build/outputs/`. The workflow
+  builds every ABI the Play Store build has shipped: `--abis arm64-v8a,armeabi-v7a,x86_64,x86`.
+- It signs with the upload key from these env vars when they're set; the workflow sets them from
+  the same secrets the native and RN releases used, so Play App Signing sees the same upload key
+  and users update in place:
+  - `TWINUI_KEYSTORE` (the decoded `ANDROID_KEYSTORE_BASE64`)
+  - `TWINUI_KEYSTORE_PASSWORD` (`ANDROID_KEYSTORE_PASSWORD`)
+  - `TWINUI_KEY_ALIAS` (`ANDROID_KEY_ALIAS`)
+  - `TWINUI_KEY_PASSWORD` (`ANDROID_KEY_PASSWORD`)
 - Without them (local and harness builds), release builds sign with the debug key so they
-  install on a device or emulator. Never upload one of those.
-- CI installs the Android SDK packages it needs (`platform-tools`, `platforms;android-37.0`,
-  `build-tools;36.0.0`) and writes `android/local.properties` on GitHub's hosted Ubuntu runner.
+  install on a device or emulator; the CLI says so. Never upload one of those.
+- `POSTHOG_KEY` and `POSTHOG_HOST` are compiled in at build time (`app/src/analytics.rs`); the
+  workflow sets them. Without them the app sends nothing.
+- CI installs the Android SDK packages it needs (the NDK, `platforms;android-37.0`,
+  `build-tools;36.0.0`) into mise's Android SDK.

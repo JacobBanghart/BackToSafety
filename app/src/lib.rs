@@ -115,7 +115,7 @@ pub fn start() {
     }
 }
 
-/// The hand-written app's notifications (android/…/CountdownService.kt NOTIFICATION_ID, and
+/// The hand-written app's notifications (at d494e28: android/…/CountdownService.kt NOTIFICATION_ID, and
 /// CountdownNotifications.kt NOTIFICATION_ID_BASE + each alert; ios/…/CountdownNotifications.swift
 /// `countdown-<key>`).
 fn legacy_notifications() -> twinui_notifications::LegacyIds {

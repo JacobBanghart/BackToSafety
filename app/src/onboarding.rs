@@ -1,4 +1,4 @@
-//! Onboarding (android/app/.../onboarding/): welcome, the person's name, a photo, appearance,
+//! Onboarding (at d494e28, the native app's android/app/.../onboarding/): welcome, the person's name, a photo, appearance,
 //! a first contact, done. Each step marks itself complete in the store, as nijii's do.
 
 use nijii_core::store::{ContactEntity, ProfileEntity, StoreError};

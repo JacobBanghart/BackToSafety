@@ -43,19 +43,19 @@ defaults = ["emergencyNumber"]
 ongoing-reason = "Emergency search countdown: while a search the user started runs, the service shows its 15-minute countdown and alerts them when it's time to call 911. It runs only until the search ends."
 
 [photos]
-# iOS asks with these (nijii's own words, ios/project.yml). They stay English until the catalog has
+# iOS asks with these (nijii's own words, ios/project.yml at d494e28). They stay English until the catalog has
 # keys for them (../i18n/locales); then `camera-reason = { t = "ns:key" }`.
 camera-reason = "Allow Back to Safety to use your camera to take a profile photo for emergency identification."
 library-reason = "Allow Back to Safety to access your photos so you can choose or update a profile picture for emergency identification."
 
-# The store listing's shape, as the native app's ios/project.yml: iPhone only, full screen.
+# The store listing's shape, as the native app's ios/project.yml (d494e28): iPhone only, full screen.
 [ios]
 devices = "iphone"
 full-screen = true
 # No encryption beyond the OS's (HTTPS): App Store Connect doesn't ask at each upload.
 info = { ITSAppUsesNonExemptEncryption = false }
 
-# PrivacyInfo.xcprivacy, as the native app's ios/BackToSafety/PrivacyInfo.xcprivacy: no tracking,
+# PrivacyInfo.xcprivacy, as the native app's ios/BackToSafety/PrivacyInfo.xcprivacy (d494e28): no tracking,
 # no collected data types declared, and the required-reason APIs (twinui adds UserDefaults, CA92.1,
 # itself): file timestamps for the profile photo (C617.1), and the time since boot that Rust's
 # Instant reads (35F9.1).
