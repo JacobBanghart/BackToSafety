@@ -145,14 +145,14 @@ and add each of these:
 ### Team ID
 
 The workflow reads your 10-character Apple Team ID from the `IOS_TEAM_ID` secret
-(**developer.apple.com → Account → Membership details**). It signs the app target only
-(`RELEASE_TEAM_ID` and `RELEASE_PROFILE_UUID` in `ios/project.yml`), so the Swift
-packages aren't asked for a provisioning profile.
+(**developer.apple.com → Account → Membership details**) and passes it to the twinui CLI
+(`TWINUI_IOS_TEAM`), with the profile in `app/twinui.toml`'s `[ios]` section, written for the run.
+`app/scripts/twinui build ios --archive` signs the app target with them and exports the IPA.
 
 ### Where it runs
 
 The workflow runs on GitHub's hosted macOS runner (`macos-26`; macOS minutes are free for
-public repositories), so no Mac has to be awake. It installs Java and XcodeGen itself, and
+public repositories), so no Mac has to be awake. It installs Rust and XcodeGen itself, and
 signs only with the secrets above. When one is missing, its first step fails within seconds
 and names it.
 

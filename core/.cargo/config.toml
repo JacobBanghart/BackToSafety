@@ -1,5 +1,5 @@
-# Cargo reads this from the directory it runs in, so run cargo from core/ (the mise tasks, the
-# Gradle build and ios:core all do).
+# Cargo reads this from the directory it runs in, so run cargo from core/ (the mise tasks do). The
+# app's builds run in app/, whose .cargo/config.toml carries the same list.
 
 [env]
 # The bundled SQLite (libsqlite3-sys) minus what the app never uses. The store runs plain SQL

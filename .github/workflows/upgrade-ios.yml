@@ -1,8 +1,10 @@
-# The iOS upgrade test on GitHub's macOS simulator: the hand-written SwiftUI app (ios/), which is
-# in the App Store, fills realistic data through the UI; the twinui app (twinui/), which replaces
-# it, is installed over it (same bundle id, so the data container stays) and must show all of it
-# (maestro/upgrade/upgrade-ios.sh). Before and after, the job saves the database, the files in
-# Documents and Library/Preferences, and screenshots, as an artifact.
+# The iOS upgrade test on GitHub's macOS simulator: the hand-written SwiftUI app, which is in the
+# App Store, fills realistic data through the UI; the twinui app (app/), which replaces it, is
+# installed over it (same bundle id, so the data container stays) and must show all of it
+# (maestro/upgrade/upgrade-ios.sh). The SwiftUI app left the repository after d494e28, so
+# maestro/upgrade/native-app.sh builds it from that commit, in a git worktree. Before and after,
+# the job saves the database, the files in Documents and Library/Preferences, and screenshots,
+# as an artifact.
 #
 # Manual, and on pull requests that change the upgrade harness or this workflow: each run is
 # about 40 minutes of macOS.
@@ -31,7 +33,7 @@ jobs:
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       # Rust for both apps, Java and Maestro for the flows; not the Android tools or linters.
-      MISE_DISABLE_TOOLS: gitleaks,ktlint,actionlint,swiftformat,shellcheck,cargo:cargo-bloat,android-sdk,cargo:cargo-ndk
+      MISE_DISABLE_TOOLS: gitleaks,actionlint,shellcheck,cargo:cargo-bloat,android-sdk,cargo:cargo-ndk
       MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
       EVIDENCE: ${{ github.workspace }}/upgrade-evidence
       # Maestro's XCTest driver builds and starts on the simulator the first time; on a cold runner
@@ -55,25 +57,25 @@ jobs:
         uses: actions/cache@v5
         with:
           path: ~/.cache/twinui-cli
-          key: twinui-cli-${{ runner.os }}-${{ hashFiles('twinui/Cargo.lock') }}
+          key: twinui-cli-${{ runner.os }}-${{ hashFiles('app/Cargo.lock') }}
 
       - name: XcodeGen
         run: |
           xcodebuild -version
           command -v xcodegen >/dev/null || brew install xcodegen
 
-      # The store's app: Release for the simulator, as the parity harness builds it.
-      - name: Build the native app (old)
+      # The store's app: Release for the simulator, as the parity harness built it, from d494e28
+      # (the last commit with ios/; native-app.sh fetches it into this shallow clone).
+      - name: Build the native app (old, d494e28)
         run: |
           set -euo pipefail
-          app="$(maestro/build-ios.sh)"
-          mkdir -p "$RUNNER_TEMP/old" && cp -R "$app" "$RUNNER_TEMP/old/"
-          echo "OLD_APP=$RUNNER_TEMP/old/$(basename "$app")" >> "$GITHUB_ENV"
+          app="$(maestro/upgrade/native-app.sh ios "$RUNNER_TEMP/old")"
+          echo "OLD_APP=$app" >> "$GITHUB_ENV"
 
       - name: Build the twinui app (new)
         run: |
           set -euo pipefail
-          twinui/scripts/twinui build ios --release
+          app/scripts/twinui build ios --release
           app=$(find "$HOME/Library/Developer/Xcode/DerivedData" -mindepth 5 -maxdepth 5 -type d -path "*/Build/Products/Release-iphonesimulator/*.app" | head -1)
           test -n "$app"
           mkdir -p "$RUNNER_TEMP/new" && cp -R "$app" "$RUNNER_TEMP/new/"

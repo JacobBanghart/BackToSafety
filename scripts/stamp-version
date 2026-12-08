@@ -3,7 +3,7 @@
 
     scripts/stamp-version android|ios VERSION BUILD
 
-Writes version.json (`version` and the platform's build number) and twinui/twinui.toml's [app]
+Writes version.json (`version` and the platform's build number) and app/twinui.toml's [app]
 `version` and `build` (the twinui app's version name and versionCode / CFBundleVersion). The
 release workflows run it before building.
 
@@ -45,17 +45,17 @@ def main() -> int:
     data[platform][BUILD_KEY[platform]] = build if platform == "ios" else int(build)
     path.write_text(json.dumps(data, indent=2) + "\n")
 
-    toml = ROOT / "twinui" / "twinui.toml"
+    toml = ROOT / "app" / "twinui.toml"
     text = toml.read_text()
     app = re.search(r"(?ms)^\[app\]\n.*?(?=^\[|\Z)", text)
     if not app:
-        print("stamp-version: no [app] table in twinui/twinui.toml", file=sys.stderr)
+        print("stamp-version: no [app] table in app/twinui.toml", file=sys.stderr)
         return 1
     section = app.group(0)
     for key, value in (("version", f'"{version}"'), ("build", build)):
         section, count = re.subn(rf"(?m)^{key} = .*$", f"{key} = {value}", section)
         if count != 1:
-            print(f"stamp-version: twinui/twinui.toml [app] has {count} `{key} =` lines, expected 1", file=sys.stderr)
+            print(f"stamp-version: app/twinui.toml [app] has {count} `{key} =` lines, expected 1", file=sys.stderr)
             return 1
     toml.write_text(text[: app.start()] + section + text[app.end() :])
 

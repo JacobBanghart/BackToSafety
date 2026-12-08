@@ -1,64 +1,81 @@
 # Architecture
 
-Back to Safety is two native UIs on one Rust core:
+Back to Safety is one app, written in Rust: its screens are [twinui](https://github.com/JacobBanghart/twinui)
+`screen!`s on a Rust core, and the twinui CLI generates the Jetpack Compose (Android) and SwiftUI
+(iOS) projects the stores get.
 
 | Part | Where | What |
 | --- | --- | --- |
-| Rust core | `core/` | Models, the SQLite store (rusqlite, the Room v2 schema), migrations, the emergency protocol, readout text, formatters, i18n, analytics events, EmergencyAway, AppClock. No UI and no platform code: the apps implement its foreign traits (`AlertScheduler`, `AnalyticsSink`, `PhotoCleaner`). `core/uniffi-bindgen` generates the bindings. Why Rust: `docs/decisions/rust-core.md`. |
-| Android app | `android/` | Jetpack Compose UI (the `app` module). Gradle builds the core with cargo-ndk (arm64-v8a, armeabi-v7a, x86_64, x86), generates the Kotlin bindings (`com.backtosafety.core.ffi`) and reaches it through JNA; thin adapters in `app/core` keep the UI call sites (`Translate`, `Store`, `Analytics`, `AppClock`). |
-| Baseline Profile | `android/baselineprofile` | Generates the Android app's Baseline Profile and startup profile on a device, and benchmarks cold start and scrolling with and without them (`docs/baseline-profile.md`). |
-| iOS app | `ios/` | SwiftUI UI. `mise run ios:core` builds the core into an XCFramework with the Swift bindings; adapters in `Core/`. `project.yml` generates the Xcode project (`xcodegen generate`). |
-| Contracts | `spec/` | What both apps must agree on: design tokens, analytics events, testIDs, the DB schema and seed rows, logic vectors, the feature inventory, screenshot goldens and fidelity marks. |
-| Device harness | `maestro/` | Maestro flows, screen captures and comparisons, reorder gestures and upgrade tests, run against both apps. |
+| Rust core | `core/` | Models, the SQLite store (rusqlite, the Room v2 schema), migrations, the emergency protocol, readout text, formatters, i18n, analytics events, EmergencyAway, AppClock. No UI and no platform code: what only a platform can do comes in through traits the app implements (`AlertScheduler`, the analytics sink, the photo cleaner). Why Rust: `docs/decisions/rust-core.md`. |
+| App | `app/` | Every screen as a Rust `screen!` (`src/`), the app's settings (`twinui.toml`: id, name, version, links, permissions), its theme (`theme.toml`), assets and tests. It uses the core as a Rust crate (`nijii-core`, a path dependency) and twinui's crates for the platform: notifications and alarms, PostHog, photos, the contact picker, links, haptics. It's its own Cargo workspace (`app/Cargo.lock`, `app/target`). |
+| Generated projects | `app/target/twinui/nijii/{android,ios}` | What `app/scripts/twinui generate` / `build` writes: a Gradle project and an XcodeGen project around the app's library, with each screen's Compose and SwiftUI. Never edited and never committed. `app/golden/` holds the generated screens the app is held to. |
+| Contracts | `spec/` | What the app is held to: design tokens, analytics events, testIDs, the DB schema and seed rows, logic vectors, the feature inventory, screenshot goldens and fidelity marks, and the upgrade fixture. |
+| Device harness | `maestro/` | Maestro flows, screen captures and comparisons, reorder gestures, and the upgrade tests. |
 | Website | `site/` | The public site and privacy policy (GitHub Pages). |
 
-Both apps replaced a React Native app (removed 2026-10-09) and keep its identifiers
-(`com.backtosafety.app`), its database location and schema, and its data, so they install over
-it as an update. `docs/history/PARITY_PLAN.md` records how parity was established and held, and
-`docs/history/RUST_CORE_PORT_LOG.md` how the shared core moved from Kotlin Multiplatform to Rust. Code comments
-that cite an RN file ("Port of app/contacts.tsx") point into that history, before the removal
-commit.
+The app replaced two hand-written native apps: a Compose app in `android/` and a SwiftUI app in
+`ios/`, both on the same core through UniFFI. They were removed after d494e28, the last commit
+that has them. The twinui app kept their identifiers (`com.backtosafety.app`), notification
+channel ids, database location and schema, and data, so it installs over them as an update
+(`app/docs/upgrade-android.md`, `.github/workflows/upgrade-ios.yml`). `app/docs/parity-audit.md`
+is how it was held to them.
+
+Those native apps had replaced a React Native app (removed 2026-10-09).
+`docs/history/PARITY_PLAN.md` records how parity with it was established, and
+`docs/history/RUST_CORE_PORT_LOG.md` how the shared core moved from Kotlin Multiplatform to Rust.
+Code comments that cite a native file (`CountdownService.kt`, `App.kt`) or an RN file ("Port of
+app/contacts.tsx") point into that history: d494e28 for the native apps, the RN removal commit
+for RN.
+
+The core still exports its UniFFI surface (`core/src/ffi.rs`, `core/uniffi-bindgen`), which the
+native apps used. Its tests (`core/tests/ffi.rs`) keep it working. The app calls the core in Rust
+and doesn't go through it.
 
 ## Shared resources
 
-- `i18n/locales/<lang>/<namespace>.json`: every string, read by both apps (`Translations` in the
-  Rust core implements the i18next subset the strings use).
-- `assets/images/logo-full.png`: the welcome logo.
-- `version.json`: the version and build numbers; the release workflows stamp them from the tag.
+- `i18n/locales/<lang>/<namespace>.json`: every string. The app compiles them in
+  (`twinui.toml` `[i18n]`; `Translations` in the core implements the i18next subset the strings
+  use).
+- `app/assets/`: the app's icon and images (`twinui.toml` names them).
+- `version.json`: the version and the build numbers each store has had; the release workflows
+  stamp the tag's version and the build into it and into `app/twinui.toml` (`scripts/stamp-version`).
 
 ## Generated code
 
-- `spec/analytics-events.json` → `AnalyticsEvent` (`core/build.rs`, then through UniFFI).
-- `spec/design-tokens.json` → `DesignTokens`, per app because it is UI (`generateDesignTokens` in
-  `android/app`, `generate-design-tokens.py` for iOS).
+- `spec/analytics-events.json` → `AnalyticsEvent` (`core/build.rs`).
+- `spec/design-tokens.json` isn't generated into the app: `app/theme.toml` carries the values,
+  and `app/tests/design_tokens.rs` holds it to the tokens in light and dark mode.
+- The Compose and SwiftUI of every screen, and the theme's `Tokens`: the twinui CLI, from
+  `app/src` and `app/theme.toml`, held to `app/golden/` (`app/scripts/golden`).
 
 ## Checks
 
-Fast, no device (`mise run check`, `mise run lint`, `mise run snapshots`; all in CI). Cargo and
-Gradle builds run through `scripts/heavy.sh`, which queues them (`CLAUDE.md`, "Load limits on the dev machine"):
+Fast, no device. CI runs all of them (`ci.yml`, `app.yml`). Cargo and Gradle builds run through
+`scripts/heavy.sh`, which queues them (`CLAUDE.md`, "Load limits on the dev machine"):
 
-- `spec/check.py`: testIDs in both apps, feature coverage, locale parity, option lists vs the
-  schema.
+- `spec/check.py`: every testID in the app's screens, feature coverage, locale parity, option
+  lists vs the schema.
 - `cargo test -p nijii-core` (`core/tests`): spec/vectors, the store and migrations (against
   the committed upgrade fixture and `spec/room-schema-v2.json`), EmergencyAway, the FFI surface.
-- `AnalyticsParityTest` (`android/app/src/test`): both apps and the core send exactly the events
-  in `spec/analytics-events.json`.
-- ktlint and SwiftFormat (`.editorconfig`, `.swiftformat`).
-- Snapshot tests of every main screen in light, dark and large text. Android
-  (`android/app/src/test`, Robolectric + Roborazzi) runs anywhere; iOS
-  (`ios/BackToSafetyTests`, swift-snapshot-testing) runs on CI's macOS runner, which is its
-  reference environment. To re-record iOS after a deliberate change, delete the affected
-  images under `__Snapshots__` and push: CI records them, fails, and uploads them as the
-  `ios-snapshots` artifact; `mise run ios:snapshots` copies them in to commit.
+- The app's tests (`cargo test` in `app/`): the screens' models, including failure paths;
+  analytics parity (`app/tests/analytics_parity.rs`: the app and the core send exactly the
+  events in `spec/analytics-events.json`); the theme against the design tokens.
+- `mise run check` runs those three. `app/scripts/check` runs the app's tests, `twinui doctor`
+  and the goldens; `BUILD=1` adds the Android build. CI also builds the app for the iOS
+  simulator.
+- `mise run lint`: actionlint, which runs shellcheck on the workflows' scripts.
 
 On devices (a Linux machine with KVM for Android, the Mac for iOS; `maestro/README.md`):
 
-- `mise run android:flows` / `ios:flows`: every Maestro flow and the reorder gestures.
+- `app/scripts/flows`: the 14 Maestro flows, each on a fresh emulator.
+- `mise run android:flows` / `ios:flows`: every flow and the reorder gestures, on several devices.
 - `mise run android:fidelity` / `ios:fidelity`: every screen against the goldens.
-- From another machine, `mise run ios:remote <task>` runs any of these on the Mac.
+- `maestro/upgrade/`: the store update from the native apps (built from d494e28) and the
+  data upgrade from the RN fixture.
+- From another machine, `mise run ios:remote <task>` runs a task on the Mac.
 
 ## Releases
 
-Pushing a `v*` tag runs `android-release.yml` (signed AAB, attached to the GitHub release) and
-`ios-release.yml` (archive on GitHub's hosted macOS runner, uploaded to App Store Connect). See
-`docs/release-step-by-step.md`.
+Pushing a `v*` tag runs `android-release.yml` (the signed AAB, attached to the GitHub release) and
+`ios-release.yml` (the archive, on GitHub's hosted macOS runner, uploaded to App Store Connect).
+Both build the app with the twinui CLI. See `docs/release-step-by-step.md`.

@@ -2,7 +2,7 @@
 
 Back to Safety uses PostHog for anonymous, device-identifiable analytics. The event names are a
 contract, `spec/analytics-events.json`: the Rust core generates `AnalyticsEvent` from it, and
-`AnalyticsParityTest` checks that both apps send every event.
+`app/tests/analytics_parity.rs` checks that the app and the core send exactly those events.
 
 ---
 
@@ -97,7 +97,7 @@ strings, numbers, booleans or null.
 | `dial_failed` | `target: string`, `screen: string`                  | The device couldn't place a call (no phone app: tablets, iPads) and showed the number instead. `target`: `emergency`, `contact` or `medicalert`. |
 | `save_failed` | `screen: string`, `action: string`, `error: string` | A write failed and the user saw an error; also reading the saved emergency (`screen` `emergency`, `action` `load`), which the emergency screen reports with Retry instead of starting a new emergency; and reading the saved profile (`screen` `profile`, `action` `load`), which the profile screen reports with Retry instead of loading an empty form that Save would write over the profile; and saving a picked photo (`screen` `profile` or `onboarding_photo`, `action` `photo`), which leaves the photo on screen as it was. `error` is the error's type name, never its message. |
 
-Crashes and uncaught exceptions arrive as PostHog `$exception` events (error tracking autocapture, both apps).
+Crashes and uncaught exceptions arrive as PostHog `$exception` events (error tracking autocapture, both platforms).
 
 ### Settings
 
@@ -112,7 +112,7 @@ Crashes and uncaught exceptions arrive as PostHog `$exception` events (error tra
 
 | Event | Properties | Description |
 | --- | --- | --- |
-| `app_ready` | `startup_ms: number`, `prewarmed: boolean` (iOS); readiness: `has_profile`, `has_photo`, `has_medical`, `profile_fields_filled`, `contacts_count`, `alert_contacts_count`, `places_count`, `notifications_enabled` | Once per cold start: process start to the first frame of the first screen. On iOS, a prewarmed launch measures from app init instead and says so. The readiness properties say how prepared the app is before anyone needs it. (Android sent `exact_alarms` too until its countdown alerts stopped depending on the exact-alarm permission. The twinui app, which asks for exact alarms, sends it again on Android: `exact_alarms: boolean`, whether they're allowed; see `twinui/docs/exact-alarms.md`.) |
+| `app_ready` | `startup_ms: number`, `prewarmed: boolean` (iOS); readiness: `has_profile`, `has_photo`, `has_medical`, `profile_fields_filled`, `contacts_count`, `alert_contacts_count`, `places_count`, `notifications_enabled` | Once per cold start: process start to the first frame of the first screen. On iOS, a prewarmed launch measures from app init instead and says so. The readiness properties say how prepared the app is before anyone needs it. (Android sent `exact_alarms` too until its countdown alerts stopped depending on the exact-alarm permission. The twinui app, which asks for exact alarms, sends it again on Android: `exact_alarms: boolean`, whether they're allowed; see `app/docs/exact-alarms.md`.) |
 | `data_migrated` | `from_version`, `to_version`, `ok: boolean`, `duration_ms`; when ok `has_profile`, `contacts_count`, `places_count`, `incidents_count`; when not, `error` | The first launch after updating from the RN app converted its database. |
 | `notifications_permission` | `granted: boolean` | The answer to the one-time notification permission prompt (on home after onboarding; Android 13 and up, and iOS). Sent by the shared core. |
 

@@ -655,7 +655,7 @@
     },
     {
       "id": "app.upgrade",
-      "description": "Installing the Kotlin app over the RN app keeps all data (L5).",
+      "description": "Installing the app over the RN and the native apps keeps all data (L5; maestro/upgrade).",
       "coverage": {
         "vectors": [],
         "flows": [

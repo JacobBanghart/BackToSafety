@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Checks the spec contracts against the two apps (CI: contracts job).
+"""Checks the spec contracts against the app (CI: contracts job).
 
-- spec/testids.json: every declared ID is in the Android app's Kotlin and the iOS app's Swift
-  (iosOnly ones only in Swift), with no ID declared twice and only known placeholders, and the
-  option placeholders (role, category, risk, hand) match the database's CHECK constraints.
+- spec/testids.json: every declared ID is in the app's Rust screens (app/src), with every
+  {placeholder} expanded to each of its values, no ID declared twice and only known placeholders,
+  and the option placeholders (role, category, risk, hand) match the database's CHECK constraints.
 - spec/features.json: unique IDs, every vector and flow reference resolves, and
   maxWithoutFlows matches the features still without a Maestro flow (it may only go down;
   maestro/sync_features.py lowers it).
@@ -34,7 +34,6 @@ def string_literals(files: list[Path], interpolation: str) -> set[str]:
 def check_testids() -> None:
     contract = json.loads((ROOT / "spec/testids.json").read_text())
     declared = [i for ids in contract["screens"].values() for i in ids]
-    ios_only = set(contract.get("iosOnly", {}).get("ids", []))
     shape = lambda s: re.sub(r"\{\w+\}", "*", s)
 
     dupes = sorted({i for i in declared if declared.count(i) > 1})
@@ -62,23 +61,29 @@ def check_testids() -> None:
             problems.append(f"testids: {{{placeholder}}} options differ from {table}.{column}'s CHECK: "
                             f"{sorted(contract['placeholders'][placeholder])} vs {allowed(table, column)}")
 
-    kotlin = string_literals(
-        sorted((ROOT / "android/app/src/main").rglob("*.kt")), r"\$\{[^}]*\}|\$\w+"
-    )
-    swift = string_literals(sorted((ROOT / "ios/BackToSafety").rglob("*.swift")), r"\\\((?:[^()]|\([^()]*\))*\)")
+    # The screens spell each ID out ("settings-theme-dark"); {index} is a format! argument
+    # ("readout-contact-{i}-call"), which string_literals turns into *.
+    rust = string_literals(sorted((ROOT / "app/src").rglob("*.rs")), r"\{[^}]*\}")
     # Shared headers derive <id>-back and <id>-title from the screen's ID.
-    derived = {
+    derived = [
         suffix.replace("{id}", screen)
         for screen in contract["screenHeaders"]
         for suffix in contract["derived"]["screenHeader"]
-    }
-    for app, literals, skip in (("Android", kotlin, ios_only), ("iOS", swift, set())):
-        missing = [i for i in declared if i not in skip | derived and shape(i) not in literals]
-        if missing:
-            problems.append(f"testids: missing from the {app} app: {missing}")
-    for app, literals, header in (("Android", kotlin, "*-back"), ("iOS", swift, "*-back")):
-        if header not in literals:
-            problems.append(f"testids: the {app} screen header doesn't derive <id>-back")
+    ]
+    missing = []
+    for i in declared + derived:
+        if shape(i) in rust:
+            continue
+        names = re.findall(r"\{(\w+)\}", i)
+        if "index" in names:
+            missing.append(i)
+            continue
+        expanded = [i]
+        for name in names:
+            expanded = [e.replace(f"{{{name}}}", value, 1) for e in expanded for value in contract["placeholders"][name]]
+        missing += [e for e in expanded if e not in rust]
+    if missing:
+        problems.append(f"testids: missing from the app (app/src): {missing}")
 
 
 def check_features() -> None:

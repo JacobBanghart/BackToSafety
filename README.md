@@ -4,8 +4,9 @@ An app for caregivers of people with dementia or other wandering risks: a guided
 search when someone goes missing, a one-tap info sheet for 911, and the profile, emergency
 contacts and familiar places it draws on. Everything is stored on the device.
 
-Native on both platforms: Jetpack Compose on Android and SwiftUI on iOS, on a shared Kotlin
-Multiplatform core. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+One codebase in Rust for both stores: every screen is a [twinui](https://github.com/JacobBanghart/twinui)
+`screen!` (in `app/`), which the twinui CLI turns into a Jetpack Compose app for Android and a
+SwiftUI app for iOS, on a shared Rust core (`core/`). See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 - Privacy policy: https://backtosafety.app/privacy
 - Android package and iOS bundle ID: `com.backtosafety.app`
@@ -22,12 +23,14 @@ Multiplatform core. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Setup
 
-Tools are pinned in `mise.toml` and installed by [mise](https://mise.jdx.dev): Java 17, the
-Android SDK, Maestro, ktlint, SwiftFormat and gitleaks.
+Tools are pinned in `mise.toml` and installed by [mise](https://mise.jdx.dev): Rust with the
+Android and iOS targets, cargo-ndk, Java 17 and the Android SDK (for the generated Android
+project), Maestro, actionlint, shellcheck and gitleaks.
 
 ```sh
 curl https://mise.run | sh          # or: brew install mise (see mise.jdx.dev for shell activation)
-mise trust && mise install          # the pinned tools
+mise trust && mise trust app        # the repository's and the app's mise.toml
+mise install                        # the pinned tools
 git config core.hooksPath .githooks # pre-commit secret scan, pre-push contract check
 mise tasks                          # every task below, with descriptions
 ```
@@ -37,7 +40,6 @@ Not installed by mise:
 | Needed for | What |
 | --- | --- |
 | Contract checks, screenshot comparison (`spec/check.py`, `maestro/*.py`) | Python 3 (the fidelity tasks install Pillow into `.venv` themselves) |
-| `ios:snapshots` | The [GitHub CLI](https://cli.github.com) (`gh`), signed in |
 | Android emulators on Linux | KVM (`/dev/kvm` writable, or the `kvm` group) |
 | Anything iOS (on the Mac) | Xcode with an iOS simulator runtime, and XcodeGen (`brew install xcodegen`); `mise run ios:setup` checks both |
 | `ios:remote` from another machine | SSH access to the Mac; `NIJII_MAC` (the Mac as `user@host`, required) and `NIJII_MAC_DIR` (default `nijii-remote`) say where |
@@ -48,29 +50,26 @@ Fast, no device (CI runs these on every push):
 
 | Task | What it does |
 | --- | --- |
-| `mise run check` | Spec contracts (`spec/check.py`), the Rust core's tests and analytics parity |
-| `mise run lint` | ktlint and SwiftFormat; `FIX=1` fixes what they can |
-| `mise run snapshots` | Android screen snapshots against `src/test/snapshots`; `RECORD=1` re-records |
-| `mise run ios:snapshots` | Copies the iOS snapshots CI recorded for this commit into the repo (iOS snapshots run on CI's Mac) |
+| `mise run check` | Spec contracts (`spec/check.py`), the Rust core's tests, and the app's tests (analytics parity, design tokens) |
+| `app/scripts/check` | The app's tests, twinui doctor, and the generated code against `app/golden/`; `BUILD=1` adds the Android build |
+| `mise run lint` | actionlint on the workflows (with shellcheck on their scripts) |
 
-Run the apps:
+Run the app:
 
 | Task | What it does |
 | --- | --- |
-| `mise run android` | Build and run the Android app on a connected phone, or an emulator it starts (`android:run`) |
+| `mise run android` | Build the app and run it on a connected phone, or an emulator it starts (`android:run`) |
 | `mise run android:emulator` | Start an emulator with a window (creates it the first time) |
-| `mise run android:sdk` | Install the SDK packages the build needs (the other Android tasks do this first) |
-| `mise run ios` | Build and run the iOS app on a simulator (`ios:run`; on the Mac) |
+| `mise run android:sdk` / `android:ndk` | Install the SDK packages and the NDK the build needs (the other Android tasks do this first) |
+| `mise run ios` | Build the app and run it on a simulator (`ios:run`; on the Mac) |
 | `mise run ios:sim [N]` | Boot N simulators with the harness's fixed status bar and contact |
 | `mise run ios:setup` | Check the Mac has Xcode, XcodeGen and a simulator runtime |
-
-To work in Xcode instead: `cd ios && xcodegen generate && open BackToSafety.xcodeproj`.
-Its first build phase rebuilds the Rust core (`ios:core`), so Run always picks up Rust changes.
 
 On devices (build the app, start fresh devices, run, shut down; `DEVICES=n` sets how many):
 
 | Task | What it does |
 | --- | --- |
+| `app/scripts/flows` | The 14 Maestro flows, each on a fresh emulator (one emulator, `PORT`) |
 | `mise run android:flows` / `ios:flows` | Every Maestro flow and the drag-to-reorder gestures |
 | `mise run android:fidelity` / `ios:fidelity` | Every screen in light, dark and large text against the goldens |
 
@@ -83,37 +82,37 @@ The Mac:
 ## Repository
 
 ```
-core/          Rust core (UniFFI): store, migrations, protocol, readout, i18n, analytics
-android/       Android app (Jetpack Compose; Gradle project, module app/)
-ios/           iOS app (SwiftUI; project.yml -> Xcode project)
-twinui/        The same app on twinui: every screen in Rust (`screen!`), Compose and SwiftUI generated
-spec/          Contracts both apps meet: tokens, events, testIDs, schema, vectors, goldens
+app/           The app: every screen in Rust (`screen!`), its Compose and SwiftUI generated by twinui
+core/          Rust core: store, migrations, protocol, readout, i18n, analytics
+spec/          Contracts the app meets: tokens, events, testIDs, schema, vectors, goldens, fixtures
 maestro/       Device flows, screenshot fidelity, upgrade and gesture tests
-i18n/locales/  Strings for both apps
-assets/        Shared images
+i18n/locales/  Strings
 mise-tasks/    Every dev command (`mise tasks`)
-scripts/       Dev-box tooling: build queue, emulators, measurements, secret scan
+scripts/       Dev-box tooling: build queue, emulators, measurements, version stamp, secret scan
 site/          Public website and privacy policy (GitHub Pages)
 docs/          Architecture, decisions, release, signing, store and product docs
 ```
 
-## The twinui app
+The hand-written native apps the twinui app replaced, a Compose app (`android/`) and a SwiftUI app
+(`ios/`) on the same core, were removed after d494e28, the last commit that has them. The
+upgrade tests build them from there (`maestro/upgrade/native-app.sh`).
 
-`twinui/` is Back to Safety on [twinui](https://github.com/JacobBanghart/twinui) (private): the
-same core, catalog and app id, with every screen written once in Rust as a `screen!` and its
-Compose and SwiftUI generated by the twinui CLI. It holds only Rust and data: `src/` (the
+## The app
+
+`app/` is Back to Safety on [twinui](https://github.com/JacobBanghart/twinui): every screen
+written once in Rust as a `screen!`, its Compose and SwiftUI generated by the twinui CLI. It holds only Rust and data: `src/` (the
 screens), `twinui.toml` (app id, name, version, links), `theme.toml`, `assets/`, `tests/`,
 `golden/` (the generated code it's held to), `ui-states/` and `datasets/` (for visual
 comparisons), and `scripts/`. It's its own Cargo workspace with its own `Cargo.lock` and
-`twinui/target/`, and uses `core/` (`nijii-core`, a path dependency), `i18n/locales/` (compiled
+`app/target/`, and uses `core/` (`nijii-core`, a path dependency), `i18n/locales/` (compiled
 in), `spec/` (analytics parity) and `maestro/flows/`.
 
-twinui comes from its public repository, pinned to one commit in `twinui/Cargo.toml`; cargo
-fetches it with the git CLI (`twinui/.cargo/config.toml`). The CLI must be the same commit as the crates (it refuses another), so run it through
-`twinui/scripts/twinui`, which installs that commit's CLI into `~/.cache/twinui-cli/` on first use.
+twinui comes from its public repository, pinned to one tag in `app/Cargo.toml`; cargo
+fetches it with the git CLI (`app/.cargo/config.toml`). The CLI must be the same commit as the crates (it refuses another), so run it through
+`app/scripts/twinui`, which installs that commit's CLI into `~/.cache/twinui-cli/` on first use.
 
 ```sh
-cd twinui
+cd app
 cargo test                                     # the screens' models, analytics parity
 scripts/check                                  # …and doctor, and the generated code against golden/
 BUILD=1 scripts/check                          # …and the Android build for the emulator
@@ -124,18 +123,18 @@ PORT=5580 scripts/flows                        # the 14 Maestro flows in maestro
 scripts/flows settings readout                 # …or some of them; results in target/flows/results.md
 ```
 
-The generated projects are in `twinui/target/twinui/nijii/{android,ios}`; don't edit them.
+The generated projects are in `app/target/twinui/nijii/{android,ios}`; don't edit them.
 Release builds: `scripts/twinui build android --release` (signed with `TWINUI_KEYSTORE`,
 `TWINUI_KEYSTORE_PASSWORD`, `TWINUI_KEY_ALIAS`, `TWINUI_KEY_PASSWORD`; the debug key without).
-CI (`.github/workflows/twinui.yml`) runs `BUILD=1 scripts/check` on GitHub-hosted Ubuntu; the
+CI (`.github/workflows/app.yml`) runs `BUILD=1 scripts/check` and the iOS simulator build; the
 flows need an emulator and run on a dev machine.
 
 ### Bumping twinui
 
 1. Read what changed in twinui between the two commits (its CHANGELOG.md, **Breaking** first).
-2. Put the new commit (or, once twinui tags releases, `tag = "v…"` instead of `rev`) on every
-   twinui crate in `twinui/Cargo.toml`, the same on all of them; doctor fails when they come
-   from more than one. Then `cargo fetch` in `twinui/` updates `Cargo.lock` (scripts/check
+2. Put the new tag (`tag = "v…"`, or `rev = "<commit>"` between releases) on every
+   twinui crate in `app/Cargo.toml`, the same on all of them; doctor fails when they come
+   from more than one. Then `cargo fetch` in `app/` updates `Cargo.lock` (scripts/check
    builds `--locked`, so it won't).
 3. `scripts/check`. scripts/twinui installs the new commit's CLI by itself. It compares
    `Cargo.lock` with twinui's own: UniFFI must be the same version (`cargo update -p uniffi
@@ -145,10 +144,10 @@ flows need an emulator and run on a dev machine.
 5. `BUILD=1 scripts/check`, then `scripts/flows` on an emulator (all 14 pass), and the iOS build on
    the Mac when the change touches the Swift side.
 
-See [twinui/docs/exact-alarms.md](twinui/docs/exact-alarms.md) for how to check the exact-alarm prompt on a release build (the flows run debug builds, which skip it).
+See [app/docs/exact-alarms.md](app/docs/exact-alarms.md) for how to check the exact-alarm prompt on a release build (the flows run debug builds, which skip it).
 
 ## Releases
 
-Push a `v*` tag: CI builds and signs both apps, uploads iOS to App Store Connect and attaches
-the Android bundle to the GitHub release. See
+Push a `v*` tag: CI builds the app with the twinui CLI and signs it for both stores, uploads iOS
+to App Store Connect and attaches the Android bundle to the GitHub release. See
 [docs/release-step-by-step.md](docs/release-step-by-step.md).

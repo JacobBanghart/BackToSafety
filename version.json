@@ -1,5 +1,5 @@
 {
-  "$comment": "The version both apps ship with. The release workflows stamp the tag's version and the run number here and into twinui/twinui.toml before building (scripts/stamp-version). lastStoreBuild is the highest build number each store has had: a release must be above it.",
+  "$comment": "The version the app ships with, in both stores. The release workflows stamp the tag's version and the run number here and into app/twinui.toml before building (scripts/stamp-version). lastStoreBuild is the highest build number each store has had (RN, native and twinui builds alike): a release must be above it.",
   "version": "1.3.3",
   "android": {
     "versionCode": 13,

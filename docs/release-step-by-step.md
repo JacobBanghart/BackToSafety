@@ -1,6 +1,12 @@
 # Release Step-by-Step Guide
 
 Use this as the single runbook for shipping Android releases to Google Play Internal testing.
+The same `v*` tag also builds the iOS app and uploads it to App Store Connect (`ios-release.yml`,
+`docs/ios-ci-setup-guide.md`).
+
+Both stores get the app in `app/` (Rust screens on twinui), built by the twinui CLI. It replaced
+the hand-written native apps (removed after d494e28) as an update in place: the same app id,
+signing keys, database and notification channels (`app/docs/upgrade-android.md`).
 
 ## 0) Read these docs first
 
@@ -9,6 +15,7 @@ Use this as the single runbook for shipping Android releases to Google Play Inte
 - Privacy policy source: `docs/privacy-policy.md`
 - Privacy policy URL publish checklist: `docs/privacy-policy-url.md`
 - Version bump rules: `docs/release-versioning.md`
+- iOS signing and CI secrets: `docs/ios-ci-setup-guide.md`
 - Master publish TODOs: `docs/app-store-publish-todo.md`
 
 ## 1) Pre-release prep
@@ -60,10 +67,11 @@ Keep answers aligned with `docs/privacy-policy.md` and actual app behavior.
 
 1. Install from internal track.
 2. Verify onboarding flow.
-3. Verify contacts permission + import.
+3. Verify contact import (the system picker; the app asks for no contacts permission).
 4. Verify camera/photo permission flows.
 5. Verify emergency SMS handoff flow.
-6. Verify no unexpected permissions prompt at startup.
+6. Verify no unexpected permissions prompt at startup (Home asks for notifications, and for
+   exact alarms on Android 14+: `app/docs/exact-alarms.md`).
 
 ## 7) Decide next promotion step
 

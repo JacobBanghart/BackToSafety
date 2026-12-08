@@ -1,22 +1,19 @@
 #!/usr/bin/env bash
-#MISE description="Build the Android app (android/) and run it on a connected phone, or an emulator"
+#MISE description="Build the app (app/, debug) and run it on a connected phone, or an emulator"
 #MISE alias="android"
-#MISE depends=["android:sdk"]
+#MISE depends=["android:sdk", "android:ndk"]
 set -euo pipefail
 adb="$ANDROID_HOME/platform-tools/adb"
 if ! "$adb" devices | grep -qE $'\tdevice$'; then
   echo "No phone connected; starting the emulator."
   mise run android:emulator
 fi
-cd android
-if ! out=$(./gradlew :app:installDebug --console=plain 2>&1); then
-  echo "$out" | tail -25
-  if echo "$out" | grep -q INSTALL_FAILED_UPDATE_INCOMPATIBLE; then
-    echo >&2
-    echo "A build signed with a different key (e.g. from the Play Store) is installed. Uninstall it first (this deletes its data):" >&2
-    echo "  $adb uninstall com.backtosafety.app" >&2
-  fi
+serial="$("$adb" devices | awk -F'\t' '$2 == "device" {print $1; exit}')"
+if ! scripts/heavy.sh app/scripts/twinui run android --serial "$serial"; then
+  echo >&2
+  echo "If the install failed with INSTALL_FAILED_UPDATE_INCOMPATIBLE, a build signed with another key" >&2
+  echo "(e.g. from the Play Store) is installed. Uninstall it first (this deletes its data):" >&2
+  echo "  $adb -s $serial uninstall com.backtosafety.app" >&2
   exit 1
 fi
-"$adb" shell am start -n com.backtosafety.app/.MainActivity >/dev/null
-echo "Installed and launched Back to Safety."
+echo "Installed and launched Back to Safety on $serial."

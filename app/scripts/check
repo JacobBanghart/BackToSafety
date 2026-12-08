@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# The app's checks, as CI runs them: its tests (the model, analytics parity), twinui doctor, the
+# generated code against golden/ (generating android and ios), and with BUILD=1 the Android
+# build for the emulator.
+#
+#   scripts/check            tests, doctor, goldens
+#   BUILD=1 scripts/check    …and scripts/twinui build android --abis x86_64
+set -euo pipefail
+app="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$app"
+export CARGO_TARGET_DIR="$app/target"
+cargo() { nice -n 10 mise exec -- env CARGO_TARGET_DIR="$app/target" cargo "$@"; }
+# nijii-core and twinui must share UniFFI (one library, one set of bindings), and the crates both
+# lock should be the versions twinui is tested with: compare with twinui's own Cargo.lock, in the
+# checkout cargo made of the commit this app uses.
+twinui_lock="$(cargo metadata --locked --format-version 1 | python3 -I -c '
+import json, sys, pathlib
+p = next(p for p in json.load(sys.stdin)["packages"] if p["name"] == "twinui")
+print(pathlib.Path(p["manifest_path"]).parents[2] / "Cargo.lock")')"
+python3 -I - "$twinui_lock" Cargo.lock <<'PY'
+import sys, tomllib
+def versions(path):
+    out = {}
+    for p in tomllib.load(open(path, "rb"))["package"]:
+        out.setdefault(p["name"], set()).add(p["version"])
+    return out
+twinui, app = versions(sys.argv[1]), versions(sys.argv[2])
+differ = sorted(n for n in twinui.keys() & app.keys() if not app[n] <= twinui[n])
+for name in differ:
+    print(f"check: {name} {', '.join(sorted(app[name]))} in app/Cargo.lock, {', '.join(sorted(twinui[name]))} in twinui's", file=sys.stderr)
+if "uniffi" in differ:
+    sys.exit("check: UniFFI differs from twinui's: cargo update -p uniffi --precise <twinui's>")
+PY
+cargo test --locked
+scripts/twinui doctor | sed '/^generated projects/,$d'
+scripts/golden
+if [ -n "${BUILD:-}" ]; then
+  scripts/twinui build android --abis x86_64
+fi
+echo "check: ok"

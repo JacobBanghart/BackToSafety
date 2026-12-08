@@ -1,7 +1,7 @@
 # Emergency Protocol
 
-This document describes the 15-minute guided search protocol: the emergency screen in both apps
-(`EmergencyScreen.kt`, `EmergencyView.swift`), with the shared rules in
+This document describes the 15-minute guided search protocol: the emergency screen
+(`app/src/emergency.rs`), with the shared rules in
 `core/src/emergency.rs`, held to `spec/vectors/emergency.json`.
 
 ---
@@ -133,7 +133,7 @@ When the caregiver reaches the `familiar_places` step, saved destinations are su
 ### Alert emergency contacts (SMS)
 
 - Composes an SMS to contacts with `notifyOnEmergency = true`.
-- Opens the system message composer (Android: an `smsto:` intent; iOS: `MFMessageComposeViewController`).
+- Opens the system message composer (`twinui_links::compose_text`: the messages app on Android, the message sheet on iOS, which also says whether it was sent).
 - Includes the missing person's name, the time the search started, and a request to help search.
 
 ### Emergency Info

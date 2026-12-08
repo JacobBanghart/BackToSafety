@@ -27,10 +27,8 @@
   - [ ] SMS open/send handoff
   - [ ] Contacts import and permissions
   - [ ] Camera/photo permissions
-- [ ] Verify icon and splash assets at required densities and store dimensions:
-  - [ ] `assets/images/icon.png`
-  - [ ] `assets/images/adaptive-icon.png`
-  - [ ] `assets/images/splash-icon.png`
+- [ ] Verify the icon and splash at the required densities and store dimensions: the twinui CLI
+  generates them from `app/assets/icon.png` (`app/twinui.toml`).
 
 ## Polish (Recommended)
 
