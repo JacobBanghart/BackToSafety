@@ -15,15 +15,15 @@ crate-type = ["lib", "cdylib", "staticlib"]
 # installs it from the commit in Cargo.lock). The repository is private: .cargo/config.toml has
 # cargo fetch it with the git CLI, so git's own credentials reach it. Bumping it: README.md, "The
 # twinui app".
-twinui = { git = "https://github.com/JacobBanghart/twinui", tag = "v0.3.0" }
-twinui-links = { git = "https://github.com/JacobBanghart/twinui", tag = "v0.3.0" }
+twinui = { git = "https://github.com/JacobBanghart/twinui", tag = "v0.4.0" }
+twinui-links = { git = "https://github.com/JacobBanghart/twinui", tag = "v0.4.0" }
 # Only pick_phone: without the address-book feature the app asks for no contacts permission
 # (no READ/WRITE_CONTACTS in the manifest, no iOS usage string), as the native apps since de6fa54.
-twinui-contacts = { git = "https://github.com/JacobBanghart/twinui", tag = "v0.3.0", default-features = false }
-twinui-photos = { git = "https://github.com/JacobBanghart/twinui", tag = "v0.3.0" }
-twinui-notifications = { git = "https://github.com/JacobBanghart/twinui", tag = "v0.3.0" }
-twinui-posthog = { git = "https://github.com/JacobBanghart/twinui", tag = "v0.3.0" }
-twinui-haptics = { git = "https://github.com/JacobBanghart/twinui", tag = "v0.3.0" }
+twinui-contacts = { git = "https://github.com/JacobBanghart/twinui", tag = "v0.4.0", default-features = false }
+twinui-photos = { git = "https://github.com/JacobBanghart/twinui", tag = "v0.4.0" }
+twinui-notifications = { git = "https://github.com/JacobBanghart/twinui", tag = "v0.4.0" }
+twinui-posthog = { git = "https://github.com/JacobBanghart/twinui", tag = "v0.4.0" }
+twinui-haptics = { git = "https://github.com/JacobBanghart/twinui", tag = "v0.4.0" }
 uniffi = "0.33.0"
 # nijii's core, beside this app in the repository: the store, rules and emergency logic the
 # hand-written apps (../android, ../ios) use. twinui.toml's [i18n] reads ../i18n/locales,

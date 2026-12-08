@@ -1201,6 +1201,30 @@ mod tests {
         assert_eq!(joined, script);
     }
 
+    /// Screen readers move a contact up or down the priority order without dragging; the first
+    /// has no Move up and the last no Move down.
+    #[test]
+    fn contacts_move_up_and_down_without_dragging() {
+        let _app = app();
+        store().clear_all_data().unwrap();
+        for name in ["Ana", "Bea", "Cy"] {
+            store().add_contact(nijii_core::store::ContactEntity { name: name.into(), phone: "+15550100".into(), ..Default::default() }, None).unwrap();
+        }
+        let contacts = crate::contacts::ContactsModel::shared();
+        contacts.update(|c| c.reload());
+        let order = || store().contacts().unwrap().into_iter().map(|c| c.name).collect::<Vec<_>>();
+        let ends = || contacts.with_state(|c| c.ends());
+        assert_eq!(ends(), [(true, false), (false, false), (false, true)]);
+
+        contacts.update(|c| c.move_up(2));
+        assert_eq!(order(), ["Ana", "Cy", "Bea"]);
+        contacts.update(|c| c.move_down(0));
+        assert_eq!(order(), ["Cy", "Ana", "Bea"]);
+        contacts.update(|c| c.move_up(0));
+        contacts.update(|c| c.move_down(2));
+        assert_eq!(order(), ["Cy", "Ana", "Bea"], "nothing past either end");
+    }
+
     /// The old screen keeps taking taps while AnimatedContent slides it out.
     #[test]
     fn a_tap_on_the_way_out_doesnt_bring_the_search_back() {

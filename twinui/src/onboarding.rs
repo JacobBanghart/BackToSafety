@@ -121,7 +121,11 @@ twinui::screen! {
 twinui::screen! {
     /// Step 1 of 4 (NameScreen.kt): the person's name, and what they go by.
     pub struct Name {
+        // What was typed comes back after the OS ends the app (#[saved], as the native steps'
+        // rememberSaveable), on every step below too.
+        #[saved]
         name: String,
+        #[saved]
         nickname: String,
         /// What went wrong saving, under the fields (common:saveFailed).
         error: String,
@@ -198,6 +202,7 @@ twinui::screen! {
 twinui::screen! {
     /// Step 2 of 4 (PhotoScreen.kt): a recent photo, taken or chosen and cropped square.
     pub struct Photo {
+        #[saved]
         photo: String,
         /// Continue or Skip is saving, or has saved and the next step is coming: another tap
         /// does nothing (a second tap pushed Appearance twice). Back here clears it.
@@ -205,8 +210,12 @@ twinui::screen! {
     }
 
     impl Photo {
-        fn entered(&mut self) {
+        pub(crate) fn entered(&mut self) {
             self.saving = false;
+            // One picked before the OS ended the app (profile::picked_after_restart).
+            if let Some(uri) = crate::profile::take_pending_photo() {
+                self.photo = uri;
+            }
         }
 
         fn back(&mut self) {
@@ -317,10 +326,15 @@ twinui::screen! {
     /// Step 3 of 4 (AppearanceScreen.kt): what they look like. Height and weight are formatted
     /// as they're typed, by nijii's core.
     pub struct Appearance {
+        #[saved]
         height: String,
+        #[saved]
         weight: String,
+        #[saved]
         hair: String,
+        #[saved]
         eyes: String,
+        #[saved]
         marks: String,
     }
 
@@ -407,12 +421,17 @@ twinui::screen! {
 twinui::screen! {
     /// Step 4 of 4 (ContactScreen.kt): the first emergency contact, the primary caregiver.
     pub struct Contact {
+        #[saved]
         name: String,
+        #[saved]
         phone: String,
+        #[saved]
         relationship: String,
         error: String,
         /// The contact this step saved: Back from the next step and Continue again, or a retry
         /// after the step failed to complete, updates it rather than adding a second (P-21).
+        /// Kept with the rest, or a new process would add the contact again.
+        #[saved]
         saved_id: Option<i64>,
         /// A save is running or done and the next step is coming: another tap does nothing.
         saving: bool,
@@ -617,10 +636,23 @@ mod tests {
         assert_eq!(store.profile_entity().unwrap().unwrap().name, "Margaret Smith");
     }
 
+    /// A photo picked as the OS ended the app during onboarding shows on the photo step when
+    /// it's next entered.
+    #[test]
+    fn a_photo_picked_across_a_restart_shows_on_the_step() {
+        let _pending = crate::profile::PENDING_PHOTO_TEST.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        crate::profile::set_pending_photo_for_test("file:///data/profile_photo_3.jpg");
+        let mut photo = Photo::default();
+        photo.entered();
+        assert_eq!(photo.photo, "file:///data/profile_photo_3.jpg");
+        assert!(photo.ready());
+    }
+
     /// A failed photo save keeps the photo picked, to try again; while a save or skip runs, Continue
     /// isn't ready and Skip does nothing.
     #[test]
     fn a_failed_photo_save_keeps_the_photo() {
+        let _pending = crate::profile::PENDING_PHOTO_TEST.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let mut photo = Photo { photo: "file:///data/profile_photo_1.jpg".into(), ..Default::default() };
         assert!(photo.ready());
         assert!(photo.keep_in(&broken()).is_err());
@@ -633,6 +665,7 @@ mod tests {
         assert!(photo.saving, "a Skip while saving starts nothing");
         photo.entered();
         assert!(photo.ready(), "back on the step");
+        assert_eq!(photo.photo, "file:///data/profile_photo_1.jpg", "nothing pending: the step's own photo");
 
         let store = store();
         photo.keep_in(&store).unwrap();

@@ -45,6 +45,9 @@ twinui::screen! {
         pub detail: String,
         pub alert: bool,
         pub address: String,
+        /// First or last in the order: no Move up, or no Move down.
+        pub first: bool,
+        pub last: bool,
     }
 
     impl Contacts {
@@ -52,9 +55,32 @@ twinui::screen! {
             self.reload();
         }
 
-        fn reload(&mut self) {
+        pub(crate) fn reload(&mut self) {
             self.rows = store().contacts().unwrap_or_default();
             self.contacts = self.rows.iter().map(item).collect();
+            let count = self.contacts.len();
+            for (i, contact) in self.contacts.iter_mut().enumerate() {
+                contact.first = i == 0;
+                contact.last = i + 1 == count;
+            }
+        }
+
+        /// Move up / Move down: the reorder handle's screen-reader actions, a drag without
+        /// dragging (the native apps' custom actions).
+        pub(crate) fn move_up(&mut self, index: u32) {
+            if index > 0 {
+                self.move_contact(index, index - 1);
+            }
+        }
+
+        pub(crate) fn move_down(&mut self, index: u32) {
+            self.move_contact(index, index + 1);
+        }
+
+        /// Each row's (first, last), for tests.
+        #[cfg(test)]
+        pub(crate) fn ends(&self) -> Vec<(bool, bool)> {
+            self.contacts.iter().map(|c| (c.first, c.last)).collect()
         }
 
         fn heading(&self) -> String {
@@ -377,10 +403,32 @@ twinui::screen! {
                         for contact, index in contacts, reorder: move_contact {
                             Column(look: card, gap: 0, padding: lg, margin_bottom: md) {
                                 Row(gap: 0, padding_bottom: if contact.alert { 0 } else { sm }) {
-                                    // The handle: the cards drag into order (hold, then drag).
-                                    Row(gap: 0, justify: center, frame: 48, label: t("contacts:actions.reorderName", name: contact.name),
-                                        fill: false) {
-                                        Icon("line.3.horizontal", size: 24, color: text_secondary, decorative: true)
+                                    // The handle: the cards drag into order (hold, then drag); screen
+                                    // readers offer Move up and Move down, where there's room to move.
+                                    if contact.first && contact.last {
+                                        Row(gap: 0, justify: center, frame: 48, label: t("contacts:actions.reorderName", name: contact.name),
+                                            fill: false) {
+                                            Icon("line.3.horizontal", size: 24, color: text_secondary, decorative: true)
+                                        }
+                                    }
+                                    if contact.first && !contact.last {
+                                        Row(gap: 0, justify: center, frame: 48, label: t("contacts:actions.reorderName", name: contact.name),
+                                            fill: false, actions: [(t("contacts:actions.moveDown"), move_down(index))]) {
+                                            Icon("line.3.horizontal", size: 24, color: text_secondary, decorative: true)
+                                        }
+                                    }
+                                    if contact.last && !contact.first {
+                                        Row(gap: 0, justify: center, frame: 48, label: t("contacts:actions.reorderName", name: contact.name),
+                                            fill: false, actions: [(t("contacts:actions.moveUp"), move_up(index))]) {
+                                            Icon("line.3.horizontal", size: 24, color: text_secondary, decorative: true)
+                                        }
+                                    }
+                                    if !contact.first && !contact.last {
+                                        Row(gap: 0, justify: center, frame: 48, label: t("contacts:actions.reorderName", name: contact.name),
+                                            fill: false, actions: [(t("contacts:actions.moveUp"), move_up(index)),
+                                                                   (t("contacts:actions.moveDown"), move_down(index))]) {
+                                            Icon("line.3.horizontal", size: 24, color: text_secondary, decorative: true)
+                                        }
                                     }
                                     Column(fill: true, margin_end: md, gap: xs) {
                                         Text(contact.name, style: body_large, weight: semibold, color: text, lines: 1,
@@ -483,6 +531,8 @@ fn item(c: &ContactEntity) -> ContactItem {
         detail,
         alert: c.notify_on_emergency,
         address: c.address.clone().unwrap_or_default(),
+        first: false,
+        last: false,
     }
 }
 

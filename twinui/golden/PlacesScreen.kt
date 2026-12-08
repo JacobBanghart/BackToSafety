@@ -103,6 +103,8 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -330,6 +332,7 @@ private fun twinIcon(name: String): androidx.compose.ui.graphics.vector.ImageVec
     "house.fill" -> Icons.Filled.Home
     "trash" -> Icons.Filled.Delete
     "plus" -> Icons.Filled.Add
+    "plus.circle" -> Icons.Filled.AddCircle
     "xmark" -> Icons.Filled.Close
     "checkmark" -> Icons.Filled.Check
     "checkmark.circle.fill" -> Icons.Filled.CheckCircle
@@ -371,6 +374,7 @@ private fun twinIcon(name: String): androidx.compose.ui.graphics.vector.ImageVec
     "fork.knife" -> Icons.Filled.Restaurant
     "gift.fill" -> Icons.Filled.CardGiftcard
     "globe" -> Icons.Filled.Language
+    "iphone" -> Icons.Filled.PhoneIphone
     "lightbulb.fill" -> Icons.Filled.Lightbulb
     "link" -> Icons.Filled.Link
     "mappin.and.ellipse" -> Icons.Filled.PinDrop
@@ -387,6 +391,7 @@ private fun twinIcon(name: String): androidx.compose.ui.graphics.vector.ImageVec
     "sun.max.fill" -> Icons.Filled.WbSunny
     "tag.fill" -> Icons.Filled.LocalOffer
     "ticket.fill" -> Icons.Filled.ConfirmationNumber
+    "timer" -> Icons.Filled.Timer
     "tshirt.fill" -> Icons.Filled.Checkroom
     "wrench.fill" -> Icons.Filled.Build
     else -> Icons.Filled.Info
