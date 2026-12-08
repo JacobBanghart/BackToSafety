@@ -5,10 +5,46 @@
 use nijii_core::mobility::MOBILITY_OPTION_KEYS;
 use nijii_core::store::{ProfileEntity, StoreError};
 use nijii_core::Store;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, PoisonError};
 
 use crate::analytics::{self, Event};
 use crate::store;
 use twinui::t;
+
+/// What a process the OS ended kept of the profile form (Profile::keep_edits).
+pub(crate) struct Draft {
+    form: ProfileForm,
+    mobility: Vec<String>,
+    other: String,
+    expanded: String,
+}
+
+/// The form as #[saved] keeps it: each field by name, in a JSON object. One that no longer
+/// reads back (a field renamed by an update) leaves the form as it starts.
+macro_rules! saved_form {
+    ($($field:ident),*) => {
+        impl twinui::saved::Saved for ProfileForm {
+            fn save(&self) -> String {
+                let mut fields = serde_json::Map::new();
+                $(fields.insert(stringify!($field).into(), self.$field.clone().into());)*
+                fields.insert("photo_uri".into(), self.photo_uri.clone().into());
+                serde_json::Value::Object(fields).to_string()
+            }
+            fn restore(text: &str) -> Option<Self> {
+                let fields: serde_json::Map<String, serde_json::Value> = serde_json::from_str(text).ok()?;
+                let text = |name: &str| fields.get(name).and_then(|v| v.as_str()).map(str::to_owned);
+                Some(ProfileForm { $($field: text(stringify!($field))?,)* photo_uri: text("photo_uri") })
+            }
+        }
+    };
+}
+saved_form!(
+    name, nickname, date_of_birth, height, weight, hair_color, eye_color, identifying_marks, medical_conditions,
+    medications, allergies, cognitive_status, communication_preference, escalation_signs, deescalation_techniques,
+    approach_guidance, likes, dislikes_triggers, safe_word, locative_device_info, id_bracelets, medic_alert_id,
+    medic_alert_hotline, dominant_hand
+);
 
 /// The longest side of a picked photo, as the native apps crop and save it (b7d8fbe): more than
 /// any screen shows, and a file and bitmap that stay small.
@@ -66,14 +102,67 @@ pub(crate) fn pick_photo(
     });
 }
 
+/// A photo picked while Android ended the app (the picker, camera or cropper was up), whose
+/// answer came to the new process: kept until the screen that asked shows. That's the
+/// onboarding photo step before onboarding is done, Profile after. Its answer can come before
+/// the saved fields are given back, so it waits rather than going into a model at once.
+static PENDING_PHOTO: Mutex<Option<String>> = Mutex::new(None);
+
+/// Held by tests that go through the pending photo (it's the process's).
+#[cfg(test)]
+pub(crate) static PENDING_PHOTO_TEST: Mutex<()> = Mutex::new(());
+
+/// twinui-photos' on_pick_after_restart, set in the app's start.
+pub(crate) fn picked_after_restart(photo: twinui_photos::Photo) {
+    std::thread::spawn(move || {
+        let outcome = kept(photo, crate::keep_photo);
+        let onboarded = store().is_onboarded().unwrap_or(false);
+        twinui::task::on_main(move || match outcome {
+            Kept::Photo(uri) => {
+                *PENDING_PHOTO.lock().unwrap_or_else(PoisonError::into_inner) = Some(uri);
+                if onboarded {
+                    ProfileModel::shared().update(|profile| profile.take_pending_photo());
+                }
+            }
+            Kept::Nothing => {}
+            Kept::Failed(error) => {
+                let (screen, message) = if onboarded {
+                    ("profile", t!("profile:errors.photoSaveFailed"))
+                } else {
+                    ("onboarding_photo", t!("onboarding:photo.saveFailed"))
+                };
+                nijii_core::analytics::Analytics::track(Event::SaveFailed, nijii_core::alerts::save_failed_properties(screen, "photo", Some(error)));
+                twinui::dialog::alert(&t!("common:error"), &message, &t!("common:ok"));
+            }
+        });
+    });
+}
+
+#[cfg(test)]
+pub(crate) fn set_pending_photo_for_test(uri: &str) {
+    *PENDING_PHOTO.lock().unwrap_or_else(PoisonError::into_inner) = Some(uri.into());
+}
+
+/// The photo [`picked_after_restart`] kept, once.
+pub(crate) fn take_pending_photo() -> Option<String> {
+    PENDING_PHOTO.lock().unwrap_or_else(PoisonError::into_inner).take()
+}
+
 twinui::screen! {
     pub struct Profile {
+        // The edits, the mobility chosen and the open section come back after the OS ends the
+        // app (#[saved], as the native form's rememberSaveable); `appeared` keeps them over the
+        // store's profile.
+        #[saved]
         form: ProfileForm,
         /// The chosen mobility options (nijii's labels), "Other" among them for a custom one.
+        #[saved]
         mobility: Vec<String>,
+        #[saved]
         mobility_other: String,
         mobility_options: Vec<MobilityChoice>,
         /// The open section: personal, medical, communication or devices; none when empty.
+        #[saved]
         expanded: String,
         /// The form and its mobility as loaded, to tell whether leaving loses edits.
         loaded_as: (ProfileForm, String),
@@ -127,11 +216,52 @@ twinui::screen! {
         /// Each visit loads the form once (on_enter: back from the photo picker and its cropper,
         /// or from the phone's home screen, isn't a visit), as nijii's mount effect.
         fn appeared(&mut self) {
+            // The first visit in a process: what the model holds is what a process the OS
+            // ended kept (#[saved]), or nothing.
+            static FIRST_VISIT: AtomicBool = AtomicBool::new(true);
+            let kept = FIRST_VISIT.swap(false, Ordering::SeqCst).then(|| self.draft());
             let read = store().profile_entity();
             if let Err(e) = &read {
                 analytics::save_failed("profile", "load", e);
             }
             self.load(read);
+            if let Some(kept) = kept {
+                self.keep_edits(kept);
+            }
+            self.take_pending_photo();
+        }
+
+        /// A photo picked before the OS ended the app goes into the loaded form, as an edit.
+        pub(crate) fn take_pending_photo(&mut self) {
+            if self.loaded {
+                if let Some(uri) = take_pending_photo() {
+                    self.form.photo_uri = Some(uri);
+                }
+            }
+        }
+
+        /// The form, its mobility and the open section, as #[saved] keeps them.
+        pub(crate) fn draft(&self) -> Draft {
+            Draft { form: self.form.clone(), mobility: self.mobility.clone(), other: self.mobility_other.clone(), expanded: self.expanded.clone() }
+        }
+
+        /// After a load: edits kept from a process the OS ended go back over the stored profile,
+        /// still unsaved (Back asks before losing them). Nothing kept, or nothing loaded (a
+        /// failed read shows the error, not edits that can't be saved): the load stands.
+        pub(crate) fn keep_edits(&mut self, kept: Draft) {
+            if !self.loaded || kept.form == ProfileForm::default() {
+                return;
+            }
+            if (&kept.form, &kept.mobility, &kept.other) == (&self.form, &self.mobility, &self.mobility_other) {
+                return;
+            }
+            self.form = kept.form;
+            self.mobility = kept.mobility;
+            self.mobility_other = kept.other;
+            if !kept.expanded.is_empty() {
+                self.expanded = kept.expanded;
+            }
+            self.rebuild_options();
         }
 
         /// Retry on the failed view: the same read again.
@@ -614,7 +744,8 @@ mod tests {
     use nijii_core::store::{ProfileEntity, StoreError};
     use nijii_core::Store;
 
-    use super::{kept, Kept, Profile};
+    use super::{kept, Kept, Profile, ProfileForm, PENDING_PHOTO};
+    use twinui::saved::Saved;
     use crate::components::says;
 
     /// A stored profile with what an empty form saved over it would lose.
@@ -657,6 +788,63 @@ mod tests {
         let saved = store.profile_entity().unwrap().unwrap();
         assert_eq!((saved.name.as_str(), saved.medical_conditions.as_deref()), ("Maggie Smith", Some("Dementia")));
         assert_eq!(saved.photo_uri.as_deref(), Some("file:///data/profile_photo_1.jpg"));
+    }
+
+    /// The form survives the OS ending the app as text (#[saved]); text that isn't one of its
+    /// forms (an older app's) gives nothing back, and the form starts as it does.
+    #[test]
+    fn the_form_is_kept_as_text() {
+        let store = stored();
+        let mut profile = Profile::default();
+        profile.load(store.profile_entity());
+        profile.form.allergies = "Penicillin, \"latex\"".into();
+        let restored = ProfileForm::restore(&profile.form.save());
+        assert!(restored == Some(profile.form.clone()));
+        assert!(ProfileForm::restore("not a form").is_none());
+        assert!(ProfileForm::restore("{}").is_none(), "fields missing");
+    }
+
+    /// After the OS ends the app on Profile, the next visit keeps the edits it held over the
+    /// stored profile, still unsaved (Back asks); with nothing kept, the stored profile shows.
+    #[test]
+    fn edits_come_back_after_the_os_ends_the_app() {
+        let store = stored();
+        let mut before = Profile::default();
+        before.load(store.profile_entity());
+        before.form.name = "Maggie".into();
+        before.mobility = vec!["Other".into()];
+        before.mobility_other = "Cane".into();
+        before.expanded = "medical".into();
+
+        // The new process: #[saved] gave the fields back, then the first visit loads.
+        let mut after = Profile { form: before.form.clone(), mobility: before.mobility.clone(), mobility_other: before.mobility_other.clone(), expanded: before.expanded.clone(), ..Profile::default() };
+        let kept = after.draft();
+        after.load(store.profile_entity());
+        after.keep_edits(kept);
+        assert_eq!((after.form.name.as_str(), after.form.medical_conditions.as_str()), ("Maggie", "Dementia"));
+        assert_eq!((after.mobility_other.as_str(), after.expanded.as_str()), ("Cane", "medical"));
+        assert!(after.loaded_as.0.name == "Margaret Smith" && after.edits() != after.loaded_as, "unsaved: Back asks");
+
+        let mut fresh = Profile::default();
+        let kept = fresh.draft();
+        fresh.load(store.profile_entity());
+        fresh.keep_edits(kept);
+        assert_eq!(fresh.form.name, "Margaret Smith", "nothing kept: the stored profile");
+    }
+
+    /// A photo picked as the OS ended the app goes into the form once it's loaded, as an edit.
+    #[test]
+    fn a_photo_picked_across_a_restart_goes_into_the_loaded_form() {
+        let _pending = super::PENDING_PHOTO_TEST.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let store = stored();
+        *PENDING_PHOTO.lock().unwrap() = Some("file:///data/profile_photo_2.jpg".into());
+        let mut profile = Profile::default();
+        profile.take_pending_photo();
+        assert!(PENDING_PHOTO.lock().unwrap().is_some(), "waits for the form");
+        profile.load(store.profile_entity());
+        profile.take_pending_photo();
+        assert_eq!(profile.form.photo_uri.as_deref(), Some("file:///data/profile_photo_2.jpg"));
+        assert!(PENDING_PHOTO.lock().unwrap().is_none(), "taken once");
     }
 
     /// No profile yet is a form to fill in, not a failure.

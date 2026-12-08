@@ -696,18 +696,62 @@ private struct ContactsPart7: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            HStack(spacing: 0) {
-                Image(systemName: "line.3.horizontal")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 24, height: 24)
-                    .foregroundStyle(Tokens.textSecondary)
-                    .accessibilityHidden(true)
+            if contact.exprContactFirstAndContactLast {
+                HStack(spacing: 0) {
+                    Image(systemName: "line.3.horizontal")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 24, height: 24)
+                        .foregroundStyle(Tokens.textSecondary)
+                        .accessibilityHidden(true)
+                }
+                    .frame(width: 48, height: 48)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(contact.tContactsActionsReorderName)
             }
-                .frame(width: 48, height: 48)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(contact.tContactsActionsReorderName)
-                .layoutPriority(1)
+            if contact.exprContactFirstAndNotContactLast {
+                HStack(spacing: 0) {
+                    Image(systemName: "line.3.horizontal")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 24, height: 24)
+                        .foregroundStyle(Tokens.textSecondary)
+                        .accessibilityHidden(true)
+                }
+                    .frame(width: 48, height: 48)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(contact.tContactsActionsReorderName)
+                    .accessibilityAction(named: translated("contacts:actions.moveDown")) { store.model.moveDown(index: UInt32(index)) }
+            }
+            if contact.exprContactLastAndNotContactFirst {
+                HStack(spacing: 0) {
+                    Image(systemName: "line.3.horizontal")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 24, height: 24)
+                        .foregroundStyle(Tokens.textSecondary)
+                        .accessibilityHidden(true)
+                }
+                    .frame(width: 48, height: 48)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(contact.tContactsActionsReorderName)
+                    .accessibilityAction(named: translated("contacts:actions.moveUp")) { store.model.moveUp(index: UInt32(index)) }
+            }
+            if contact.exprNotContactFirstAndNotContactLast {
+                HStack(spacing: 0) {
+                    Image(systemName: "line.3.horizontal")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 24, height: 24)
+                        .foregroundStyle(Tokens.textSecondary)
+                        .accessibilityHidden(true)
+                }
+                    .frame(width: 48, height: 48)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(contact.tContactsActionsReorderName)
+                    .accessibilityAction(named: translated("contacts:actions.moveUp")) { store.model.moveUp(index: UInt32(index)) }
+                    .accessibilityAction(named: translated("contacts:actions.moveDown")) { store.model.moveDown(index: UInt32(index)) }
+            }
             VStack(alignment: .leading, spacing: 4) {
                 Text(contact.name)
                     .foregroundStyle(Tokens.text)
