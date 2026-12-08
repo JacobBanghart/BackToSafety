@@ -35,7 +35,7 @@ log = "0.4"
 chrono = { version = "0.4", default-features = false, features = ["std"] }
 
 # Its own workspace: core/ is another (with its bindings generator), and the app's lock and
-# target directory (twinui/target) are its own.
+# target directory (app/target) are its own.
 [workspace]
 
 # Built for size, as nijii's core is in the hand-written apps, where twinui's workspace builds for

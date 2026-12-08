@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Build the app (twinui/, debug) and run it on a connected phone, or an emulator"
+#MISE description="Build the app (app/, debug) and run it on a connected phone, or an emulator"
 #MISE alias="android"
 #MISE depends=["android:sdk", "android:ndk"]
 set -euo pipefail
@@ -9,7 +9,7 @@ if ! "$adb" devices | grep -qE $'\tdevice$'; then
   mise run android:emulator
 fi
 serial="$("$adb" devices | awk -F'\t' '$2 == "device" {print $1; exit}')"
-if ! scripts/heavy.sh twinui/scripts/twinui run android --serial "$serial"; then
+if ! scripts/heavy.sh app/scripts/twinui run android --serial "$serial"; then
   echo >&2
   echo "If the install failed with INSTALL_FAILED_UPDATE_INCOMPATIBLE, a build signed with another key" >&2
   echo "(e.g. from the Play Store) is installed. Uninstall it first (this deletes its data):" >&2

@@ -323,8 +323,8 @@ only FfiBench's Swift, docs and the bench's results); nijii's flows on 0a40ba1, 
 |---|---|---|
 | `CARGO_INCREMENTAL=0 scripts/verify rust editor swift android` | pass | pass (`TWINUI_ANDROID_BINDINGS=jni` for the whole run: every example and `twinui new`'s app built with JNI) |
 | `scripts/verify ios` (Mac, Xcode 27.2; every example and `twinui new`'s app for the simulator) | pass (iOS doesn't depend on the Android bindings) | — |
-| nijii, 14 Maestro flows (`PORT=5580 twinui/scripts/flows`) | 14/14 | 14/14 |
-| nijii, `BUILD=1 twinui/scripts/check` (tests, doctor, goldens, Android build) | pass | pass |
+| nijii, 14 Maestro flows (`PORT=5580 app/scripts/flows`) | 14/14 | 14/14 |
+| nijii, `BUILD=1 app/scripts/check` (tests, doctor, goldens, Android build) | pass | pass |
 | nijii golden/ (28 files) | byte for byte | byte for byte |
 | nijii-core's own tests on 0.33 (`core/`, `cargo test --locked`) | pass | (the same crate) |
 | gallery `scripts/ui-diff base 3365425` (0.32.2/JNA → 0.33/JNI) | | 0 pixels differ, light, dark, large text |

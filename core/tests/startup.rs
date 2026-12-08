@@ -1,4 +1,4 @@
-//! What's reported at launch (the app's `start()`, twinui/src/lib.rs: `app_ready` and the rest).
+//! What's reported at launch (the app's `start()`, app/src/lib.rs: `app_ready` and the rest).
 
 use nijii_core::alerts::Properties;
 use nijii_core::analytics::Analytics;

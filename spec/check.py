@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks the spec contracts against the app (CI: contracts job).
 
-- spec/testids.json: every declared ID is in the app's Rust screens (twinui/src), with every
+- spec/testids.json: every declared ID is in the app's Rust screens (app/src), with every
   {placeholder} expanded to each of its values, no ID declared twice and only known placeholders,
   and the option placeholders (role, category, risk, hand) match the database's CHECK constraints.
 - spec/features.json: unique IDs, every vector and flow reference resolves, and
@@ -63,7 +63,7 @@ def check_testids() -> None:
 
     # The screens spell each ID out ("settings-theme-dark"); {index} is a format! argument
     # ("readout-contact-{i}-call"), which string_literals turns into *.
-    rust = string_literals(sorted((ROOT / "twinui/src").rglob("*.rs")), r"\{[^}]*\}")
+    rust = string_literals(sorted((ROOT / "app/src").rglob("*.rs")), r"\{[^}]*\}")
     # Shared headers derive <id>-back and <id>-title from the screen's ID.
     derived = [
         suffix.replace("{id}", screen)
@@ -83,7 +83,7 @@ def check_testids() -> None:
             expanded = [e.replace(f"{{{name}}}", value, 1) for e in expanded for value in contract["placeholders"][name]]
         missing += [e for e in expanded if e not in rust]
     if missing:
-        problems.append(f"testids: missing from the app (twinui/src): {missing}")
+        problems.append(f"testids: missing from the app (app/src): {missing}")
 
 
 def check_features() -> None:

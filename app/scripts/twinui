@@ -30,5 +30,5 @@ args=("$@")
 if [[ " $* " != *" --app"* ]] && [[ "${1:-}" =~ ^(generate|build|run|doctor)$ ]]; then
   args+=(--app "$app")
 fi
-# The app's target directory, wherever it's run from (as twinui/mise.toml sets it inside twinui/).
+# The app's target directory, wherever it's run from (as app/mise.toml sets it inside app/).
 exec nice -n 10 mise exec -- env CARGO_TARGET_DIR="$app/target" "$root/bin/twinui" "${args[@]}"

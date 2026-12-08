@@ -1,6 +1,6 @@
 # The Android store update: hand-written app → twinui app
 
-When the store builds switch from the hand-written Android app to the twinui app (`twinui/`), Play installs the twinui APK over the native one: same package
+When the store builds switch from the hand-written Android app to the twinui app (`app/`), Play installs the twinui APK over the native one: same package
 (`com.backtosafety.app`), same signing key, higher versionCode. Nothing runs in between, so
 whatever the native app left on the phone (database, photo files, notification channels,
 permissions, alarms, shared preferences) is what the twinui app starts from. This page is what was
@@ -19,10 +19,10 @@ maestro/upgrade/native-app.sh android /tmp/native.apk
 # The twinui app, release, signed with the debug key (TWINUI_KEYSTORE unset; the CLI says so).
 # Its versionCode is twinui.toml's `build`; there's no CLI flag, so raise it for the test and put
 # it back (the store build must also be higher than the native app's last versionCode).
-cd twinui && sed -i 's/^build = .*/build = 1000/' twinui.toml
+cd app && sed -i 's/^build = .*/build = 1000/' twinui.toml
 ../scripts/heavy.sh scripts/twinui build android --release --abis x86_64
 git checkout twinui.toml && cd ..
-cp twinui/target/twinui/nijii/android/app/build/outputs/apk/release/app-release.apk /tmp/twinui.apk
+cp app/target/twinui/nijii/android/app/build/outputs/apk/release/app-release.apk /tmp/twinui.apk
 
 maestro/upgrade/twinui-upgrade.sh /tmp/native.apk /tmp/twinui.apk /tmp/twinui-upgrade
 ```

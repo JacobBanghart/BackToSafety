@@ -1,5 +1,5 @@
 # The tools are the repository's (../mise.toml: Rust with the Android targets, cargo-ndk, Java,
-# the Android SDK, Maestro). This keeps the app's builds in twinui/target, where the generated
+# the Android SDK, Maestro). This keeps the app's builds in app/target, where the generated
 # projects are (target/twinui/nijii/{android,ios}), not in the target directory core/'s worktrees
 # share.
 [env]

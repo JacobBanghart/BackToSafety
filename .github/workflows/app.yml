@@ -1,7 +1,7 @@
-# The twinui app (twinui/): its tests (the model, analytics parity against spec/), twinui doctor,
-# its generated Compose, SwiftUI and Tokens against twinui/golden/, and the Android build for the
-# emulator (x86_64). All of it is `BUILD=1 twinui/scripts/check`, as on a dev machine. The
-# Maestro flows (twinui/scripts/flows) need an emulator and run on a dev machine.
+# The app (app/, Rust screens on twinui): its tests (the model, analytics parity against spec/), twinui doctor,
+# its generated Compose, SwiftUI and Tokens against app/golden/, and the Android build for the
+# emulator (x86_64). All of it is `BUILD=1 app/scripts/check`, as on a dev machine. The
+# Maestro flows (app/scripts/flows) need an emulator and run on a dev machine.
 #
 # Where it runs: a push to main or a manual run by the owner builds on the owner's self-hosted pool
 # (a fresh pod each time, with mise's tools, cargo's registry and the build caches kept warm on the
@@ -9,18 +9,18 @@
 # caches for mise's tools and cargo. twinui's repository is public, so cargo fetches it without
 # credentials.
 
-name: twinui app
+name: App
 
 on:
   push:
     branches: [main, rust-port]
     paths: &paths
-      - 'twinui/**'
+      - 'app/**'
       - 'core/**'
       - 'i18n/**'
       - 'spec/**'
       - 'mise.toml'
-      - '.github/workflows/twinui.yml'
+      - '.github/workflows/app.yml'
   pull_request:
     paths: *paths
   workflow_dispatch:
@@ -29,7 +29,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: twinui-${{ github.ref }}
+  group: app-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -39,19 +39,19 @@ env:
   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   # The repository's tools the app doesn't use (linters, Maestro, size analysis).
   MISE_DISABLE_TOOLS: gitleaks,maestro,actionlint,shellcheck,cargo:cargo-bloat
-  # twinui/mise.toml (the app's target directory) beside the repository's.
+  # app/mise.toml (the app's target directory) beside the repository's.
   MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
 
 jobs:
   app:
-    name: twinui app (tests, goldens, Android build)
+    name: App (tests, goldens, Android build)
     # Trusted runs (a push to main or a v* tag, a release, a manual run, by the owner) build on the
     # owner's self-hosted pool, which keeps tools and build caches warm and refuses any other job;
     # everything else, pull requests included, on GitHub-hosted Ubuntu.
     runs-on: ${{ github.repository == 'JacobBanghart/BackToSafety' && github.triggering_actor == 'JacobBanghart' && (github.event_name == 'workflow_dispatch' || github.event_name == 'release' || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')))) && fromJSON('["self-hosted","linux","trusted"]') || 'ubuntu-latest' }}
     timeout-minutes: 90
     steps:
-      # Room for twinui/target and the Android build: the image's preinstalled SDKs we don't use.
+      # Room for app/target and the Android build: the image's preinstalled SDKs we don't use.
       - name: Free disk space
         if: runner.environment == 'github-hosted'
         run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost "$AGENT_TOOLSDIRECTORY"
@@ -84,23 +84,23 @@ jobs:
           echo "ANDROID_NDK_HOME=$sdk/ndk/29.0.14206865" >> "$GITHUB_ENV"
 
       - name: Check (tests, doctor, goldens, Android build)
-        run: BUILD=1 twinui/scripts/check
+        run: BUILD=1 app/scripts/check
 
       - name: Upload the generated code on a golden difference
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: twinui-generated
+          name: app-generated
           path: |
-            twinui/target/twinui/nijii/android/app/src/main/kotlin/
-            twinui/target/twinui/nijii/ios/Sources/Screens/
+            app/target/twinui/nijii/android/app/src/main/kotlin/
+            app/target/twinui/nijii/ios/Sources/Screens/
           if-no-files-found: ignore
 
   # The iOS app for the simulator (`twinui build ios --release`, no signing): the Rust library for
   # the simulator, the generated SwiftUI and the Xcode project XcodeGen makes from it. The signed
   # archive is ios-release.yml's.
   ios:
-    name: twinui app (iOS simulator build)
+    name: App (iOS simulator build)
     runs-on: macos-26
     timeout-minutes: 60
     env:
@@ -124,7 +124,7 @@ jobs:
         uses: actions/cache@v5
         with:
           path: ~/.cache/twinui-cli
-          key: twinui-cli-${{ runner.os }}-${{ hashFiles('twinui/Cargo.lock') }}
+          key: twinui-cli-${{ runner.os }}-${{ hashFiles('app/Cargo.lock') }}
 
       - name: XcodeGen
         run: |
@@ -132,7 +132,7 @@ jobs:
           command -v xcodegen >/dev/null || brew install xcodegen
 
       - name: Build for the simulator
-        run: twinui/scripts/twinui build ios --release
+        run: app/scripts/twinui build ios --release
 
       # The bundle the store gets: its id, version and build from twinui.toml. xcodebuild puts it
       # in Xcode's DerivedData (the generated project is named after the crate).

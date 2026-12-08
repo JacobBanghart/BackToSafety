@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The store update from the hand-written Android app to the twinui app (twinui/):
+# The store update from the hand-written Android app to the twinui app (app/):
 # the twinui build installed over a phone the native build filled, as Play delivers it. Checks
 # what a user keeps beyond the data upgrade.sh checks: the database rows, profile photo files,
 # notification channels (same ids, the user's settings kept, no duplicates), runtime
@@ -11,7 +11,7 @@
 #   twinui-upgrade.sh NATIVE.apk TWINUI.apk [OUT_DIR]
 #
 # Both APKs: the same package and signing key (release builds signed with the debug key are
-# fine: twinui/docs/upgrade-android.md has the build commands), the twinui one with the higher
+# fine: app/docs/upgrade-android.md has the build commands), the twinui one with the higher
 # versionCode. The native app left the repository after d494e28; native-app.sh builds it from
 # that commit. One emulator (ANDROID_SERIAL), Google APIs image (`adb root`). Snapshots of each
 # stage (before, after-update, after-launch) and screenshots go to OUT_DIR (default

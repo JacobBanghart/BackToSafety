@@ -41,5 +41,5 @@ __pycache__/
 
 # Claude Code agent worktrees
 .claude/worktrees/
-# The twinui app (twinui/): its builds and generated projects, and the CLI scripts/twinui installs
-twinui/target/
+# The twinui app (app/): its builds and generated projects, and the CLI scripts/twinui installs
+app/target/

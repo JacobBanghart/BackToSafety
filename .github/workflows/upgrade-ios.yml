@@ -1,5 +1,5 @@
 # The iOS upgrade test on GitHub's macOS simulator: the hand-written SwiftUI app, which is in the
-# App Store, fills realistic data through the UI; the twinui app (twinui/), which replaces it, is
+# App Store, fills realistic data through the UI; the twinui app (app/), which replaces it, is
 # installed over it (same bundle id, so the data container stays) and must show all of it
 # (maestro/upgrade/upgrade-ios.sh). The SwiftUI app left the repository after d494e28, so
 # maestro/upgrade/native-app.sh builds it from that commit, in a git worktree. Before and after,
@@ -57,7 +57,7 @@ jobs:
         uses: actions/cache@v5
         with:
           path: ~/.cache/twinui-cli
-          key: twinui-cli-${{ runner.os }}-${{ hashFiles('twinui/Cargo.lock') }}
+          key: twinui-cli-${{ runner.os }}-${{ hashFiles('app/Cargo.lock') }}
 
       - name: XcodeGen
         run: |
@@ -75,7 +75,7 @@ jobs:
       - name: Build the twinui app (new)
         run: |
           set -euo pipefail
-          twinui/scripts/twinui build ios --release
+          app/scripts/twinui build ios --release
           app=$(find "$HOME/Library/Developer/Xcode/DerivedData" -mindepth 5 -maxdepth 5 -type d -path "*/Build/Products/Release-iphonesimulator/*.app" | head -1)
           test -n "$app"
           mkdir -p "$RUNNER_TEMP/new" && cp -R "$app" "$RUNNER_TEMP/new/"

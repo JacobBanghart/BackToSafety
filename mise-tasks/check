@@ -4,8 +4,8 @@ set -euo pipefail
 python3 spec/check.py
 # From core/: cargo reads core/.cargo/config.toml (the trimmed SQLite) from its working directory.
 (cd core && ../scripts/heavy.sh cargo test -p nijii-core)
-# The app's own tests, in its own target directory (twinui/mise.toml): the screens' models, and
+# The app's own tests, in its own target directory (app/mise.toml): the screens' models, and
 # analytics parity, which scans the app's and the core's sources against spec/analytics-events.json.
-cd twinui
+cd app
 CARGO_TARGET_DIR="$PWD/target" ../scripts/heavy.sh cargo test --locked
 echo "core and app tests ok"

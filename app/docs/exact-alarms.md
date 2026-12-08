@@ -1,6 +1,6 @@
 # Checking nijii's exact-alarm prompt
 
-Moved from twinui's docs/building-nijii.md (twinui f247720) when nijii left the twinui repo. Run commands from `twinui/`, with `scripts/twinui` in place of the twinui CLI.
+Moved from twinui's docs/building-nijii.md (twinui f247720) when nijii left the twinui repo. Run commands from `app/`, with `scripts/twinui` in place of the twinui CLI.
 
 From Android 14 exact alarms start off, so nijii asks, in two places. Settings has a card
 (`settings-allow-alarms`) while `twinui_notifications::exact_alarms()` is `Some(false)`, re-read on

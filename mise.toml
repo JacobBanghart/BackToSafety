@@ -1,5 +1,5 @@
 [tools]
-# Temurin 17 for the Gradle build of the generated Android project (twinui/target/twinui/nijii/android).
+# Temurin 17 for the Gradle build of the generated Android project (app/target/twinui/nijii/android).
 java = "temurin-17.0.21.1+2"
 # Used by the .githooks/pre-commit secret scan.
 gitleaks = "8.30.1"

@@ -22,7 +22,7 @@ MODES=large-text maestro/capture-parallel.sh /tmp/captures home   # just some mo
 python3 maestro/compare_screens.py /tmp/captures/light spec/goldens/android/light
 maestro/stop-emulators.sh                       # always: emulator host memory grows per screenshot
 maestro/upgrade/upgrade.sh install-over OLD.apk NEW.apk   # L5 (one emulator)
-maestro/upgrade/twinui-upgrade.sh NATIVE.apk TWINUI.apk  # the store switch to twinui/ (twinui/docs/upgrade-android.md)
+maestro/upgrade/twinui-upgrade.sh NATIVE.apk TWINUI.apk  # the store switch to app/ (app/docs/upgrade-android.md)
 maestro/gestures/reorder.sh                     # drag-to-reorder (adb draganddrop; one emulator)
 python3 maestro/sync_features.py                # after adding a flow
 python3 maestro/fidelity.py /tmp/captures        # vs the goldens (tier 2 ratchet: pixels + layout)

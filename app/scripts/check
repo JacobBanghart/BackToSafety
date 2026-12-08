@@ -27,7 +27,7 @@ def versions(path):
 twinui, app = versions(sys.argv[1]), versions(sys.argv[2])
 differ = sorted(n for n in twinui.keys() & app.keys() if not app[n] <= twinui[n])
 for name in differ:
-    print(f"check: {name} {', '.join(sorted(app[name]))} in twinui/Cargo.lock, {', '.join(sorted(twinui[name]))} in twinui's", file=sys.stderr)
+    print(f"check: {name} {', '.join(sorted(app[name]))} in app/Cargo.lock, {', '.join(sorted(twinui[name]))} in twinui's", file=sys.stderr)
 if "uniffi" in differ:
     sys.exit("check: UniFFI differs from twinui's: cargo update -p uniffi --precise <twinui's>")
 PY
