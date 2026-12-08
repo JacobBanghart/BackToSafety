@@ -103,6 +103,9 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
@@ -329,6 +332,7 @@ private fun twinIcon(name: String): androidx.compose.ui.graphics.vector.ImageVec
     "house.fill" -> Icons.Filled.Home
     "trash" -> Icons.Filled.Delete
     "plus" -> Icons.Filled.Add
+    "plus.circle" -> Icons.Filled.AddCircle
     "xmark" -> Icons.Filled.Close
     "checkmark" -> Icons.Filled.Check
     "checkmark.circle.fill" -> Icons.Filled.CheckCircle
@@ -339,6 +343,7 @@ private fun twinIcon(name: String): androidx.compose.ui.graphics.vector.ImageVec
     "mappin" -> Icons.Filled.Place
     "location.fill" -> Icons.Filled.LocationOn
     "bell" -> Icons.Filled.Notifications
+    "bell.fill" -> Icons.Filled.Notifications
     "house" -> Icons.Filled.Home
     "magnifyingglass" -> Icons.Filled.Search
     "star.fill" -> Icons.Filled.Star
@@ -360,6 +365,7 @@ private fun twinIcon(name: String): androidx.compose.ui.graphics.vector.ImageVec
     "cross.fill" -> Icons.Filled.LocalHospital
     "cup.and.saucer.fill" -> Icons.Filled.LocalCafe
     "doc.on.clipboard.fill" -> Icons.Filled.ContentPaste
+    "doc.text.fill" -> Icons.Filled.Description
     "drop.fill" -> Icons.Filled.WaterDrop
     "eye.fill" -> Icons.Filled.Visibility
     "figure.walk" -> Icons.AutoMirrored.Filled.DirectionsWalk
@@ -368,6 +374,8 @@ private fun twinIcon(name: String): androidx.compose.ui.graphics.vector.ImageVec
     "fork.knife" -> Icons.Filled.Restaurant
     "gift.fill" -> Icons.Filled.CardGiftcard
     "globe" -> Icons.Filled.Language
+    "iphone" -> Icons.Filled.PhoneIphone
+    "lightbulb.fill" -> Icons.Filled.Lightbulb
     "link" -> Icons.Filled.Link
     "mappin.and.ellipse" -> Icons.Filled.PinDrop
     "moon.fill" -> Icons.Filled.DarkMode
@@ -383,6 +391,8 @@ private fun twinIcon(name: String): androidx.compose.ui.graphics.vector.ImageVec
     "sun.max.fill" -> Icons.Filled.WbSunny
     "tag.fill" -> Icons.Filled.LocalOffer
     "ticket.fill" -> Icons.Filled.ConfirmationNumber
+    "timer" -> Icons.Filled.Timer
+    "tshirt.fill" -> Icons.Filled.Checkroom
     "wrench.fill" -> Icons.Filled.Build
     else -> Icons.Filled.Info
 }
@@ -409,14 +419,30 @@ fun PlacesScreen(modifier: Modifier = Modifier, store: PlacesStore = PlacesStore
     }
 }
 
-/** PlacesScreen's piece with `destinations-title`. */
+/** PlacesScreen's piece with `destinations-back`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
 private fun ColumnScope.PlacesPart1(store: PlacesStore) {
-    Box(modifier = Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
+    Row(
+        modifier = Modifier.height(64.dp).padding(start = 8.dp, end = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(0.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.size(48.dp).testTag("destinations-back").clickable(role = Role.Button) { store.model.back() }.clearAndSetSemantics { contentDescription = translated("common:back") },
             horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TwinIcon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                contentDescription = null,
+                tint = Tokens.text,
+                modifier = Modifier.size(24.dp),
+            )
+        }
+        Row(
+            modifier = Modifier.weight(1f).padding(start = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -429,25 +455,12 @@ private fun ColumnScope.PlacesPart1(store: PlacesStore) {
             )
         }
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(0.dp),
+            modifier = Modifier.height(48.dp).testTag("destinations-save").clickable(role = Role.Button) { store.model.save() },
+            horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
-                modifier = Modifier.testTag("destinations-back").clickable(role = Role.Button) { store.model.back() }.padding(end = 22.dp),
-                horizontalArrangement = Arrangement.spacedBy(0.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TwinIcon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                    contentDescription = translated("common:back"),
-                    tint = Tokens.tint,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-            Spacer(Modifier.weight(1f))
-            Row(
-                modifier = Modifier.widthIn(min = 72.dp).testTag("destinations-save").clip(RoundedCornerShape(8.dp)).background(Tokens.tint).clickable(role = Role.Button) { store.model.save() }.padding(horizontal = 12.dp, vertical = 4.dp),
+                modifier = Modifier.widthIn(min = 72.dp).clip(RoundedCornerShape(12.dp)).background(Tokens.primary).padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -518,7 +531,7 @@ private fun ColumnScope.PlacesPart2(store: PlacesStore) {
     ) {
         store.categories.forEachIndexed { index, category ->
             Row(
-                modifier = Modifier.testTag(category.tag).clip(RoundedCornerShape(8.dp)).background((if (!category.chosen) Tokens.inputBackground else (if (category.water) Tokens.warning else Tokens.accent))).border(1.dp, (if (!category.chosen) Tokens.inputBorder else (if (category.water) Tokens.warning else Tokens.accent)), RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.chooseCategory(index.toUInt()) }.padding(horizontal = 12.dp, vertical = 8.dp),
+                modifier = Modifier.testTag(category.tag).clip(RoundedCornerShape(8.dp)).background((if (!category.chosen) Tokens.inputBackground else (if (category.water) Tokens.warningFill else Tokens.primary))).border(1.dp, (if (!category.chosen) Tokens.inputBorder else (if (category.water) Tokens.warningFill else Tokens.primary)), RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.chooseCategory(index.toUInt()) }.padding(horizontal = 12.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -598,18 +611,18 @@ private fun ColumnScope.PlacesPart2(store: PlacesStore) {
         Text(
             text = translated("destinations:riskLevels.high"),
             style = Tokens.body,
-            color = (if (store.formRiskIsHigh) Tokens.onStatus else Tokens.error),
+            color = (if (store.formRiskIsHigh) Tokens.onStatus else Tokens.errorFill),
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
-            modifier = Modifier.weight(1f).testTag("destinations-form-risk-high").clip(RoundedCornerShape(8.dp)).background((if (store.formRiskIsHigh) Tokens.error else Tokens.clear)).border(2.dp, Tokens.error, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormRiskToHigh() }.padding(vertical = 12.dp),
+            modifier = Modifier.weight(1f).testTag("destinations-form-risk-high").clip(RoundedCornerShape(8.dp)).background((if (store.formRiskIsHigh) Tokens.errorFill else Tokens.clear)).border(2.dp, Tokens.errorFill, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormRiskToHigh() }.padding(vertical = 12.dp),
         )
         Text(
             text = translated("destinations:riskLevels.medium"),
             style = Tokens.body,
-            color = (if (store.formRiskIsMedium) Tokens.onStatus else Tokens.warning),
+            color = (if (store.formRiskIsMedium) Tokens.onStatus else Tokens.caution),
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
-            modifier = Modifier.weight(1f).testTag("destinations-form-risk-medium").clip(RoundedCornerShape(8.dp)).background((if (store.formRiskIsMedium) Tokens.warning else Tokens.clear)).border(2.dp, Tokens.warning, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormRiskToMedium() }.padding(vertical = 12.dp),
+            modifier = Modifier.weight(1f).testTag("destinations-form-risk-medium").clip(RoundedCornerShape(8.dp)).background((if (store.formRiskIsMedium) Tokens.caution else Tokens.clear)).border(2.dp, Tokens.caution, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.setFormRiskToMedium() }.padding(vertical = 12.dp),
         )
         Text(
             text = translated("destinations:riskLevels.low"),
@@ -732,7 +745,7 @@ private fun ColumnScope.PlacesPart3(store: PlacesStore) {
     }
     if (store.exprEditingIsSome) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 12.dp).testTag("destinations-form-delete").clip(RoundedCornerShape(8.dp)).background(Tokens.clear).border(1.dp, Tokens.error, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.delete() }.padding(horizontal = 12.dp, vertical = 10.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(48.dp).testTag("destinations-form-delete").clip(RoundedCornerShape(12.dp)).background(Tokens.clear).border(1.dp, Tokens.error, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.delete() }.padding(horizontal = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -756,15 +769,15 @@ private fun ColumnScope.PlacesPart3(store: PlacesStore) {
 @Composable
 private fun ColumnScope.PlacesPart4(store: PlacesStore) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(32.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 40.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         TwinIcon(
             imageVector = Icons.Filled.PinDrop,
             contentDescription = null,
-            tint = Tokens.primary,
-            modifier = Modifier.size(88.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).wrapContentSize().size(40.dp),
+            tint = Tokens.primaryText,
+            modifier = Modifier.padding(bottom = 8.dp).size(88.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).wrapContentSize().size(40.dp),
         )
         Text(
             text = translated("destinations:noDestinations.title"),
@@ -781,7 +794,7 @@ private fun ColumnScope.PlacesPart4(store: PlacesStore) {
             modifier = Modifier.fillMaxWidth(),
         )
         Row(
-            modifier = Modifier.testTag("destinations-empty-add").clip(RoundedCornerShape(12.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.add() }.padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier.padding(top = 8.dp).testTag("destinations-empty-add").clip(RoundedCornerShape(12.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.add() }.padding(horizontal = 24.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -806,23 +819,23 @@ private fun ColumnScope.PlacesPart4(store: PlacesStore) {
 private fun ColumnScope.PlacesPart5(store: PlacesStore, place: PlacesPlacesRow) {
     Row(
         modifier = Modifier,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (place.high) {
             Text(
                 text = place.risk,
                 style = Tokens.small,
-                color = Tokens.error,
+                color = Tokens.errorFill,
                 fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Tokens.paletteRed500A10).border(1.dp, Tokens.paletteRed500A333, RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
+                modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Tokens.paletteRed600A10).border(1.dp, Tokens.paletteRed600A333, RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
             )
         }
         if (place.medium) {
             Text(
                 text = place.risk,
                 style = Tokens.small,
-                color = Tokens.warning,
+                color = Tokens.caution,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Tokens.paletteAmber500A10).border(1.dp, Tokens.paletteAmber500A333, RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
             )
@@ -833,7 +846,7 @@ private fun ColumnScope.PlacesPart5(store: PlacesStore, place: PlacesPlacesRow) 
                 style = Tokens.small,
                 color = Tokens.success,
                 fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Tokens.paletteGreen500A10).border(1.dp, Tokens.paletteGreen500A333, RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
+                modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Tokens.paletteGreen700A10).border(1.dp, Tokens.paletteGreen700A333, RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
             )
         }
         Text(
@@ -852,46 +865,57 @@ private fun ColumnScope.PlacesPart5(store: PlacesStore, place: PlacesPlacesRow) 
 private fun ColumnScope.PlacesPart6(store: PlacesStore, place: PlacesPlacesRow, index: Int) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).testTag(place.exprFormatDestinationsItemIndex).clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.view(index.toUInt()) }.padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Row(
-            modifier = Modifier,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TwinIcon(
-                imageVector = twinIcon(place.icon),
-                contentDescription = null,
-                tint = Tokens.accent,
-                modifier = Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(Tokens.palettePurple600A82).wrapContentSize().size(16.dp),
-            )
-            Text(
-                text = place.name,
-                style = Tokens.bodyLarge,
-                color = Tokens.text,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).testTag(place.exprFormatDestinationsItemIndexName),
-            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Row(
+                    modifier = Modifier,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TwinIcon(
+                        imageVector = twinIcon(place.icon),
+                        contentDescription = null,
+                        tint = Tokens.primaryText,
+                        modifier = Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(Tokens.palettePurple600A82).wrapContentSize().size(16.dp),
+                    )
+                    Text(
+                        text = place.name,
+                        style = Tokens.bodyLarge,
+                        color = Tokens.text,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f).testTag(place.exprFormatDestinationsItemIndexName),
+                    )
+                }
+                PlacesPart5(store, place)
+            }
             TwinIcon(
                 imageVector = Icons.Filled.Edit,
-                contentDescription = translated("common:edit"),
-                tint = Tokens.accent,
-                modifier = Modifier.size(40.dp).testTag(place.exprFormatDestinationsItemIndexEdit).clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.edit(index.toUInt()) }.wrapContentSize().size(18.dp),
+                contentDescription = place.tDestinationsEditName,
+                tint = Tokens.primaryText,
+                modifier = Modifier.size(40.dp).testTag(place.exprFormatDestinationsItemIndexEdit).clip(RoundedCornerShape(12.dp)).background(Tokens.palettePurple600A82).clickable(role = Role.Button) { store.model.edit(index.toUInt()) }.wrapContentSize().size(18.dp),
             )
         }
-        PlacesPart5(store, place)
         if (!place.exprPlaceAddressIsEmpty) {
             Row(
-                modifier = Modifier.fillMaxWidth().testTag(place.exprFormatDestinationsItemIndexMaps).clickable(role = Role.Button) { store.model.maps(index.toUInt()) },
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp).testTag(place.exprFormatDestinationsItemIndexMaps).clip(RoundedCornerShape(8.dp)).background(Tokens.surfaceVariant).clickable(role = Role.Button) { store.model.maps(index.toUInt()) }.padding(horizontal = 10.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 TwinIcon(
                     imageVector = Icons.Filled.LocationOn,
                     contentDescription = null,
-                    tint = Tokens.accent,
+                    tint = Tokens.primaryText,
                     modifier = Modifier.size(14.dp),
                 )
                 Text(
@@ -900,6 +924,7 @@ private fun ColumnScope.PlacesPart6(store: PlacesStore, place: PlacesPlacesRow, 
                     color = Tokens.accent,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
                 )
             }
         }
@@ -911,24 +936,25 @@ private fun ColumnScope.PlacesPart6(store: PlacesStore, place: PlacesPlacesRow, 
 @Composable
 private fun ColumnScope.PlacesPart7(store: PlacesStore) {
     Column(
-        modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).imePadding().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 56.dp),
+        modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).imePadding().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 40.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp).clip(RoundedCornerShape(12.dp)).background(Tokens.primaryLight).padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Top,
         ) {
             TwinIcon(
                 imageVector = Icons.Filled.Info,
                 contentDescription = null,
-                tint = Tokens.accent,
+                tint = Tokens.primaryText,
                 modifier = Modifier.size(18.dp),
             )
             Text(
                 text = translated("destinations:searchTip"),
                 style = Tokens.caption,
                 color = Tokens.text,
+                modifier = Modifier.weight(1f),
             )
         }
         if (store.exprPlacesIsEmpty) {
@@ -938,13 +964,12 @@ private fun ColumnScope.PlacesPart7(store: PlacesStore) {
                 text = store.tCommonNLocations,
                 style = Tokens.body,
                 color = Tokens.textSecondary,
-                modifier = Modifier.padding(bottom = 2.dp),
             )
             Text(
                 text = translated("destinations:reorderHint"),
                 style = Tokens.caption,
                 color = Tokens.textSecondary,
-                modifier = Modifier.padding(bottom = 12.dp),
+                modifier = Modifier.padding(top = 2.dp, bottom = 12.dp),
             )
             TwinReorderable(store.places, onMove = { from, to -> store.model.movePlace(from.toUInt(), to.toUInt()) }) { index, place ->
                 Column(Modifier.fillMaxWidth()) {
@@ -952,7 +977,7 @@ private fun ColumnScope.PlacesPart7(store: PlacesStore) {
                 }
             }
             Row(
-                modifier = Modifier.fillMaxWidth().testTag("destinations-add").clip(RoundedCornerShape(12.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.add() }.padding(16.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("destinations-add").clip(RoundedCornerShape(12.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.add() }.padding(16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -972,7 +997,7 @@ private fun ColumnScope.PlacesPart7(store: PlacesStore) {
     }
 }
 
-/** PlacesScreen's piece with `destinations-title`. */
+/** PlacesScreen's piece with `destinations-back`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
 private fun ColumnScope.PlacesPart8(store: PlacesStore) {
@@ -987,25 +1012,25 @@ private fun ColumnScope.PlacesPart8(store: PlacesStore) {
         }
     } else {
         Row(
-            modifier = Modifier.padding(12.dp).padding(end = 44.dp),
+            modifier = Modifier.height(64.dp).padding(start = 8.dp, end = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(0.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
-                modifier = Modifier.testTag("destinations-back").clickable(role = Role.Button) { store.model.back() }.padding(end = 22.dp),
-                horizontalArrangement = Arrangement.spacedBy(0.dp),
+                modifier = Modifier.size(48.dp).testTag("destinations-back").clickable(role = Role.Button) { store.model.back() }.clearAndSetSemantics { contentDescription = translated("common:back") },
+                horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 TwinIcon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                    contentDescription = translated("common:back"),
-                    tint = Tokens.tint,
-                    modifier = Modifier.size(22.dp),
+                    contentDescription = null,
+                    tint = Tokens.text,
+                    modifier = Modifier.size(24.dp),
                 )
             }
             Row(
-                modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
+                modifier = Modifier.weight(1f).padding(start = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(0.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -1038,7 +1063,7 @@ private fun ColumnScope.PlacesPart9(store: PlacesStore) {
             TwinIcon(
                 imageVector = twinIcon(store.detailIcon),
                 contentDescription = null,
-                tint = Tokens.accent,
+                tint = Tokens.primaryText,
                 modifier = Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(Tokens.palettePurple600A82).wrapContentSize().size(18.dp),
             )
             Column(

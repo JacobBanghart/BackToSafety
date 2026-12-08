@@ -797,6 +797,48 @@ fn a_closed_store_fails_every_call() {
     ));
 }
 
+/// A database that can't be opened (here its folder is a file; a full disk or no permission
+/// on a phone) gives a failed store: every call fails with what opening failed with, as the iOS
+/// app's failed store does, so the app starts and its screens show their errors. Nothing panics
+/// and nothing is written.
+#[test]
+fn a_store_that_never_opened_fails_every_call_with_the_open_error() {
+    let dir = std::env::temp_dir().join(format!("nijii-{}", uuid::Uuid::new_v4()));
+    std::fs::write(&dir, b"a file where the folder should be").unwrap();
+    let error = Store::open(dir.join("SQLite").join(DATABASE_NAME))
+        .err()
+        .expect("a folder can't be made under a file");
+    assert_eq!(error.type_name(), "IoError");
+    let store = Store::failed(error);
+    assert!(store.is_failed());
+    let is_open_error =
+        |e: StoreError| e.type_name() == "IoError" && matches!(e, StoreError::Unopened { .. });
+    assert!(store.active_emergency().is_err_and(is_open_error));
+    assert!(store.profile().is_err_and(is_open_error));
+    assert!(store.is_onboarded().is_err_and(is_open_error));
+    assert!(store.device_id().is_err_and(is_open_error));
+    assert!(store.readiness_properties().is_err_and(is_open_error));
+    assert!(
+        store
+            .save_active_emergency(&ActiveEmergency {
+                started_at: "2026-12-07T10:00:00.000Z".into(),
+                wearing: String::new(),
+                checked_steps: vec![],
+                incident_id: None,
+            })
+            .is_err_and(is_open_error)
+    );
+    assert!(
+        store
+            .put_setting(Store::THEME_PREFERENCE, "dark")
+            .is_err_and(is_open_error)
+    );
+    assert!(store.clear_all_data().is_err_and(is_open_error));
+    assert!(nijii_core::startup::seed_and_report_migration(&store).is_err());
+    assert!(!fresh_store().is_failed());
+    std::fs::remove_file(&dir).unwrap();
+}
+
 #[test]
 fn a_renamed_table_fails_its_calls_until_it_is_back() {
     let store = fresh_store();

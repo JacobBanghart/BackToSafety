@@ -12,15 +12,26 @@ use twinui::t;
 
 pub(crate) use nijii_core::analytics::AnalyticsEvent as Event;
 
-/// At launch, before the store reports anything (data_migrated): PostHog, and nijii-core's sink.
-pub(crate) fn start() {
+/// PostHog's options, as nijii's apps set them.
+fn config() -> twinui_posthog::Config {
     let host = option_env!("POSTHOG_HOST").filter(|h| !h.is_empty()).unwrap_or("https://us.i.posthog.com");
-    twinui_posthog::setup(twinui_posthog::Config {
+    twinui_posthog::Config {
         key: option_env!("POSTHOG_KEY").unwrap_or("").into(),
         host: host.into(),
-        session_replay: true,
+        // Off, as in both hand-written apps (a8d8404): the screens show medical details, the
+        // safe word and phone numbers, which the privacy policy says never leave the phone.
+        session_replay: false,
         error_tracking: true,
-    });
+    }
+}
+
+/// At launch, before the store reports anything (data_migrated): PostHog, and nijii-core's sink.
+pub(crate) fn start() {
+    twinui_posthog::setup(config());
+    // A failed migration's report is sent at once, and Delete Account forgets the identity
+    // (both apps' Analytics.flusher and .resetter).
+    Analytics::set_flusher(twinui_posthog::flush);
+    Analytics::set_resetter(twinui_posthog::reset);
     Analytics::set_sink(|name, properties| {
         // Debuggable builds write each event to logcat too, for checking without a PostHog project.
         if twinui::platform::debuggable() {
@@ -84,17 +95,32 @@ pub(crate) fn dial_failed(target: DialTarget, screen: &str) {
 /// Failures.kt dial: the dialer with `number`; when nothing on the phone dials, dial_failed and
 /// an alert saying so.
 pub(crate) fn dial(number: &str, target: DialTarget, screen: &'static str) {
+    dial_then(number, target, screen, || ());
+}
+
+/// [`dial`], and `on_opened` once the dialer has opened, never otherwise: what's recorded as a
+/// call made (911 called, its step, the incident's outcome) waits for it, as both hand-written
+/// apps' `dial` (57e88e5). An iPad or a phone with no dialer records nothing as called.
+pub(crate) fn dial_then(number: &str, target: DialTarget, screen: &'static str, on_opened: impl FnOnce() + Send + 'static) {
     let formatted = nijii_core::phone::format_phone_number(number);
-    twinui_links::dial(number, move |opened| {
-        if !opened {
-            dial_failed(target, screen);
-            twinui::dialog::alert(
-                &t!("common:callUnavailable.title"),
-                &t!("common:callUnavailable.message", number = formatted),
-                &t!("common:ok"),
-            );
+    twinui_links::open(&tel_uri(number), move |opened| {
+        if opened {
+            return on_opened();
         }
+        dial_failed(target, screen);
+        twinui::dialog::alert(
+            &t!("common:callUnavailable.title"),
+            &t!("common:callUnavailable.message", number = formatted),
+            &t!("common:ok"),
+        );
     });
+}
+
+/// The tel: URI for a stored number: the core's `dial_string` (an extension becomes a pause and
+/// its digits, as the hand-written apps dial since 9f83c87), with `#` escaped so it can't start
+/// the URI's fragment. twinui_links::dial would drop the pause (it keeps digits and `+*#`).
+fn tel_uri(number: &str) -> String {
+    format!("tel:{}", nijii_core::phone::dial_string(number).replace('#', "%23"))
 }
 
 /// The RN route path of each screen, as nijii reports screen views.
@@ -146,5 +172,24 @@ impl twinui::navigation::NavigationObserver for ScreenViews {
             _ => return,
         };
         track(Event::OnboardingStepViewed, serde_json::json!({ "step": step }));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    /// The screens show medical details and the safe word: PostHog never records them.
+    #[test]
+    fn session_replay_is_off() {
+        assert!(!super::config().session_replay);
+    }
+
+    /// An extension survives to the dialer as a pause, and a service code's `#` stays in the
+    /// number rather than starting the URI's fragment.
+    #[test]
+    fn the_dialer_gets_the_extension() {
+        assert_eq!(super::tel_uri("(555) 123-4567 ext. 12"), "tel:5551234567,12");
+        assert_eq!(super::tel_uri("+1 555 0100"), "tel:+15550100");
+        assert_eq!(super::tel_uri("*67#"), "tel:*67%23");
+        assert_eq!(super::tel_uri("911"), "tel:911");
     }
 }

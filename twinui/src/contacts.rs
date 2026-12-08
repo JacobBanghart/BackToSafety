@@ -24,6 +24,8 @@ twinui::screen! {
         form: ContactForm,
         /// The form as opened, to tell whether leaving loses edits.
         opened_as: ContactForm,
+        /// The phone picker is up: Import says "Importing..." and takes no second tap.
+        importing: bool,
     }
 
     /// The add/edit form.
@@ -42,6 +44,10 @@ twinui::screen! {
         pub name: String,
         pub detail: String,
         pub alert: bool,
+        pub address: String,
+        /// First or last in the order: no Move up, or no Move down.
+        pub first: bool,
+        pub last: bool,
     }
 
     impl Contacts {
@@ -49,9 +55,32 @@ twinui::screen! {
             self.reload();
         }
 
-        fn reload(&mut self) {
+        pub(crate) fn reload(&mut self) {
             self.rows = store().contacts().unwrap_or_default();
             self.contacts = self.rows.iter().map(item).collect();
+            let count = self.contacts.len();
+            for (i, contact) in self.contacts.iter_mut().enumerate() {
+                contact.first = i == 0;
+                contact.last = i + 1 == count;
+            }
+        }
+
+        /// Move up / Move down: the reorder handle's screen-reader actions, a drag without
+        /// dragging (the native apps' custom actions).
+        pub(crate) fn move_up(&mut self, index: u32) {
+            if index > 0 {
+                self.move_contact(index, index - 1);
+            }
+        }
+
+        pub(crate) fn move_down(&mut self, index: u32) {
+            self.move_contact(index, index + 1);
+        }
+
+        /// Each row's (first, last), for tests.
+        #[cfg(test)]
+        pub(crate) fn ends(&self) -> Vec<(bool, bool)> {
+            self.contacts.iter().map(|c| (c.first, c.last)).collect()
         }
 
         fn heading(&self) -> String {
@@ -60,10 +89,6 @@ twinui::screen! {
                 (true, true) => t!("contacts:form.editTitle"),
                 (true, false) => t!("contacts:addContact"),
             }
-        }
-
-        fn form_title(&self) -> String {
-            if self.editing.is_some() { t!("contacts:form.editTitle") } else { t!("contacts:addContact") }
         }
 
         fn save_words(&self) -> String {
@@ -124,45 +149,41 @@ twinui::screen! {
             }
         }
 
-        /// A person from the address book fills a new contact's form (twinui-contacts).
+        /// A phone number from the system's picker fills a new contact's form. The picker grants
+        /// the app that one entry: no contacts permission, on either platform (de6fa54, P-26).
         fn import(&mut self) {
-            twinui_contacts::pick(|pick| {
-                let alert = |validation: bool, message: String| {
-                    let title = if validation { t!("common:required") } else { t!("common:error") };
-                    twinui::dialog::alert(&title, &message, &t!("common:ok"));
-                };
-                match pick {
-                    twinui_contacts::Pick::Picked { name, phone } => {
-                        let taken = |rows: &[ContactEntity]| {
-                            let key = phone_key(&phone);
-                            rows.iter().any(|c| !key.is_empty() && phone_key(&c.phone) == key)
-                        };
-                        if phone.is_empty() {
-                            alert(true, t!("contacts:errors.noPhoneToImport"));
-                        } else if name.is_empty() {
-                            alert(true, t!("contacts:errors.noNameToImport"));
-                        } else if taken(&store().contacts().unwrap_or_default()) {
-                            alert(true, t!("contacts:errors.duplicatePhone"));
-                        } else {
+            if self.importing {
+                return;
+            }
+            self.importing = true;
+            twinui_contacts::pick_phone(|pick| {
+                ContactsModel::shared().update(|c| {
+                    c.importing = false;
+                    match imported(pick, &c.rows) {
+                        Imported::Open { name, phone } => {
                             analytics::event(Event::ContactImported);
-                            ContactsModel::shared().update(|c| {
-                                c.open(None);
-                                c.form.name = name.clone();
-                                c.form.phone = nijii_core::phone::format_phone_input(&phone);
-                                c.opened_as = c.form.clone();
-                            });
+                            c.open(None);
+                            c.form.name = name;
+                            c.form.phone = phone;
+                            c.opened_as = c.form.clone();
                         }
+                        Imported::Refused { validation, message } => {
+                            let title = if validation { t!("common:required") } else { t!("common:error") };
+                            twinui::dialog::alert(&title, &message, &t!("common:ok"));
+                        }
+                        Imported::Nothing => {}
                     }
-                    // gap: nijii offers to open the app's settings here.
-                    twinui_contacts::Pick::Denied => twinui::dialog::alert(
-                        &t!("contacts:permission.title"),
-                        &t!("contacts:permission.message"),
-                        &t!("common:ok"),
-                    ),
-                    twinui_contacts::Pick::Failed => alert(false, t!("contacts:errors.importFailed")),
-                    twinui_contacts::Pick::Cancelled => {}
-                }
+                });
             });
+        }
+
+        fn import_words(&self) -> String {
+            if self.importing { t!("contacts:importing") } else { t!("contacts:importContact") }
+        }
+
+        /// The one contact's name, for the backup-contact prompt.
+        fn only_name(&self) -> String {
+            self.rows.first().map(|c| c.name.clone()).unwrap_or_default()
         }
 
         fn open(&mut self, contact: Option<ContactEntity>) {
@@ -191,16 +212,10 @@ twinui::screen! {
         }
 
         fn save(&mut self) {
-            let required = |message: String| {
-                twinui::dialog::alert(&t!("common:required"), &message, &t!("common:ok"));
-            };
+            if let Some(message) = self.missing() {
+                return twinui::dialog::alert(&t!("common:required"), &message, &t!("common:ok"));
+            }
             let form = &self.form;
-            if form.name.trim().is_empty() {
-                return required(t!("contacts:errors.nameRequired"));
-            }
-            if form.phone.trim().is_empty() {
-                return required(t!("contacts:errors.phoneRequired"));
-            }
             let some = |s: &str| Some(s.to_owned()).filter(|s| !s.is_empty());
             let base = self.editing.clone().unwrap_or_default();
             let contact = ContactEntity {
@@ -264,21 +279,51 @@ twinui::screen! {
             );
         }
 
+        /// What the form lacks before it can be saved: a name, a number, and one of 3 digits or
+        /// more (P-25).
+        fn missing(&self) -> Option<String> {
+            if self.form.name.trim().is_empty() {
+                Some(t!("contacts:errors.nameRequired"))
+            } else if self.form.phone.trim().is_empty() {
+                Some(t!("contacts:errors.phoneRequired"))
+            } else if !nijii_core::phone::is_usable_phone(&self.form.phone) {
+                Some(t!("contacts:errors.phoneInvalid"))
+            } else {
+                None
+            }
+        }
+
         fn toggle_notify(&mut self) {
             self.form.notify = !self.form.notify;
         }
     }
 
+    // Add Contact (filled) and Import (outlined in the primary ink), one height, side by side.
     component AddButtons(add_tag, import_tag) {
         Row(gap: sm, fill: true) {
-            Row(look: card, gap: sm, justify: center, action: add, id: add_tag, background: primary, padding: lg) {
+            Row(gap: sm, justify: center, action: add, id: add_tag, radius: radius_lg, background: primary, padding: lg) {
                 Icon("plus", size: 20, color: on_primary, decorative: true)
                 Text(t("contacts:addContact"), style: body_bold, color: on_primary, lines: 1)
             }
-            Row(look: card, gap: sm, justify: center, action: import, id: import_tag, padding: 17) {
-                Icon("square.and.arrow.down", size: 18, color: tint, decorative: true)
-                Text(t("contacts:importContact"), style: body_bold, color: text, lines: 1)
+            Row(gap: sm, justify: center, action: import, enabled: !importing, id: import_tag, radius: radius_lg,
+                background: surface, border: primary_text, border_width: 1.5, padding: lg) {
+                Icon("square.and.arrow.down", size: 18, color: primary_text, decorative: true)
+                Text(import_words, style: body_bold, color: primary_text, lines: 1)
             }
+        }
+    }
+
+    // Call (green, the action) and Edit (outlined, neutral): 48 circles, named for the contact.
+    component CallButton(tap, tag, heading) {
+        Row(gap: 0, justify: center, action: tap, id: tag, label: heading, frame: 48, radius: round, background: success,
+            fill: false) {
+            Icon("phone.fill", size: 18, color: on_status, decorative: true)
+        }
+    }
+    component EditButton(tap, tag, heading) {
+        Row(gap: 0, justify: center, action: tap, id: tag, label: heading, frame: 48, radius: round, border: input_border,
+            fill: false) {
+            Icon("pencil", size: 18, color: text, decorative: true)
         }
     }
 
@@ -287,38 +332,45 @@ twinui::screen! {
             if show_form {
                 SaveHeader(heading: heading, tag: "contacts-title", back_tag: "contacts-back", save_words: save_words,
                            save_tag: "contacts-save", save: save)
+                // No heading in the form: the header already says "Add Contact" / "Edit Contact".
                 Scroll(gap: 0, padding: lg, background: background, padding_bottom: 56) {
-                    Text(form_title, style: headline, color: text, margin_bottom: xl)
                     FormField(heading: format!("{} *", t!("contacts:form.nameLabel")), value: form.name,
-                              hint: t("contacts:form.namePlaceholder"), tag: "contacts-form-name")
-                    Column(padding_bottom: md) {
-                        Text(format!("{} *", t!("contacts:form.phoneLabel")), style: body_bold, color: text, margin_bottom: xs)
-                        TextField(form.phone, placeholder: t("contacts:form.phonePlaceholder"), id: "contacts-form-phone",
-                                  background: input_background, border: input_border, height: 44, keyboard: phone,
-                                  on_change: format_phone)
-                    }
+                              hint: t("contacts:form.namePlaceholder"), tag: "contacts-form-name", capitalize: words)
+                    FormField(heading: format!("{} *", t!("contacts:form.phoneLabel")), value: form.phone,
+                              hint: t("contacts:form.phonePlaceholder"), tag: "contacts-form-phone", keyboard: phone,
+                              on_change: format_phone)
                     FormField(heading: t("contacts:form.relationshipLabel"), value: form.relationship,
-                              hint: t("contacts:form.relationshipPlaceholder"), tag: "contacts-form-relationship")
+                              hint: t("contacts:form.relationshipPlaceholder"), tag: "contacts-form-relationship",
+                              capitalize: sentences)
                     FormArea(heading: t("contacts:form.addressLabel"), value: form.address, hint: t("contacts:form.addressPlaceholder"),
                              tag: "contacts-form-address")
-                    Text(t("contacts:form.roleLabel"), style: body_bold, color: text, margin_bottom: xs)
-                    Flow(gap: sm, margin_bottom: lg) {
-                        Chip(symbol: "star.fill", words: t("contacts:roles.primary_caregiver"),
-                             tag: "contacts-form-role-primary_caregiver", chosen: form.role == "primary_caregiver",
-                             tap: set(form.role, "primary_caregiver"))
-                        Chip(symbol: "heart.fill", words: t("contacts:roles.caregiver"), tag: "contacts-form-role-caregiver",
-                             chosen: form.role == "caregiver", tap: set(form.role, "caregiver"))
-                        Chip(symbol: "person.2.fill", words: t("contacts:roles.family"), tag: "contacts-form-role-family",
-                             chosen: form.role == "family", tap: set(form.role, "family"))
-                        Chip(symbol: "house.fill", words: t("contacts:roles.neighbor"), tag: "contacts-form-role-neighbor",
-                             chosen: form.role == "neighbor", tap: set(form.role, "neighbor"))
-                        Chip(symbol: "person.fill", words: t("contacts:roles.friend"), tag: "contacts-form-role-friend",
-                             chosen: form.role == "friend", tap: set(form.role, "friend"))
-                        Chip(symbol: "ellipsis", words: t("contacts:roles.other"), tag: "contacts-form-role-other",
-                             chosen: form.role == "other", tap: set(form.role, "other"))
+                    Column(gap: sm, padding_bottom: lg) {
+                        Text(t("contacts:form.roleLabel"), style: body_bold, color: text, margin_bottom: xs)
+                        // Two columns at equal width (ChipGrid).
+                        Row(gap: sm, align: top) {
+                            Chip(symbol: "star.fill", words: t("contacts:roles.primary_caregiver"),
+                                 tag: "contacts-form-role-primary_caregiver", chosen: form.role == "primary_caregiver",
+                                 tap: set(form.role, "primary_caregiver"), fill: true)
+                            Chip(symbol: "heart.fill", words: t("contacts:roles.caregiver"), tag: "contacts-form-role-caregiver",
+                                 chosen: form.role == "caregiver", tap: set(form.role, "caregiver"), fill: true)
+                        }
+                        Row(gap: sm, align: top) {
+                            Chip(symbol: "person.2.fill", words: t("contacts:roles.family"), tag: "contacts-form-role-family",
+                                 chosen: form.role == "family", tap: set(form.role, "family"), fill: true)
+                            Chip(symbol: "house.fill", words: t("contacts:roles.neighbor"), tag: "contacts-form-role-neighbor",
+                                 chosen: form.role == "neighbor", tap: set(form.role, "neighbor"), fill: true)
+                        }
+                        Row(gap: sm, align: top) {
+                            Chip(symbol: "person.fill", words: t("contacts:roles.friend"), tag: "contacts-form-role-friend",
+                                 chosen: form.role == "friend", tap: set(form.role, "friend"), fill: true)
+                            Chip(symbol: "ellipsis", words: t("contacts:roles.other"), tag: "contacts-form-role-other",
+                                 chosen: form.role == "other", tap: set(form.role, "other"), fill: true)
+                        }
                     }
-                    Row(look: card, gap: md, action: toggle_notify, id: "contacts-form-notify",
-                        background: input_background, border: input_border, padding: md, margin_bottom: lg) {
+                    // The whole row is the switch: screen readers read its words and whether it's on.
+                    Row(gap: md, action: toggle_notify, id: "contacts-form-notify", checked: form.notify,
+                        radius: radius_lg, background: input_background, border: input_border, padding: md,
+                        margin_bottom: lg) {
                         Column(gap: xxs, fill: true) {
                             Text(t("contacts:notifyInEmergency"), style: body_large, weight: medium, color: text)
                             Text(t("contacts:notifyHint"), style: caption, color: text_secondary)
@@ -333,54 +385,132 @@ twinui::screen! {
                 }
             } else {
                 ScreenHeader(heading: heading, tag: "contacts-title", back_tag: "contacts-back")
-                Scroll(gap: 0, padding: lg, background: background, padding_bottom: 56) {
+                Scroll(gap: 0, padding: lg, background: background, padding_bottom: 40) {
                     if contacts.is_empty() {
-                        // 60 above and below (xxl here + 28), md between, sm more under the circle
-                        // and above the buttons.
-                        Column(padding: xxl, align: center, fill: true, padding_top: 60) {
-                            Icon("person.2.fill", size: 40, color: primary, decorative: true, frame: 88, radius: round,
-                                 background: primary_light, margin_bottom: 20)
-                            Text(t("contacts:noContacts.title"), style: title, color: text, align: center,
-                                 margin_bottom: md)
-                            Text(t("contacts:noContacts.body"), color: text_secondary, align: center,
-                                 margin_bottom: 20)
-                            AddButtons(add_tag: "contacts-empty-add", import_tag: "contacts-empty-import")
+                        // 60 above and below, md between, sm more under the circle and above the
+                        // buttons.
+                        Column(gap: md, padding_x: xxl, padding_y: 60, align: center, fill: true) {
+                            Icon("person.2.fill", size: 40, color: primary_text, decorative: true, frame: 88, radius: round,
+                                 background: primary_light, margin_bottom: sm)
+                            Text(t("contacts:noContacts.title"), style: title, color: text, align: center)
+                            Text(t("contacts:noContacts.body"), color: text_secondary, align: center)
+                            AddButtons(add_tag: "contacts-empty-add", import_tag: "contacts-empty-import", margin_top: sm)
                         }
                     } else {
-                        Text(t("common:nContacts", count: contacts.len()), color: text_secondary, margin_bottom: xxs)
-                        Text(t("contacts:reorderHint"), style: caption, color: text_secondary, margin_bottom: xxs)
-                        // md to the first card, less the 10 its badge rises above it.
+                        Text(t("common:nContacts", count: contacts.len()), color: text_secondary)
+                        Text(t("contacts:reorderHint"), style: caption, color: text_secondary, margin_top: xxs,
+                             margin_bottom: md)
                         for contact, index in contacts, reorder: move_contact {
-                            Box(align: top_end, margin_bottom: xxs) {
-                                Row(look: card, gap: 0, padding: 17, padding_bottom: 25, margin_top: 10) {
+                            Column(look: card, gap: 0, padding: lg, margin_bottom: md) {
+                                Row(gap: 0, padding_bottom: if contact.alert { 0 } else { sm }) {
+                                    // The handle: the cards drag into order (hold, then drag); screen
+                                    // readers offer Move up and Move down, where there's room to move.
+                                    if contact.first && contact.last {
+                                        Row(gap: 0, justify: center, frame: 48, label: t("contacts:actions.reorderName", name: contact.name),
+                                            fill: false) {
+                                            Icon("line.3.horizontal", size: 24, color: text_secondary, decorative: true)
+                                        }
+                                    }
+                                    if contact.first && !contact.last {
+                                        Row(gap: 0, justify: center, frame: 48, label: t("contacts:actions.reorderName", name: contact.name),
+                                            fill: false, actions: [(t("contacts:actions.moveDown"), move_down(index))]) {
+                                            Icon("line.3.horizontal", size: 24, color: text_secondary, decorative: true)
+                                        }
+                                    }
+                                    if contact.last && !contact.first {
+                                        Row(gap: 0, justify: center, frame: 48, label: t("contacts:actions.reorderName", name: contact.name),
+                                            fill: false, actions: [(t("contacts:actions.moveUp"), move_up(index))]) {
+                                            Icon("line.3.horizontal", size: 24, color: text_secondary, decorative: true)
+                                        }
+                                    }
+                                    if !contact.first && !contact.last {
+                                        Row(gap: 0, justify: center, frame: 48, label: t("contacts:actions.reorderName", name: contact.name),
+                                            fill: false, actions: [(t("contacts:actions.moveUp"), move_up(index)),
+                                                                   (t("contacts:actions.moveDown"), move_down(index))]) {
+                                            Icon("line.3.horizontal", size: 24, color: text_secondary, decorative: true)
+                                        }
+                                    }
                                     Column(fill: true, margin_end: md, gap: xs) {
                                         Text(contact.name, style: body_large, weight: semibold, color: text, lines: 1,
-                                             id: format!("contacts-item-{index}-name"))
+                                             id: format!("contacts-item-{index}-name"), fill: true)
                                         Text(contact.detail, style: caption, color: text_secondary, lines: 1)
                                     }
-                                    CircleAction(symbol: "phone.fill", tone: success, tap: call(index),
-                                                 tag: format!("contacts-item-{index}-call"),
-                                                 heading: t("contacts:actions.call"), margin_end: sm)
-                                    CircleAction(symbol: "pencil", tone: primary, tap: edit(index),
-                                                 tag: format!("contacts-item-{index}-edit"), heading: t("common:edit"))
+                                    CallButton(tap: call(index), tag: format!("contacts-item-{index}-call"),
+                                               heading: t("contacts:actions.callName", name: contact.name), margin_end: sm)
+                                    EditButton(tap: edit(index), tag: format!("contacts-item-{index}-edit"),
+                                               heading: t("contacts:actions.editName", name: contact.name))
                                 }
                                 if contact.alert {
-                                    Row(gap: 0, padding_end: md) {
-                                        Row(gap: xs, radius: radius_md, background: primary_light, border: primary,
-                                            padding_x: sm, padding_y: 3) {
-                                            Icon("checkmark.circle.fill", size: 11, color: primary, decorative: true)
-                                            Text(t("contacts:alertCircleBadge"), style: badge, color: primary)
+                                    // Its own row under the role, lined up with the name.
+                                    Row(gap: 0, margin_start: 48, margin_top: xs, margin_bottom: sm) {
+                                        Row(gap: xs, radius: radius_md, background: primary_light, padding_x: sm,
+                                            padding_y: 3, fill: false) {
+                                            Icon("checkmark.circle.fill", size: 16, color: primary_text, decorative: true)
+                                            Text(t("contacts:alertCircleBadge"), style: caption, weight: semibold,
+                                                 color: primary_text)
                                         }
+                                    }
+                                }
+                                if !contact.address.is_empty() {
+                                    Row(gap: sm) {
+                                        Icon("location", size: 14, color: icon, decorative: true)
+                                        Text(contact.address, color: text, lines: 2, fill: true)
                                     }
                                 }
                             }
                         }
-                        // The last card's md, then sm above the buttons (less the 2 already below it).
-                        AddButtons(add_tag: "contacts-add", import_tag: "contacts-import", margin_top: 18)
+                        // With one contact, nobody else is called if they don't answer: said right
+                        // above Add, quietly (no action of its own), read as one.
+                        if contacts.len() == 1 {
+                            Row(gap: md, radius: radius_lg, background: surface_variant, border: border, padding: lg,
+                                margin_bottom: sm, label: format!("{} {}", t!("contacts:secondContact.title"),
+                                t!("contacts:secondContact.body", name = self.only_name()))) {
+                                Icon("person.fill", size: 20, color: primary_text, decorative: true, frame: 40,
+                                     radius: round, background: icon_container)
+                                Column(gap: xxs, fill: true) {
+                                    Text(t("contacts:secondContact.title"), style: body_bold, color: text)
+                                    Text(t("contacts:secondContact.body", name: self.only_name()), style: caption, color: text_secondary)
+                                }
+                            }
+                        }
+                        AddButtons(add_tag: "contacts-add", import_tag: "contacts-import", margin_top: sm)
                     }
                 }
             }
         }
+    }
+}
+
+/// What an import does with the picker's answer: opens the form with the person (their number
+/// as it's typed), or says why not; a cancel says nothing. A number already in the list is
+/// refused (nijii's phoneKey).
+#[derive(Debug, PartialEq)]
+pub(crate) enum Imported {
+    Open { name: String, phone: String },
+    Refused { validation: bool, message: String },
+    Nothing,
+}
+
+pub(crate) fn imported(pick: twinui_contacts::Pick, rows: &[ContactEntity]) -> Imported {
+    let refuse = |validation: bool, message: String| Imported::Refused { validation, message };
+    match pick {
+        twinui_contacts::Pick::Picked { name, phone } => {
+            let (name, phone) = (name.trim().to_owned(), phone.trim().to_owned());
+            let key = phone_key(&phone);
+            if phone.is_empty() {
+                refuse(true, t!("contacts:errors.noPhoneToImport"))
+            } else if name.is_empty() {
+                refuse(true, t!("contacts:errors.noNameToImport"))
+            } else if !key.is_empty() && rows.iter().any(|c| phone_key(&c.phone) == key) {
+                refuse(true, t!("contacts:errors.duplicatePhone"))
+            } else {
+                Imported::Open { name, phone: nijii_core::phone::format_phone_input(&phone) }
+            }
+        }
+        // The phone picker asks for no permission, so it's never denied; read as a failure if
+        // it ever is.
+        twinui_contacts::Pick::Failed | twinui_contacts::Pick::Denied => refuse(false, t!("contacts:errors.importFailed")),
+        twinui_contacts::Pick::Cancelled => Imported::Nothing,
     }
 }
 
@@ -400,5 +530,57 @@ fn item(c: &ContactEntity) -> ContactItem {
         name: c.name.clone(),
         detail,
         alert: c.notify_on_emergency,
+        address: c.address.clone().unwrap_or_default(),
+        first: false,
+        last: false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use nijii_core::store::ContactEntity;
+    use twinui_contacts::Pick;
+
+    use super::{imported, Contacts, Imported};
+    use crate::components::says;
+
+    fn catalog() {
+        twinui::i18n::install(crate::CATALOG);
+    }
+
+    /// Fewer than three digits is no number to call or text: Save says so (P-25, b357f4b).
+    #[test]
+    fn a_contact_needs_a_usable_number() {
+        catalog();
+        let mut contacts = Contacts::default();
+        contacts.open(None);
+        assert!(says(&contacts.missing().unwrap(), "contacts:errors.nameRequired"));
+        contacts.form.name = "Ana".into();
+        assert!(says(&contacts.missing().unwrap(), "contacts:errors.phoneRequired"));
+        contacts.form.phone = "55".into();
+        assert!(says(&contacts.missing().unwrap(), "contacts:errors.phoneInvalid"));
+        contacts.form.phone = "911".into();
+        assert_eq!(contacts.missing(), None);
+    }
+
+    /// The picked number opens the form; one without a number or name, or one already saved, is
+    /// refused with the reason; a failure says so; a cancel says nothing.
+    #[test]
+    fn an_import_opens_the_form_or_says_why_not() {
+        catalog();
+        let picked = |name: &str, phone: &str| Pick::Picked { name: name.into(), phone: phone.into() };
+        let saved = [ContactEntity { name: "John".into(), phone: "(555) 123-4567".into(), ..Default::default() }];
+        assert_eq!(imported(picked(" Ana ", "5559876543"), &saved), Imported::Open { name: "Ana".into(), phone: "(555) 987-6543".into() });
+        let refused = |pick| match imported(pick, &saved) {
+            Imported::Refused { validation, message } => (validation, message),
+            other => panic!("{other:?}"),
+        };
+        assert!(refused(picked("Ana", "")).0 && says(&refused(picked("Ana", "")).1, "contacts:errors.noPhoneToImport"));
+        assert!(says(&refused(picked("", "5559876543")).1, "contacts:errors.noNameToImport"));
+        let (validation, message) = refused(picked("John again", "555.123.4567"));
+        assert!(validation && says(&message, "contacts:errors.duplicatePhone"), "{message}");
+        let (validation, message) = refused(Pick::Failed);
+        assert!(!validation && says(&message, "contacts:errors.importFailed"), "{message}");
+        assert_eq!(imported(Pick::Cancelled, &saved), Imported::Nothing);
     }
 }

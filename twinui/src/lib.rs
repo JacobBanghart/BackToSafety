@@ -47,8 +47,9 @@ pub fn start() {
     ANALYTICS.call_once(analytics::start);
     NIJII.get_or_init(|| {
         let path = twinui::platform::data_dir().join("SQLite/nijii.db");
-        // gap: nijii shows an error screen when the database can't open; this stops.
-        let store = Store::open(&path).expect("nijii.db opens");
+        let store = open_store(&path);
+        // The photos a save or Delete Account leaves behind: the person's face is in each.
+        store.set_photo_cleaner(Some(Box::new(|keeping| clean_photos(&twinui::platform::data_dir(), keeping))));
         // Seeds, and reports data_migrated if opening migrated a database the RN app left.
         let _ = nijii_core::startup::seed_and_report_migration(&store);
         if let Ok(id) = store.device_id() {
@@ -77,7 +78,9 @@ pub fn start() {
         }
         nijii_core::analytics::Analytics::track(analytics::Event::AppReady, properties);
     });
-    // A first launch (or one before onboarding finished) starts at Welcome, not Home.
+    // A first launch (or one before onboarding finished) starts at Welcome, not Home. One the
+    // OS ended mid-onboarding starts at Welcome too: twinui restores the navigation after this,
+    // and only onto an empty stack (a twinui follow-up); the steps keep what was typed (#[saved]).
     if !store().is_onboarded().unwrap_or(false) {
         twinui::navigation::reset(onboarding::Welcome::ROUTE);
     }
@@ -93,17 +96,88 @@ pub fn start() {
         // it shows the same channel in Settings).
         twinui_notifications::channel(Channel::new(emergency::ONGOING_CHANNEL, &t!("emergency:ongoing.channel"), Importance::Low));
     });
-    // A tapped countdown alert opens the emergency, if it's still running (nijii's App.kt).
-    twinui_notifications::on_opened(|_| {
-        if store().active_emergency().ok().flatten().is_some() {
-            twinui::navigation::push(emergency::Emergency::ROUTE);
-        }
-    });
+    twinui_notifications::on_opened(|_| open_emergency());
+    // A photo pick whose answer comes to a new process (Android ended the app while the picker
+    // was up), as the native PhotoPicker's saved camera target: kept for the screen that asked.
+    twinui_photos::on_pick_after_restart(profile::picked_after_restart);
+    // What the hand-written app posted itself survives the update to this one: its countdown
+    // alerts (iOS requests still pending, and the ones in the shade) and, on Android, its
+    // ongoing countdown. Left there, its "Time to call 911" could go off after this app was told
+    // the person was found. Each launch takes them down (cheap, and nothing posts them any more);
+    // this app's alerts have their own ids. A tap on one already in the shade opens the
+    // emergency, as it did there (its intent's `open_emergency`).
+    twinui_notifications::cancel_legacy(legacy_notifications());
+    twinui_notifications::on_legacy_opened(&[LEGACY_OPEN_EMERGENCY], |_| open_emergency());
     // A search the last process left running (a crash, a restart, an update): only leaving its
     // screen arms the alerts, and that never came.
     if let Ok(Some(active)) = store().active_emergency() {
         emergency::resume(&active);
     }
+}
+
+/// The hand-written app's notifications (android/…/CountdownService.kt NOTIFICATION_ID, and
+/// CountdownNotifications.kt NOTIFICATION_ID_BASE + each alert; ios/…/CountdownNotifications.swift
+/// `countdown-<key>`).
+fn legacy_notifications() -> twinui_notifications::LegacyIds {
+    twinui_notifications::LegacyIds { android: vec![99, 100, 101], ios: vec!["countdown-warning".into(), "countdown-expired".into()] }
+}
+/// The extra its notifications' taps carried (CountdownNotifications.EXTRA_OPEN_EMERGENCY).
+const LEGACY_OPEN_EMERGENCY: &str = "open_emergency";
+
+/// A tapped countdown alert (or the ongoing countdown) opens the emergency, if it's still running
+/// (nijii's App.kt): the screen already on the stack (under the readout, say), never a second
+/// one, which would start a new emergency when revealed after this one ends. A failed read
+/// still opens it: the screen says so, with Retry, which is better than a tap that does nothing.
+/// Not over onboarding, which has no emergency to show.
+fn open_emergency() {
+    let store = store();
+    if store.active_emergency().is_ok_and(|e| e.is_none()) || store.is_onboarded().is_ok_and(|o| !o) {
+        return;
+    }
+    let route = emergency::Emergency::ROUTE;
+    if twinui::navigation::stack().iter().any(|r| r == route) {
+        while twinui::navigation::current().as_deref() != Some(route) && twinui::navigation::back() {}
+    } else {
+        twinui::navigation::push(route);
+    }
+}
+
+/// The files the photo flow writes, where the person's face is in each: the saved profile photos
+/// (`profile_photo_*` in the files directory, spec/storage.md) except the one at `keeping` (a
+/// file:// URI, none if None), and the picker's, camera's and cropper's temporary files beside it
+/// (Android's cache directory, iOS's tmp). The hand-written apps' PhotoFiles.clean / cleanPhotos.
+/// Best effort: a file that won't go is left for the next call.
+fn clean_photos(data_dir: &std::path::Path, keeping: Option<&str>) {
+    let keep = keeping.and_then(nijii_core::photo::photo_file_name);
+    let remove = |dir: &std::path::Path, doomed: &dyn Fn(&str) -> bool| {
+        let Ok(entries) = std::fs::read_dir(dir) else { return };
+        for entry in entries.flatten() {
+            let name = entry.file_name();
+            let Some(name) = name.to_str() else { continue };
+            if doomed(name) && entry.file_type().is_ok_and(|t| t.is_file()) {
+                let _ = std::fs::remove_file(entry.path());
+            }
+        }
+    };
+    remove(data_dir, &|name| name.starts_with("profile_photo_") && Some(name) != keep.as_deref());
+    // twinui-photos' copy (twinui_photo_), the cropper's output (cropped) and its camera shot
+    // (tmp_image_file).
+    let temporary = |name: &str| ["twinui_photo_", "cropped", "tmp_image_file"].iter().any(|p| name.starts_with(p));
+    if let Some(container) = data_dir.parent() {
+        for dir in ["cache", "tmp"] {
+            remove(&container.join(dir), &temporary);
+        }
+    }
+}
+
+/// The database at `path`. One that can't open (a full disk, no permission) still starts the
+/// app, on a store whose every call fails with that error, so each screen shows its own load or
+/// save error, as the iOS app does (c5c2e96). Never a crash at launch.
+fn open_store(path: &std::path::Path) -> Store {
+    Store::open(path).unwrap_or_else(|e| {
+        log::error!("nijii.db didn't open: {e}");
+        Store::failed(e)
+    })
 }
 
 /// The catalog as nijii-core's Translations (each locale's `ns:a.b` entries nested again), for
@@ -243,6 +317,16 @@ impl AlertScheduler for Notifier {
     fn cancel_all(&self) {
         twinui_notifications::cancel_all();
     }
+}
+
+/// The language is the process's, and tests run in parallel: a test that reads English words
+/// holds this for reading, and one that switches the language holds it for writing.
+#[cfg(test)]
+pub(crate) static TEST_LANGUAGE: std::sync::RwLock<()> = std::sync::RwLock::new(());
+
+#[cfg(test)]
+pub(crate) fn english_for_this_test() -> std::sync::RwLockReadGuard<'static, ()> {
+    TEST_LANGUAGE.read().unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
 #[cfg(test)]
