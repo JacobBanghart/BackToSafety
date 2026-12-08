@@ -798,17 +798,61 @@ private fun ColumnScope.ContactsPart8(store: ContactsStore, contact: ContactsCon
         horizontalArrangement = Arrangement.spacedBy(0.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier.size(48.dp).clearAndSetSemantics { contentDescription = contact.tContactsActionsReorderName },
-            horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TwinIcon(
-                imageVector = Icons.Filled.Menu,
-                contentDescription = null,
-                tint = Tokens.textSecondary,
-                modifier = Modifier.size(24.dp),
-            )
+        if (contact.exprContactFirstAndContactLast) {
+            Row(
+                modifier = Modifier.size(48.dp).clearAndSetSemantics { contentDescription = contact.tContactsActionsReorderName },
+                horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TwinIcon(
+                    imageVector = Icons.Filled.Menu,
+                    contentDescription = null,
+                    tint = Tokens.textSecondary,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+        }
+        if (contact.exprContactFirstAndNotContactLast) {
+            Row(
+                modifier = Modifier.size(48.dp).clearAndSetSemantics { contentDescription = contact.tContactsActionsReorderName; customActions = listOf(CustomAccessibilityAction(translated("contacts:actions.moveDown")) { store.model.moveDown(index.toUInt()); true }) },
+                horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TwinIcon(
+                    imageVector = Icons.Filled.Menu,
+                    contentDescription = null,
+                    tint = Tokens.textSecondary,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+        }
+        if (contact.exprContactLastAndNotContactFirst) {
+            Row(
+                modifier = Modifier.size(48.dp).clearAndSetSemantics { contentDescription = contact.tContactsActionsReorderName; customActions = listOf(CustomAccessibilityAction(translated("contacts:actions.moveUp")) { store.model.moveUp(index.toUInt()); true }) },
+                horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TwinIcon(
+                    imageVector = Icons.Filled.Menu,
+                    contentDescription = null,
+                    tint = Tokens.textSecondary,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+        }
+        if (contact.exprNotContactFirstAndNotContactLast) {
+            Row(
+                modifier = Modifier.size(48.dp).clearAndSetSemantics { contentDescription = contact.tContactsActionsReorderName; customActions = listOf(CustomAccessibilityAction(translated("contacts:actions.moveUp")) { store.model.moveUp(index.toUInt()); true }, CustomAccessibilityAction(translated("contacts:actions.moveDown")) { store.model.moveDown(index.toUInt()); true }) },
+                horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TwinIcon(
+                    imageVector = Icons.Filled.Menu,
+                    contentDescription = null,
+                    tint = Tokens.textSecondary,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
         }
         Column(
             modifier = Modifier.weight(1f).padding(end = 12.dp),
