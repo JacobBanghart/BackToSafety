@@ -14,6 +14,7 @@ final class AppearanceStore {
     private(set) var hair: String
     private(set) var eyes: String
     private(set) var marks: String
+    private(set) var exprTrue: Bool
 
     init(model: AppearanceModel = AppearanceModel.shared()) {
         self.model = model
@@ -22,6 +23,7 @@ final class AppearanceStore {
         hair = model.hair()
         eyes = model.eyes()
         marks = model.marks()
+        exprTrue = model.exprTrue()
         model.observe(observer: AppearanceObserverRelay { [weak self] names in self?.refresh(names) })
     }
 
@@ -43,6 +45,9 @@ final class AppearanceStore {
             case "marks":
                 let marks = model.marks()
                 if marks != self.marks { self.marks = marks }
+            case "expr_true":
+                let exprTrue = model.exprTrue()
+                if exprTrue != self.exprTrue { self.exprTrue = exprTrue }
             default:
                 break
             }
@@ -75,14 +80,18 @@ struct AppearanceScreen: View {
             heading: translated("onboarding:appearance.title"),
             dots: {
                 HStack(spacing: 0) {
-                    Image(systemName: "chevron.left")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 20, height: 20)
-                        .foregroundStyle(Tokens.tint)
-                        .accessibilityLabel(translated("common:back"))
-                        .frame(width: 44, height: 44)
+                    HStack(spacing: 0) {
+                        Image(systemName: "chevron.left")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 24, height: 24)
+                            .foregroundStyle(Tokens.text)
+                            .accessibilityHidden(true)
+                    }
+                        .frame(width: 48, height: 48)
                         .twinTappable(in: Rectangle()) { store.model.back() }
+                        .accessibilityLabel(translated("common:back"))
+                        .layoutPriority(1)
                     HStack(spacing: 8) {
                         ZStack(alignment: .center) {
                         }
@@ -107,25 +116,26 @@ struct AppearanceScreen: View {
                     }
                         .frame(maxWidth: .infinity, alignment: .center)
                 }
-                    .padding(.trailing, 44)
+                    .padding(.trailing, 48)
                     .padding(.bottom, 32)
             },
             footer: {
-                Text(translated("onboarding:appearance.skip"))
-                    .foregroundStyle(Tokens.textDisabled)
-                    .twinFont(Tokens.body)
-                    .multilineTextAlignment(.center)
-                    .padding(.vertical, 8)
+                HStack(spacing: 0) {
+                    Text(translated("onboarding:appearance.skip"))
+                        .foregroundStyle(Tokens.textSecondary)
+                        .twinFont(Tokens.body)
+                }
+                    .frame(height: 48, alignment: .leading)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .twinTappable(in: Rectangle()) { store.model.skip() }
                     .accessibilityIdentifier("onboarding-appearance-skip")
                 Text(translated("onboarding:appearance.continue"))
-                    .foregroundStyle(Tokens.onPrimary)
+                    .foregroundStyle((store.exprTrue ? Tokens.onPrimary : Tokens.primaryText))
                     .twinFont(Tokens.button)
                     .multilineTextAlignment(.center)
                     .padding(.vertical, 12)
                     .frame(maxWidth: .infinity, alignment: .center)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
+                    .background(RoundedRectangle(cornerRadius: 12).fill((store.exprTrue ? Tokens.primary : Tokens.primaryLight)))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.save() }
                     .accessibilityIdentifier("onboarding-appearance-continue")
@@ -135,7 +145,7 @@ struct AppearanceScreen: View {
                     .foregroundStyle(Tokens.textSecondaryDim)
                     .twinFont(Tokens.body)
                     .padding(.bottom, 32)
-                AppearancePart2(store: store)
+                AppearancePart4(store: store)
             }
         )
     }
@@ -168,7 +178,7 @@ private struct AppearanceOnboardingStep<DotsContent: View, FooterContent: View, 
                         .padding(.bottom, 8)
                     content
                 }
-                    .padding(EdgeInsets(top: 20, leading: 24, bottom: 0, trailing: 24))
+                    .padding(.horizontal, 24).padding(.vertical, 20)
                     .containerRelativeFrame(.horizontal, alignment: .leading)
             }
                 .scrollDismissesKeyboard(.interactively)
@@ -183,107 +193,153 @@ private struct AppearanceOnboardingStep<DotsContent: View, FooterContent: View, 
     }
 }
 
+/// The `Labeled` component, as AppearanceScreen uses it.
+private struct AppearanceLabeled<Content: View>: View {
+    var store: AppearanceStore
+    var heading: String
+    var content: Content
+
+    init(store: AppearanceStore, heading: String, @ViewBuilder content: () -> Content) {
+        self.store = store
+        self.heading = heading
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(heading)
+                .foregroundStyle(Tokens.text)
+                .twinFont(Tokens.bodyBold)
+            content
+        }
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// The `Labeled` component, as AppearanceScreen uses it.
+private struct AppearanceLabeled2<Content: View>: View {
+    var store: AppearanceStore
+    var heading: String
+    var content: Content
+
+    init(store: AppearanceStore, heading: String, @ViewBuilder content: () -> Content) {
+        self.store = store
+        self.heading = heading
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(heading)
+                .foregroundStyle(Tokens.text)
+                .twinFont(Tokens.bodyBold)
+            content
+        }
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 /// AppearanceScreen's piece with `onboarding-appearance-height`.
-private struct AppearancePart2: View {
+private struct AppearancePart4: View {
     var store: AppearanceStore
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(translated("onboarding:appearance.heightLabel"))
-                        .foregroundStyle(Tokens.text)
-                        .twinFont(Tokens.bodyBold)
-                    TextField("", text: Binding(get: { store.height }, set: { store.model.setHeight(value: $0) }), prompt: Text(translated("onboarding:appearance.heightPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
-                        .textFieldStyle(.plain)
-                        .twinFont(Tokens.inputSmall)
-                        .foregroundStyle(Tokens.text)
-                        .keyboardType(.numberPad)
-                        .onChange(of: store.height) { store.model.formatHeight() }
-                        .padding(.horizontal, 16)
-                        .frame(height: 48)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.inputBackground))
-                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
-                        .accessibilityIdentifier("onboarding-appearance-height")
-                }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(translated("onboarding:appearance.weightLabel"))
-                        .foregroundStyle(Tokens.text)
-                        .twinFont(Tokens.bodyBold)
-                    TextField("", text: Binding(get: { store.weight }, set: { store.model.setWeight(value: $0) }), prompt: Text(translated("onboarding:appearance.weightPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
-                        .textFieldStyle(.plain)
-                        .twinFont(Tokens.inputSmall)
-                        .foregroundStyle(Tokens.text)
-                        .keyboardType(.numberPad)
-                        .onChange(of: store.weight) { store.model.formatWeight() }
-                        .padding(.horizontal, 16)
-                        .frame(height: 48)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.inputBackground))
-                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
-                        .accessibilityIdentifier("onboarding-appearance-weight")
-                }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(translated("onboarding:appearance.hairLabel"))
-                        .foregroundStyle(Tokens.text)
-                        .twinFont(Tokens.bodyBold)
-                    TextField("", text: Binding(get: { store.hair }, set: { store.model.setHair(value: $0) }), prompt: Text(translated("onboarding:appearance.hairPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
-                        .textFieldStyle(.plain)
-                        .twinFont(Tokens.inputSmall)
-                        .foregroundStyle(Tokens.text)
-                        .padding(.horizontal, 16)
-                        .frame(height: 48)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.inputBackground))
-                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
-                        .accessibilityIdentifier("onboarding-appearance-hair")
-                }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(translated("onboarding:appearance.eyeLabel"))
-                        .foregroundStyle(Tokens.text)
-                        .twinFont(Tokens.bodyBold)
-                    TextField("", text: Binding(get: { store.eyes }, set: { store.model.setEyes(value: $0) }), prompt: Text(translated("onboarding:appearance.eyePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
-                        .textFieldStyle(.plain)
-                        .twinFont(Tokens.inputSmall)
-                        .foregroundStyle(Tokens.text)
-                        .padding(.horizontal, 16)
-                        .frame(height: 48)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.inputBackground))
-                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
-                        .accessibilityIdentifier("onboarding-appearance-eyes")
-                }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            VStack(alignment: .leading, spacing: 8) {
-                Text(translated("onboarding:appearance.marksLabel"))
-                    .foregroundStyle(Tokens.text)
-                    .twinFont(Tokens.bodyBold)
-                TextField("", text: Binding(get: { store.marks }, set: { store.model.setMarks(value: $0) }), axis: .vertical)
-                    .textFieldStyle(.plain)
-                    .lineLimit(2...)
-                    .overlay(alignment: .topLeading) {
-                        if store.marks.isEmpty {
-                            Text(translated("onboarding:appearance.marksPlaceholder")).foregroundStyle(Tokens.inputPlaceholder).allowsHitTesting(false).accessibilityHidden(true)
-                        }
+            HStack(alignment: .top, spacing: 12) {
+                AppearanceLabeled(
+                    store: store,
+                    heading: translated("onboarding:appearance.heightLabel"),
+                    content: {
+                        TextField("", text: Binding(get: { store.height }, set: { store.model.setHeight(value: $0) }), prompt: Text(translated("onboarding:appearance.heightPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                            .textFieldStyle(.plain)
+                            .twinFont(Tokens.inputSmall)
+                            .foregroundStyle(Tokens.text)
+                            .keyboardType(.numberPad)
+                            .onChange(of: store.height) { store.model.formatHeight() }
+                            .padding(.horizontal, 16)
+                            .frame(height: 48)
+                            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.inputBackground))
+                            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                            .accessibilityIdentifier("onboarding-appearance-height")
                     }
-                    .accessibilityLabel(translated("onboarding:appearance.marksPlaceholder"))
-                    .twinFont(Tokens.inputSmall)
-                    .foregroundStyle(Tokens.text)
-                    .padding(.horizontal, 16).padding(.vertical, 8)
-                    .frame(minHeight: 80, alignment: .topLeading)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.inputBackground))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .accessibilityIdentifier("onboarding-appearance-marks")
+                )
+                AppearanceLabeled(
+                    store: store,
+                    heading: translated("onboarding:appearance.weightLabel"),
+                    content: {
+                        TextField("", text: Binding(get: { store.weight }, set: { store.model.setWeight(value: $0) }), prompt: Text(translated("onboarding:appearance.weightPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                            .textFieldStyle(.plain)
+                            .twinFont(Tokens.inputSmall)
+                            .foregroundStyle(Tokens.text)
+                            .keyboardType(.numberPad)
+                            .onChange(of: store.weight) { store.model.formatWeight() }
+                            .padding(.horizontal, 16)
+                            .frame(height: 48)
+                            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.inputBackground))
+                            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                            .accessibilityIdentifier("onboarding-appearance-weight")
+                    }
+                )
             }
+            HStack(alignment: .top, spacing: 12) {
+                AppearanceLabeled(
+                    store: store,
+                    heading: translated("onboarding:appearance.hairLabel"),
+                    content: {
+                        TextField("", text: Binding(get: { store.hair }, set: { store.model.setHair(value: $0) }), prompt: Text(translated("onboarding:appearance.hairPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                            .textFieldStyle(.plain)
+                            .twinFont(Tokens.inputSmall)
+                            .foregroundStyle(Tokens.text)
+                            .padding(.horizontal, 16)
+                            .frame(height: 48)
+                            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.inputBackground))
+                            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                            .accessibilityIdentifier("onboarding-appearance-hair")
+                    }
+                )
+                AppearanceLabeled(
+                    store: store,
+                    heading: translated("onboarding:appearance.eyeLabel"),
+                    content: {
+                        TextField("", text: Binding(get: { store.eyes }, set: { store.model.setEyes(value: $0) }), prompt: Text(translated("onboarding:appearance.eyePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                            .textFieldStyle(.plain)
+                            .twinFont(Tokens.inputSmall)
+                            .foregroundStyle(Tokens.text)
+                            .padding(.horizontal, 16)
+                            .frame(height: 48)
+                            .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.inputBackground))
+                            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                            .accessibilityIdentifier("onboarding-appearance-eyes")
+                    }
+                )
+            }
+            AppearanceLabeled2(
+                store: store,
+                heading: translated("onboarding:appearance.marksLabel"),
+                content: {
+                    TextField("", text: Binding(get: { store.marks }, set: { store.model.setMarks(value: $0) }), axis: .vertical)
+                        .textFieldStyle(.plain)
+                        .lineLimit(2...)
+                        .overlay(alignment: .topLeading) {
+                            if store.marks.isEmpty {
+                                Text(translated("onboarding:appearance.marksPlaceholder")).foregroundStyle(Tokens.inputPlaceholder).allowsHitTesting(false).accessibilityHidden(true)
+                            }
+                        }
+                        .accessibilityLabel(translated("onboarding:appearance.marksPlaceholder"))
+                        .twinFont(Tokens.inputSmall)
+                        .foregroundStyle(Tokens.text)
+                        .padding(.horizontal, 16).padding(.vertical, 8)
+                        .frame(minHeight: 80, alignment: .topLeading)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.inputBackground))
+                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                        .accessibilityIdentifier("onboarding-appearance-marks")
+                }
+            )
         }
-            .padding(.bottom, 20)
     }
 }

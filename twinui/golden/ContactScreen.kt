@@ -103,6 +103,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
@@ -136,7 +137,7 @@ class ContactStore(val model: ContactModel) : ContactObserver {
         private set
     var exprErrorIsEmpty: Boolean by mutableStateOf(model.exprErrorIsEmpty())
         private set
-    var exprNotSelfComplete: Boolean by mutableStateOf(model.exprNotSelfComplete())
+    var exprSelfComplete: Boolean by mutableStateOf(model.exprSelfComplete())
         private set
 
     /** What changed off the main thread since the last refresh posted. */
@@ -158,7 +159,7 @@ class ContactStore(val model: ContactModel) : ContactObserver {
                 "relationship" -> this.relationship = model.relationship()
                 "error" -> this.error = model.error()
                 "expr_error_is_empty" -> this.exprErrorIsEmpty = model.exprErrorIsEmpty()
-                "expr_not_self_complete" -> this.exprNotSelfComplete = model.exprNotSelfComplete()
+                "expr_self_complete" -> this.exprSelfComplete = model.exprSelfComplete()
             }
         }
     }
@@ -172,6 +173,10 @@ class ContactStore(val model: ContactModel) : ContactObserver {
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
 fun ContactScreen(modifier: Modifier = Modifier, store: ContactStore = ContactStore.shared) {
+    TwinScreenLifecycle(
+        route = "Contact",
+        onEnter = { store.model.entered() },
+    )
     @Suppress("NAME_SHADOWING")
     val modifier = modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
     ContactOnboardingStep(
@@ -180,16 +185,22 @@ fun ContactScreen(modifier: Modifier = Modifier, store: ContactStore = ContactSt
         heading = translated("onboarding:contact.title"),
         dots = {
             Row(
-                modifier = Modifier.padding(bottom = 32.dp).padding(end = 44.dp),
+                modifier = Modifier.padding(bottom = 32.dp).padding(end = 48.dp),
                 horizontalArrangement = Arrangement.spacedBy(0.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TwinIcon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                    contentDescription = translated("common:back"),
-                    tint = Tokens.tint,
-                    modifier = Modifier.size(44.dp).clickable(role = Role.Button) { store.model.back() }.wrapContentSize().size(20.dp),
-                )
+                Row(
+                    modifier = Modifier.size(48.dp).clickable(role = Role.Button) { store.model.back() }.clearAndSetSemantics { contentDescription = translated("common:back") },
+                    horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TwinIcon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                        contentDescription = null,
+                        tint = Tokens.text,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
                 Row(
                     modifier = Modifier.weight(1f),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
@@ -207,19 +218,23 @@ fun ContactScreen(modifier: Modifier = Modifier, store: ContactStore = ContactSt
             }
         },
         footer = {
-            Text(
-                text = translated("onboarding:contact.skip"),
-                style = Tokens.body,
-                color = Tokens.textDisabled,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().testTag("onboarding-contact-skip").clickable(role = Role.Button) { store.model.skip() }.padding(vertical = 8.dp),
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth().height(48.dp).testTag("onboarding-contact-skip").clickable(role = Role.Button) { store.model.skip() },
+                horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = translated("onboarding:contact.skip"),
+                    style = Tokens.body,
+                    color = Tokens.textSecondary,
+                )
+            }
             Text(
                 text = translated("onboarding:contact.continue"),
                 style = Tokens.button,
-                color = Tokens.onPrimary,
+                color = (if (store.exprSelfComplete) Tokens.onPrimary else Tokens.primaryText),
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().testTag("onboarding-contact-continue").alpha(if (store.exprNotSelfComplete) 0.5f else 1f).clip(RoundedCornerShape(12.dp)).background(Tokens.primary).clickable(role = Role.Button) { store.model.save() }.padding(vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth().testTag("onboarding-contact-continue").clip(RoundedCornerShape(12.dp)).background((if (store.exprSelfComplete) Tokens.primary else Tokens.primaryLight)).clickable(role = Role.Button) { store.model.save() }.padding(vertical = 12.dp),
             )
         },
         content = {
@@ -229,15 +244,16 @@ fun ContactScreen(modifier: Modifier = Modifier, store: ContactStore = ContactSt
                 color = Tokens.textSecondary,
                 modifier = Modifier.padding(bottom = 32.dp),
             )
-            ContactPart2(store)
+            ContactPart3(store)
             Column(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 20.dp).clip(RoundedCornerShape(12.dp)).background(Tokens.primaryLight).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(top = 24.dp).clip(RoundedCornerShape(12.dp)).background(Tokens.primaryLight).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Text(
                     text = translated("onboarding:contact.infoBox.title"),
                     style = Tokens.bodyBold,
                     color = Tokens.text,
+                    modifier = Modifier.padding(bottom = 8.dp),
                 )
                 Text(
                     text = translated("onboarding:contact.infoBox.body"),
@@ -265,7 +281,7 @@ private fun ContactOnboardingStep(
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).verticalScroll(rememberScrollState()).padding(start = 24.dp, top = 20.dp, end = 24.dp),
+            modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             dots()
@@ -286,91 +302,102 @@ private fun ContactOnboardingStep(
     }
 }
 
+/** The `Labeled` component, as ContactScreen uses it. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.ContactLabeled(
+    store: ContactStore,
+    heading: String,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = heading,
+            style = Tokens.bodyBold,
+            color = Tokens.text,
+        )
+        content()
+    }
+}
+
 /** ContactScreen's piece with `onboarding-contact-name`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.ContactPart2(store: ContactStore) {
+private fun ColumnScope.ContactPart3(store: ContactStore) {
     Column(
-        modifier = Modifier.padding(bottom = 24.dp),
+        modifier = Modifier,
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        Column(
-            modifier = Modifier,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                text = translated("onboarding:contact.nameLabel"),
-                style = Tokens.bodyBold,
-                color = Tokens.text,
-            )
-            BasicTextField(
-                value = store.name,
-                onValueChange = { store.model.setName(it) },
-                singleLine = true,
-                textStyle = Tokens.inputSmall.copy(color = Tokens.text),
-                cursorBrush = SolidColor(Tokens.text),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                modifier = Modifier.fillMaxWidth().height(48.dp).testTag("onboarding-contact-name").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
-                decorationBox = { inner ->
-                    Box(Modifier.padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
-                        if (store.name.isEmpty()) Text(translated("onboarding:contact.namePlaceholder"), style = Tokens.inputSmall, color = Tokens.inputPlaceholder)
-                        inner()
+        ContactLabeled(
+            store = store,
+            heading = translated("onboarding:contact.nameLabel"),
+            content = {
+                var nameField by remember { mutableStateOf(TextFieldValue(store.name, TextRange(store.name.length))) }
+                if (nameField.text != store.name) nameField = TextFieldValue(store.name, TextRange(store.name.length))
+                BasicTextField(
+                    value = nameField,
+                    onValueChange = { nameField = it; store.model.setName(it.text); store.model.typed() },
+                    singleLine = true,
+                    textStyle = Tokens.inputSmall.copy(color = Tokens.text),
+                    cursorBrush = SolidColor(Tokens.text),
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                    modifier = Modifier.fillMaxWidth().height(48.dp).testTag("onboarding-contact-name").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
+                    decorationBox = { inner ->
+                        Box(Modifier.padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
+                            if (store.name.isEmpty()) Text(translated("onboarding:contact.namePlaceholder"), style = Tokens.inputSmall, color = Tokens.inputPlaceholder)
+                            inner()
+                        }
                     }
-                }
-            )
-        }
-        Column(
-            modifier = Modifier,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                text = translated("onboarding:contact.phoneLabel"),
-                style = Tokens.bodyBold,
-                color = Tokens.text,
-            )
-            var phoneField by remember { mutableStateOf(TextFieldValue(store.phone, TextRange(store.phone.length))) }
-            if (phoneField.text != store.phone) phoneField = TextFieldValue(store.phone, TextRange(store.phone.length))
-            BasicTextField(
-                value = phoneField,
-                onValueChange = { phoneField = it; store.model.setPhone(it.text); store.model.formatPhone() },
-                singleLine = true,
-                textStyle = Tokens.inputSmall.copy(color = Tokens.text),
-                cursorBrush = SolidColor(Tokens.text),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                modifier = Modifier.fillMaxWidth().height(48.dp).testTag("onboarding-contact-phone").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
-                decorationBox = { inner ->
-                    Box(Modifier.padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
-                        if (store.phone.isEmpty()) Text(translated("onboarding:contact.phonePlaceholder"), style = Tokens.inputSmall, color = Tokens.inputPlaceholder)
-                        inner()
+                )
+            },
+        )
+        ContactLabeled(
+            store = store,
+            heading = translated("onboarding:contact.phoneLabel"),
+            content = {
+                var phoneField by remember { mutableStateOf(TextFieldValue(store.phone, TextRange(store.phone.length))) }
+                if (phoneField.text != store.phone) phoneField = TextFieldValue(store.phone, TextRange(store.phone.length))
+                BasicTextField(
+                    value = phoneField,
+                    onValueChange = { phoneField = it; store.model.setPhone(it.text); store.model.formatPhone() },
+                    singleLine = true,
+                    textStyle = Tokens.inputSmall.copy(color = Tokens.text),
+                    cursorBrush = SolidColor(Tokens.text),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    modifier = Modifier.fillMaxWidth().height(48.dp).testTag("onboarding-contact-phone").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
+                    decorationBox = { inner ->
+                        Box(Modifier.padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
+                            if (store.phone.isEmpty()) Text(translated("onboarding:contact.phonePlaceholder"), style = Tokens.inputSmall, color = Tokens.inputPlaceholder)
+                            inner()
+                        }
                     }
-                }
-            )
-        }
-        Column(
-            modifier = Modifier,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                text = translated("onboarding:contact.relationshipLabel"),
-                style = Tokens.bodyBold,
-                color = Tokens.text,
-            )
-            BasicTextField(
-                value = store.relationship,
-                onValueChange = { store.model.setRelationship(it) },
-                singleLine = true,
-                textStyle = Tokens.inputSmall.copy(color = Tokens.text),
-                cursorBrush = SolidColor(Tokens.text),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                modifier = Modifier.fillMaxWidth().height(48.dp).testTag("onboarding-contact-relationship").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
-                decorationBox = { inner ->
-                    Box(Modifier.padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
-                        if (store.relationship.isEmpty()) Text(translated("onboarding:contact.relationshipPlaceholder"), style = Tokens.inputSmall, color = Tokens.inputPlaceholder)
-                        inner()
+                )
+            },
+        )
+        ContactLabeled(
+            store = store,
+            heading = translated("onboarding:contact.relationshipLabel"),
+            content = {
+                BasicTextField(
+                    value = store.relationship,
+                    onValueChange = { store.model.setRelationship(it) },
+                    singleLine = true,
+                    textStyle = Tokens.inputSmall.copy(color = Tokens.text),
+                    cursorBrush = SolidColor(Tokens.text),
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                    modifier = Modifier.fillMaxWidth().height(48.dp).testTag("onboarding-contact-relationship").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
+                    decorationBox = { inner ->
+                        Box(Modifier.padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
+                            if (store.relationship.isEmpty()) Text(translated("onboarding:contact.relationshipPlaceholder"), style = Tokens.inputSmall, color = Tokens.inputPlaceholder)
+                            inner()
+                        }
                     }
-                }
-            )
-        }
+                )
+            },
+        )
         if (!store.exprErrorIsEmpty) {
             Text(
                 text = store.error,

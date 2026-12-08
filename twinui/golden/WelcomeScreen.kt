@@ -103,6 +103,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
@@ -128,11 +129,11 @@ class WelcomeStore(val model: WelcomeModel) : WelcomeObserver {
 
     var scrolled: Boolean by mutableStateOf(model.scrolled())
         private set
-    var themeIsLight: Boolean by mutableStateOf(model.themeIsLight())
+    var exprSelfIsThemeLight: Boolean by mutableStateOf(model.exprSelfIsThemeLight())
         private set
-    var themeIsDark: Boolean by mutableStateOf(model.themeIsDark())
+    var exprSelfIsThemeDark: Boolean by mutableStateOf(model.exprSelfIsThemeDark())
         private set
-    var themeIsSystem: Boolean by mutableStateOf(model.themeIsSystem())
+    var exprSelfIsThemeSystem: Boolean by mutableStateOf(model.exprSelfIsThemeSystem())
         private set
 
     /** What changed off the main thread since the last refresh posted. */
@@ -150,9 +151,9 @@ class WelcomeStore(val model: WelcomeModel) : WelcomeObserver {
         for (name in names) {
             when (name) {
                 "scrolled" -> this.scrolled = model.scrolled()
-                "theme_is_light" -> this.themeIsLight = model.themeIsLight()
-                "theme_is_dark" -> this.themeIsDark = model.themeIsDark()
-                "theme_is_system" -> this.themeIsSystem = model.themeIsSystem()
+                "expr_self_is_theme_light" -> this.exprSelfIsThemeLight = model.exprSelfIsThemeLight()
+                "expr_self_is_theme_dark" -> this.exprSelfIsThemeDark = model.exprSelfIsThemeDark()
+                "expr_self_is_theme_system" -> this.exprSelfIsThemeSystem = model.exprSelfIsThemeSystem()
             }
         }
     }
@@ -177,6 +178,7 @@ fun WelcomeScreen(modifier: Modifier = Modifier, store: WelcomeStore = WelcomeSt
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         WelcomePart3(store)
+        HorizontalDivider(Modifier, thickness = 1.dp, color = Tokens.border)
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -191,8 +193,9 @@ fun WelcomeScreen(modifier: Modifier = Modifier, store: WelcomeStore = WelcomeSt
             )
             Text(
                 text = translated("onboarding:welcome.privacy"),
-                style = Tokens.caption,
-                color = Tokens.textDisabled,
+                style = Tokens.body,
+                color = Tokens.text,
+                fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -209,15 +212,15 @@ private fun ColumnScope.WelcomePart1(store: WelcomeStore) {
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.featureBg).padding(16.dp),
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Top,
         ) {
-            Text(
-                text = "⏱️",
-                style = Tokens.emoji,
-                color = Tokens.text,
-                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).wrapContentSize(),
+            TwinIcon(
+                imageVector = Icons.Filled.Schedule,
+                contentDescription = null,
+                tint = Tokens.primaryText,
+                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.iconContainer).wrapContentSize().size(22.dp),
             )
             Column(
                 modifier = Modifier.weight(1f),
@@ -236,15 +239,15 @@ private fun ColumnScope.WelcomePart1(store: WelcomeStore) {
             }
         }
         Row(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.featureBg).padding(16.dp),
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Top,
         ) {
-            Text(
-                text = "📋",
-                style = Tokens.emoji,
-                color = Tokens.text,
-                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).wrapContentSize(),
+            TwinIcon(
+                imageVector = Icons.Filled.Description,
+                contentDescription = null,
+                tint = Tokens.primaryText,
+                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.iconContainer).wrapContentSize().size(22.dp),
             )
             Column(
                 modifier = Modifier.weight(1f),
@@ -263,15 +266,15 @@ private fun ColumnScope.WelcomePart1(store: WelcomeStore) {
             }
         }
         Row(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.featureBg).padding(16.dp),
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tokens.surface).border(1.dp, Tokens.border, RoundedCornerShape(12.dp)).padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Top,
         ) {
-            Text(
-                text = "🔒",
-                style = Tokens.emoji,
-                color = Tokens.text,
-                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.primaryLight).wrapContentSize(),
+            TwinIcon(
+                imageVector = Icons.Filled.Lock,
+                contentDescription = null,
+                tint = Tokens.primaryText,
+                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(9999.dp)).background(Tokens.iconContainer).wrapContentSize().size(22.dp),
             )
             Column(
                 modifier = Modifier.weight(1f),
@@ -302,54 +305,63 @@ private fun ColumnScope.WelcomePart2(store: WelcomeStore) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
-            modifier = Modifier.weight(1f).testTag("onboarding-welcome-theme-light").clip(RoundedCornerShape(12.dp)).background((if (store.themeIsLight) Tokens.primaryLight else Tokens.optionBg)).border(2.dp, (if (store.themeIsLight) Tokens.tint else Tokens.clear), RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseLight() }.padding(12.dp),
+            modifier = Modifier.weight(1f).testTag("onboarding-welcome-theme-light").clip(RoundedCornerShape(12.dp)).background((if (store.exprSelfIsThemeLight) Tokens.primaryLight else Tokens.optionBg)).border(2.dp, (if (store.exprSelfIsThemeLight) Tokens.tint else Tokens.clear), RoundedCornerShape(12.dp)).toggleable(value = store.exprSelfIsThemeLight, role = Role.Checkbox) { store.model.chooseLight() }.padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = "☀️",
-                style = Tokens.emojiSmall,
-                color = Tokens.text,
+            TwinIcon(
+                imageVector = Icons.Filled.WbSunny,
+                contentDescription = null,
+                tint = (if (store.exprSelfIsThemeLight) Tokens.primaryText else Tokens.textSecondary),
+                modifier = Modifier.size(20.dp),
             )
             Text(
                 text = translated("onboarding:welcome.themeOptions.light"),
                 style = Tokens.bodyLarge,
-                color = (if (store.themeIsLight) Tokens.tint else Tokens.textSecondary),
-                fontWeight = (if (store.themeIsLight) FontWeight.SemiBold else FontWeight.Medium),
+                color = (if (store.exprSelfIsThemeLight) Tokens.primaryText else Tokens.text),
+                fontWeight = (if (store.exprSelfIsThemeLight) FontWeight.SemiBold else FontWeight.Medium),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         Row(
-            modifier = Modifier.weight(1f).testTag("onboarding-welcome-theme-dark").clip(RoundedCornerShape(12.dp)).background((if (store.themeIsDark) Tokens.primaryLight else Tokens.optionBg)).border(2.dp, (if (store.themeIsDark) Tokens.tint else Tokens.clear), RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseDark() }.padding(12.dp),
+            modifier = Modifier.weight(1f).testTag("onboarding-welcome-theme-dark").clip(RoundedCornerShape(12.dp)).background((if (store.exprSelfIsThemeDark) Tokens.primaryLight else Tokens.optionBg)).border(2.dp, (if (store.exprSelfIsThemeDark) Tokens.tint else Tokens.clear), RoundedCornerShape(12.dp)).toggleable(value = store.exprSelfIsThemeDark, role = Role.Checkbox) { store.model.chooseDark() }.padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = "🌙",
-                style = Tokens.emojiSmall,
-                color = Tokens.text,
+            TwinIcon(
+                imageVector = Icons.Filled.DarkMode,
+                contentDescription = null,
+                tint = (if (store.exprSelfIsThemeDark) Tokens.primaryText else Tokens.textSecondary),
+                modifier = Modifier.size(20.dp),
             )
             Text(
                 text = translated("onboarding:welcome.themeOptions.dark"),
                 style = Tokens.bodyLarge,
-                color = (if (store.themeIsDark) Tokens.tint else Tokens.textSecondary),
-                fontWeight = (if (store.themeIsDark) FontWeight.SemiBold else FontWeight.Medium),
+                color = (if (store.exprSelfIsThemeDark) Tokens.primaryText else Tokens.text),
+                fontWeight = (if (store.exprSelfIsThemeDark) FontWeight.SemiBold else FontWeight.Medium),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         Row(
-            modifier = Modifier.weight(1f).testTag("onboarding-welcome-theme-system").clip(RoundedCornerShape(12.dp)).background((if (store.themeIsSystem) Tokens.primaryLight else Tokens.optionBg)).border(2.dp, (if (store.themeIsSystem) Tokens.tint else Tokens.clear), RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.chooseSystem() }.padding(12.dp),
+            modifier = Modifier.weight(1f).testTag("onboarding-welcome-theme-system").clip(RoundedCornerShape(12.dp)).background((if (store.exprSelfIsThemeSystem) Tokens.primaryLight else Tokens.optionBg)).border(2.dp, (if (store.exprSelfIsThemeSystem) Tokens.tint else Tokens.clear), RoundedCornerShape(12.dp)).toggleable(value = store.exprSelfIsThemeSystem, role = Role.Checkbox) { store.model.chooseSystem() }.padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = "📱",
-                style = Tokens.emojiSmall,
-                color = Tokens.text,
+            TwinIcon(
+                imageVector = Icons.Filled.Settings,
+                contentDescription = null,
+                tint = (if (store.exprSelfIsThemeSystem) Tokens.primaryText else Tokens.textSecondary),
+                modifier = Modifier.size(20.dp),
             )
             Text(
                 text = translated("onboarding:welcome.themeOptions.auto"),
                 style = Tokens.bodyLarge,
-                color = (if (store.themeIsSystem) Tokens.tint else Tokens.textSecondary),
-                fontWeight = (if (store.themeIsSystem) FontWeight.SemiBold else FontWeight.Medium),
+                color = (if (store.exprSelfIsThemeSystem) Tokens.primaryText else Tokens.text),
+                fontWeight = (if (store.exprSelfIsThemeSystem) FontWeight.SemiBold else FontWeight.Medium),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -362,7 +374,7 @@ private fun ColumnScope.WelcomePart3(store: WelcomeStore) {
     val scrolledScroll = rememberScrollState()
     LaunchedEffect(scrolledScroll) { androidx.compose.runtime.snapshotFlow { scrolledScroll.value > 10 }.collect { store.model.setScrolled(it) } }
     Column(
-        modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).verticalScroll(scrolledScroll).padding(start = 24.dp, top = 48.dp, end = 24.dp, bottom = 24.dp),
+        modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).verticalScroll(scrolledScroll).padding(horizontal = 24.dp, vertical = 48.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Column(
@@ -395,7 +407,7 @@ private fun ColumnScope.WelcomePart3(store: WelcomeStore) {
         Text(
             text = translated("onboarding:welcome.themeLabel").uppercase(),
             style = Tokens.caption,
-            color = Tokens.textDisabled,
+            color = Tokens.textSecondary,
             fontWeight = FontWeight.SemiBold,
             letterSpacing = 1.sp,
             modifier = Modifier.padding(bottom = 12.dp),

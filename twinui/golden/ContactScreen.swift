@@ -14,7 +14,7 @@ final class ContactStore {
     private(set) var relationship: String
     private(set) var error: String
     private(set) var exprErrorIsEmpty: Bool
-    private(set) var exprNotSelfComplete: Bool
+    private(set) var exprSelfComplete: Bool
 
     init(model: ContactModel = ContactModel.shared()) {
         self.model = model
@@ -23,7 +23,7 @@ final class ContactStore {
         relationship = model.relationship()
         error = model.error()
         exprErrorIsEmpty = model.exprErrorIsEmpty()
-        exprNotSelfComplete = model.exprNotSelfComplete()
+        exprSelfComplete = model.exprSelfComplete()
         model.observe(observer: ContactObserverRelay { [weak self] names in self?.refresh(names) })
     }
 
@@ -45,9 +45,9 @@ final class ContactStore {
             case "expr_error_is_empty":
                 let exprErrorIsEmpty = model.exprErrorIsEmpty()
                 if exprErrorIsEmpty != self.exprErrorIsEmpty { self.exprErrorIsEmpty = exprErrorIsEmpty }
-            case "expr_not_self_complete":
-                let exprNotSelfComplete = model.exprNotSelfComplete()
-                if exprNotSelfComplete != self.exprNotSelfComplete { self.exprNotSelfComplete = exprNotSelfComplete }
+            case "expr_self_complete":
+                let exprSelfComplete = model.exprSelfComplete()
+                if exprSelfComplete != self.exprSelfComplete { self.exprSelfComplete = exprSelfComplete }
             default:
                 break
             }
@@ -80,14 +80,18 @@ struct ContactScreen: View {
             heading: translated("onboarding:contact.title"),
             dots: {
                 HStack(spacing: 0) {
-                    Image(systemName: "chevron.left")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 20, height: 20)
-                        .foregroundStyle(Tokens.tint)
-                        .accessibilityLabel(translated("common:back"))
-                        .frame(width: 44, height: 44)
+                    HStack(spacing: 0) {
+                        Image(systemName: "chevron.left")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 24, height: 24)
+                            .foregroundStyle(Tokens.text)
+                            .accessibilityHidden(true)
+                    }
+                        .frame(width: 48, height: 48)
                         .twinTappable(in: Rectangle()) { store.model.back() }
+                        .accessibilityLabel(translated("common:back"))
+                        .layoutPriority(1)
                     HStack(spacing: 8) {
                         ZStack(alignment: .center) {
                         }
@@ -112,27 +116,27 @@ struct ContactScreen: View {
                     }
                         .frame(maxWidth: .infinity, alignment: .center)
                 }
-                    .padding(.trailing, 44)
+                    .padding(.trailing, 48)
                     .padding(.bottom, 32)
             },
             footer: {
-                Text(translated("onboarding:contact.skip"))
-                    .foregroundStyle(Tokens.textDisabled)
-                    .twinFont(Tokens.body)
-                    .multilineTextAlignment(.center)
-                    .padding(.vertical, 8)
+                HStack(spacing: 0) {
+                    Text(translated("onboarding:contact.skip"))
+                        .foregroundStyle(Tokens.textSecondary)
+                        .twinFont(Tokens.body)
+                }
+                    .frame(height: 48, alignment: .leading)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .twinTappable(in: Rectangle()) { store.model.skip() }
                     .accessibilityIdentifier("onboarding-contact-skip")
                 Text(translated("onboarding:contact.continue"))
-                    .foregroundStyle(Tokens.onPrimary)
+                    .foregroundStyle((store.exprSelfComplete ? Tokens.onPrimary : Tokens.primaryText))
                     .twinFont(Tokens.button)
                     .multilineTextAlignment(.center)
                     .padding(.vertical, 12)
                     .frame(maxWidth: .infinity, alignment: .center)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
+                    .background(RoundedRectangle(cornerRadius: 12).fill((store.exprSelfComplete ? Tokens.primary : Tokens.primaryLight)))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .opacity(store.exprNotSelfComplete ? 0.5 : 1)
                     .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.save() }
                     .accessibilityIdentifier("onboarding-contact-continue")
             },
@@ -141,22 +145,26 @@ struct ContactScreen: View {
                     .foregroundStyle(Tokens.textSecondary)
                     .twinFont(Tokens.body)
                     .padding(.bottom, 32)
-                ContactPart2(store: store)
-                VStack(alignment: .leading, spacing: 8) {
+                ContactPart3(store: store)
+                VStack(alignment: .leading, spacing: 0) {
                     Text(translated("onboarding:contact.infoBox.title"))
                         .foregroundStyle(Tokens.text)
                         .twinFont(Tokens.bodyBold)
+                        .padding(.bottom, 8)
                     Text(translated("onboarding:contact.infoBox.body"))
                         .foregroundStyle(Tokens.textSecondary)
                         .twinFont(Tokens.info)
                 }
                     .padding(16)
-                    .frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primaryLight))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .padding(.bottom, 20)
+                    .padding(.top, 24)
             }
         )
+            .twinLifecycle(
+                route: "Contact",
+                onEnter: { store.model.entered() }
+            )
     }
 }
 
@@ -187,7 +195,7 @@ private struct ContactOnboardingStep<DotsContent: View, FooterContent: View, Con
                         .padding(.bottom, 8)
                     content
                 }
-                    .padding(EdgeInsets(top: 20, leading: 24, bottom: 0, trailing: 24))
+                    .padding(.horizontal, 24).padding(.vertical, 20)
                     .containerRelativeFrame(.horizontal, alignment: .leading)
             }
                 .scrollDismissesKeyboard(.interactively)
@@ -202,67 +210,93 @@ private struct ContactOnboardingStep<DotsContent: View, FooterContent: View, Con
     }
 }
 
+/// The `Labeled` component, as ContactScreen uses it.
+private struct ContactLabeled<Content: View>: View {
+    var store: ContactStore
+    var heading: String
+    var content: Content
+
+    init(store: ContactStore, heading: String, @ViewBuilder content: () -> Content) {
+        self.store = store
+        self.heading = heading
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(heading)
+                .foregroundStyle(Tokens.text)
+                .twinFont(Tokens.bodyBold)
+            content
+        }
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 /// ContactScreen's piece with `onboarding-contact-name`.
-private struct ContactPart2: View {
+private struct ContactPart3: View {
     var store: ContactStore
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(translated("onboarding:contact.nameLabel"))
-                    .foregroundStyle(Tokens.text)
-                    .twinFont(Tokens.bodyBold)
-                TextField("", text: Binding(get: { store.name }, set: { store.model.setName(value: $0) }), prompt: Text(translated("onboarding:contact.namePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
-                    .textFieldStyle(.plain)
-                    .twinFont(Tokens.inputSmall)
-                    .foregroundStyle(Tokens.text)
-                    .textInputAutocapitalization(.words)
-                    .padding(.horizontal, 16)
-                    .frame(height: 48)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.inputBackground))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .accessibilityIdentifier("onboarding-contact-name")
-            }
-            VStack(alignment: .leading, spacing: 8) {
-                Text(translated("onboarding:contact.phoneLabel"))
-                    .foregroundStyle(Tokens.text)
-                    .twinFont(Tokens.bodyBold)
-                TextField("", text: Binding(get: { store.phone }, set: { store.model.setPhone(value: $0) }), prompt: Text(translated("onboarding:contact.phonePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
-                    .textFieldStyle(.plain)
-                    .twinFont(Tokens.inputSmall)
-                    .foregroundStyle(Tokens.text)
-                    .keyboardType(.phonePad)
-                    .onChange(of: store.phone) { store.model.formatPhone() }
-                    .padding(.horizontal, 16)
-                    .frame(height: 48)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.inputBackground))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .accessibilityIdentifier("onboarding-contact-phone")
-            }
-            VStack(alignment: .leading, spacing: 8) {
-                Text(translated("onboarding:contact.relationshipLabel"))
-                    .foregroundStyle(Tokens.text)
-                    .twinFont(Tokens.bodyBold)
-                TextField("", text: Binding(get: { store.relationship }, set: { store.model.setRelationship(value: $0) }), prompt: Text(translated("onboarding:contact.relationshipPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
-                    .textFieldStyle(.plain)
-                    .twinFont(Tokens.inputSmall)
-                    .foregroundStyle(Tokens.text)
-                    .textInputAutocapitalization(.words)
-                    .padding(.horizontal, 16)
-                    .frame(height: 48)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.inputBackground))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .accessibilityIdentifier("onboarding-contact-relationship")
-            }
+            ContactLabeled(
+                store: store,
+                heading: translated("onboarding:contact.nameLabel"),
+                content: {
+                    TextField("", text: Binding(get: { store.name }, set: { store.model.setName(value: $0) }), prompt: Text(translated("onboarding:contact.namePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                        .textFieldStyle(.plain)
+                        .twinFont(Tokens.inputSmall)
+                        .foregroundStyle(Tokens.text)
+                        .textInputAutocapitalization(.words)
+                        .onChange(of: store.name) { store.model.typed() }
+                        .padding(.horizontal, 16)
+                        .frame(height: 48)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.inputBackground))
+                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                        .accessibilityIdentifier("onboarding-contact-name")
+                }
+            )
+            ContactLabeled(
+                store: store,
+                heading: translated("onboarding:contact.phoneLabel"),
+                content: {
+                    TextField("", text: Binding(get: { store.phone }, set: { store.model.setPhone(value: $0) }), prompt: Text(translated("onboarding:contact.phonePlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                        .textFieldStyle(.plain)
+                        .twinFont(Tokens.inputSmall)
+                        .foregroundStyle(Tokens.text)
+                        .keyboardType(.phonePad)
+                        .onChange(of: store.phone) { store.model.formatPhone() }
+                        .padding(.horizontal, 16)
+                        .frame(height: 48)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.inputBackground))
+                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                        .accessibilityIdentifier("onboarding-contact-phone")
+                }
+            )
+            ContactLabeled(
+                store: store,
+                heading: translated("onboarding:contact.relationshipLabel"),
+                content: {
+                    TextField("", text: Binding(get: { store.relationship }, set: { store.model.setRelationship(value: $0) }), prompt: Text(translated("onboarding:contact.relationshipPlaceholder")).foregroundStyle(Tokens.inputPlaceholder))
+                        .textFieldStyle(.plain)
+                        .twinFont(Tokens.inputSmall)
+                        .foregroundStyle(Tokens.text)
+                        .textInputAutocapitalization(.words)
+                        .padding(.horizontal, 16)
+                        .frame(height: 48)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.inputBackground))
+                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.inputBorder, lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                        .accessibilityIdentifier("onboarding-contact-relationship")
+                }
+            )
             if !store.exprErrorIsEmpty {
                 Text(store.error)
                     .foregroundStyle(Tokens.error)
                     .twinFont(Tokens.note)
             }
         }
-            .padding(.bottom, 24)
     }
 }
