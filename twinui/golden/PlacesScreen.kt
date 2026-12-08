@@ -414,14 +414,30 @@ fun PlacesScreen(modifier: Modifier = Modifier, store: PlacesStore = PlacesStore
     }
 }
 
-/** PlacesScreen's piece with `destinations-title`. */
+/** PlacesScreen's piece with `destinations-back`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
 private fun ColumnScope.PlacesPart1(store: PlacesStore) {
-    Box(modifier = Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
+    Row(
+        modifier = Modifier.height(64.dp).padding(start = 8.dp, end = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(0.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.size(48.dp).testTag("destinations-back").clickable(role = Role.Button) { store.model.back() }.clearAndSetSemantics { contentDescription = translated("common:back") },
             horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TwinIcon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                contentDescription = null,
+                tint = Tokens.text,
+                modifier = Modifier.size(24.dp),
+            )
+        }
+        Row(
+            modifier = Modifier.weight(1f).padding(start = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -434,25 +450,12 @@ private fun ColumnScope.PlacesPart1(store: PlacesStore) {
             )
         }
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(0.dp),
+            modifier = Modifier.height(48.dp).testTag("destinations-save").clickable(role = Role.Button) { store.model.save() },
+            horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
-                modifier = Modifier.testTag("destinations-back").clickable(role = Role.Button) { store.model.back() }.padding(end = 22.dp),
-                horizontalArrangement = Arrangement.spacedBy(0.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TwinIcon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                    contentDescription = translated("common:back"),
-                    tint = Tokens.tint,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-            Spacer(Modifier.weight(1f))
-            Row(
-                modifier = Modifier.widthIn(min = 72.dp).testTag("destinations-save").clip(RoundedCornerShape(8.dp)).background(Tokens.tint).clickable(role = Role.Button) { store.model.save() }.padding(horizontal = 12.dp, vertical = 4.dp),
+                modifier = Modifier.widthIn(min = 72.dp).clip(RoundedCornerShape(12.dp)).background(Tokens.primary).padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -737,7 +740,7 @@ private fun ColumnScope.PlacesPart3(store: PlacesStore) {
     }
     if (store.exprEditingIsSome) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 12.dp).testTag("destinations-form-delete").clip(RoundedCornerShape(8.dp)).background(Tokens.clear).border(1.dp, Tokens.error, RoundedCornerShape(8.dp)).clickable(role = Role.Button) { store.model.delete() }.padding(horizontal = 12.dp, vertical = 10.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(48.dp).testTag("destinations-form-delete").clip(RoundedCornerShape(12.dp)).background(Tokens.clear).border(1.dp, Tokens.error, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.delete() }.padding(horizontal = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -989,7 +992,7 @@ private fun ColumnScope.PlacesPart7(store: PlacesStore) {
     }
 }
 
-/** PlacesScreen's piece with `destinations-title`. */
+/** PlacesScreen's piece with `destinations-back`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
 private fun ColumnScope.PlacesPart8(store: PlacesStore) {
@@ -1004,25 +1007,25 @@ private fun ColumnScope.PlacesPart8(store: PlacesStore) {
         }
     } else {
         Row(
-            modifier = Modifier.padding(12.dp).padding(end = 44.dp),
+            modifier = Modifier.height(64.dp).padding(start = 8.dp, end = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(0.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
-                modifier = Modifier.testTag("destinations-back").clickable(role = Role.Button) { store.model.back() }.padding(end = 22.dp),
-                horizontalArrangement = Arrangement.spacedBy(0.dp),
+                modifier = Modifier.size(48.dp).testTag("destinations-back").clickable(role = Role.Button) { store.model.back() }.clearAndSetSemantics { contentDescription = translated("common:back") },
+                horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 TwinIcon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                    contentDescription = translated("common:back"),
-                    tint = Tokens.tint,
-                    modifier = Modifier.size(22.dp),
+                    contentDescription = null,
+                    tint = Tokens.text,
+                    modifier = Modifier.size(24.dp),
                 )
             }
             Row(
-                modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
+                modifier = Modifier.weight(1f).padding(start = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(0.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(

@@ -12,14 +12,14 @@ final class PhotoStore {
     private(set) var photo: String
     private(set) var continueWords: String
     private(set) var exprPhotoIsEmpty: Bool
-    private(set) var exprNotPhotoIsEmptyAndNotSaving: Bool
+    private(set) var exprSelfReady: Bool
 
     init(model: PhotoModel = PhotoModel.shared()) {
         self.model = model
         photo = model.photo()
         continueWords = model.continueWords()
         exprPhotoIsEmpty = model.exprPhotoIsEmpty()
-        exprNotPhotoIsEmptyAndNotSaving = model.exprNotPhotoIsEmptyAndNotSaving()
+        exprSelfReady = model.exprSelfReady()
         model.observe(observer: PhotoObserverRelay { [weak self] names in self?.refresh(names) })
     }
 
@@ -35,9 +35,9 @@ final class PhotoStore {
             case "expr_photo_is_empty":
                 let exprPhotoIsEmpty = model.exprPhotoIsEmpty()
                 if exprPhotoIsEmpty != self.exprPhotoIsEmpty { self.exprPhotoIsEmpty = exprPhotoIsEmpty }
-            case "expr_not_photo_is_empty_and_not_saving":
-                let exprNotPhotoIsEmptyAndNotSaving = model.exprNotPhotoIsEmptyAndNotSaving()
-                if exprNotPhotoIsEmptyAndNotSaving != self.exprNotPhotoIsEmptyAndNotSaving { self.exprNotPhotoIsEmptyAndNotSaving = exprNotPhotoIsEmptyAndNotSaving }
+            case "expr_self_ready":
+                let exprSelfReady = model.exprSelfReady()
+                if exprSelfReady != self.exprSelfReady { self.exprSelfReady = exprSelfReady }
             default:
                 break
             }
@@ -70,14 +70,18 @@ struct PhotoScreen: View {
             heading: translated("onboarding:photo.title"),
             dots: {
                 HStack(spacing: 0) {
-                    Image(systemName: "chevron.left")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 20, height: 20)
-                        .foregroundStyle(Tokens.tint)
-                        .accessibilityLabel(translated("common:back"))
-                        .frame(width: 44, height: 44)
+                    HStack(spacing: 0) {
+                        Image(systemName: "chevron.left")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 24, height: 24)
+                            .foregroundStyle(Tokens.text)
+                            .accessibilityHidden(true)
+                    }
+                        .frame(width: 48, height: 48)
                         .twinTappable(in: Rectangle()) { store.model.back() }
+                        .accessibilityLabel(translated("common:back"))
+                        .layoutPriority(1)
                     HStack(spacing: 8) {
                         ZStack(alignment: .center) {
                         }
@@ -102,29 +106,28 @@ struct PhotoScreen: View {
                     }
                         .frame(maxWidth: .infinity, alignment: .center)
                 }
-                    .padding(.trailing, 44)
+                    .padding(.trailing, 48)
                     .padding(.bottom, 32)
             },
             footer: {
-                Text(translated("onboarding:photo.skip"))
-                    .foregroundStyle(Tokens.textDisabled)
-                    .twinFont(Tokens.body)
-                    .multilineTextAlignment(.center)
-                    .padding(.vertical, 8)
+                HStack(spacing: 0) {
+                    Text(translated("onboarding:photo.skip"))
+                        .foregroundStyle(Tokens.textSecondary)
+                        .twinFont(Tokens.body)
+                }
+                    .frame(height: 48, alignment: .leading)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .twinTappable(in: Rectangle()) { store.model.skip() }
                     .accessibilityIdentifier("onboarding-photo-skip")
                 Text(store.continueWords)
-                    .foregroundStyle(Tokens.onPrimary)
+                    .foregroundStyle((store.exprSelfReady ? Tokens.onPrimary : Tokens.primaryText))
                     .twinFont(Tokens.button)
                     .multilineTextAlignment(.center)
                     .padding(.vertical, 12)
                     .frame(maxWidth: .infinity, alignment: .center)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.primary))
+                    .background(RoundedRectangle(cornerRadius: 12).fill((store.exprSelfReady ? Tokens.primary : Tokens.primaryLight)))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .opacity(store.exprNotPhotoIsEmptyAndNotSaving ? 1 : 0.5)
                     .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.keep() }
-                    .disabled(!store.exprNotPhotoIsEmptyAndNotSaving)
                     .accessibilityIdentifier("onboarding-photo-continue")
             },
             content: {
@@ -140,16 +143,20 @@ struct PhotoScreen: View {
                     }
                     if store.exprPhotoIsEmpty {
                         VStack(alignment: .center, spacing: 8) {
-                            Text("📷")
-                                .foregroundStyle(Tokens.text)
-                                .twinFont(Tokens.iconLarge)
+                            Image(systemName: "camera.fill")
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 44, height: 44)
+                                .foregroundStyle(Tokens.primaryText)
+                                .accessibilityHidden(true)
+                                .padding(.top, 4)
                             Text(translated("onboarding:photo.noPhoto"))
                                 .foregroundStyle(Tokens.textSecondary)
                                 .twinFont(Tokens.body)
                         }
                             .frame(width: 200, height: 200)
-                            .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.surfaceVariant))
-                            .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.border, style: StrokeStyle(lineWidth: 2, dash: [6, 6])))
+                            .background(RoundedRectangle(cornerRadius: 9999).fill(Tokens.primaryLight))
+                            .overlay(RoundedRectangle(cornerRadius: 9999).strokeBorder(Tokens.tint, style: StrokeStyle(lineWidth: 2, dash: [6, 6])))
                             .clipShape(RoundedRectangle(cornerRadius: 9999))
                     }
                 }
@@ -157,37 +164,39 @@ struct PhotoScreen: View {
                     .padding(.bottom, 24)
                 VStack(alignment: .leading, spacing: 12) {
                     Text(translated("onboarding:photo.takePhoto"))
-                        .foregroundStyle(Tokens.primary)
+                        .foregroundStyle(Tokens.primaryText)
                         .twinFont(Tokens.bodyBold)
                         .multilineTextAlignment(.center)
                         .padding(.vertical, 15)
                         .frame(maxWidth: .infinity, alignment: .center)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.clear))
-                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.primary, lineWidth: 1))
+                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.primaryText, lineWidth: 1))
                         .clipShape(RoundedRectangle(cornerRadius: 12))
                         .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.take() }
                         .accessibilityIdentifier("onboarding-photo-take")
                     Text(translated("onboarding:photo.chooseLibrary"))
-                        .foregroundStyle(Tokens.primary)
+                        .foregroundStyle(Tokens.primaryText)
                         .twinFont(Tokens.bodyBold)
                         .multilineTextAlignment(.center)
                         .padding(.vertical, 15)
                         .frame(maxWidth: .infinity, alignment: .center)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Tokens.clear))
-                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.primary, lineWidth: 1))
+                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Tokens.primaryText, lineWidth: 1))
                         .clipShape(RoundedRectangle(cornerRadius: 12))
                         .twinTappable(in: RoundedRectangle(cornerRadius: 12)) { store.model.choose() }
                         .accessibilityIdentifier("onboarding-photo-library")
                 }
                     .padding(.bottom, 24)
                 Text(translated("onboarding:photo.tip"))
-                    .foregroundStyle(Tokens.textDisabled)
+                    .foregroundStyle(Tokens.textSecondary)
                     .italic()
                     .twinFont(Tokens.note)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity, alignment: .center)
             }
         )
+            .twinLifecycle(
+                route: "Photo",
+                onEnter: { store.model.entered() }
+            )
     }
 }
 
@@ -218,7 +227,7 @@ private struct PhotoOnboardingStep<DotsContent: View, FooterContent: View, Conte
                         .padding(.bottom, 8)
                     content
                 }
-                    .padding(EdgeInsets(top: 20, leading: 24, bottom: 0, trailing: 24))
+                    .padding(.horizontal, 24).padding(.vertical, 20)
                     .containerRelativeFrame(.horizontal, alignment: .leading)
             }
                 .scrollDismissesKeyboard(.interactively)

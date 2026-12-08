@@ -131,7 +131,11 @@ class NameStore(val model: NameModel) : NameObserver {
         private set
     var nickname: String by mutableStateOf(model.nickname())
         private set
-    var exprNotNameTrimIsEmpty: Boolean by mutableStateOf(model.exprNotNameTrimIsEmpty())
+    var error: String by mutableStateOf(model.error())
+        private set
+    var exprErrorIsEmpty: Boolean by mutableStateOf(model.exprErrorIsEmpty())
+        private set
+    var exprSelfReady: Boolean by mutableStateOf(model.exprSelfReady())
         private set
 
     /** What changed off the main thread since the last refresh posted. */
@@ -150,7 +154,9 @@ class NameStore(val model: NameModel) : NameObserver {
             when (name) {
                 "name" -> this.name = model.name()
                 "nickname" -> this.nickname = model.nickname()
-                "expr_not_name_trim_is_empty" -> this.exprNotNameTrimIsEmpty = model.exprNotNameTrimIsEmpty()
+                "error" -> this.error = model.error()
+                "expr_error_is_empty" -> this.exprErrorIsEmpty = model.exprErrorIsEmpty()
+                "expr_self_ready" -> this.exprSelfReady = model.exprSelfReady()
             }
         }
     }
@@ -172,16 +178,22 @@ fun NameScreen(modifier: Modifier = Modifier, store: NameStore = NameStore.share
         heading = translated("onboarding:name.title"),
         dots = {
             Row(
-                modifier = Modifier.padding(bottom = 32.dp).padding(end = 44.dp),
+                modifier = Modifier.padding(bottom = 32.dp).padding(end = 48.dp),
                 horizontalArrangement = Arrangement.spacedBy(0.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TwinIcon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                    contentDescription = translated("common:back"),
-                    tint = Tokens.tint,
-                    modifier = Modifier.size(44.dp).clickable(role = Role.Button) { store.model.back() }.wrapContentSize().size(20.dp),
-                )
+                Row(
+                    modifier = Modifier.size(48.dp).clickable(role = Role.Button) { store.model.back() }.clearAndSetSemantics { contentDescription = translated("common:back") },
+                    horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TwinIcon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                        contentDescription = null,
+                        tint = Tokens.text,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
                 Row(
                     modifier = Modifier.weight(1f),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
@@ -202,10 +214,10 @@ fun NameScreen(modifier: Modifier = Modifier, store: NameStore = NameStore.share
             Text(
                 text = translated("onboarding:name.continue"),
                 style = Tokens.bodyLarge,
-                color = Tokens.onPrimary,
+                color = (if (store.exprSelfReady) Tokens.onPrimary else Tokens.primaryText),
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().testTag("onboarding-name-continue").alpha(if (store.exprNotNameTrimIsEmpty) 1f else 0.5f).clip(RoundedCornerShape(12.dp)).background(Tokens.primary).clickable(enabled = store.exprNotNameTrimIsEmpty, role = Role.Button) { store.model.save() }.padding(vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth().testTag("onboarding-name-continue").clip(RoundedCornerShape(12.dp)).background((if (store.exprSelfReady) Tokens.primary else Tokens.primaryLight)).clickable(role = Role.Button) { store.model.save() }.padding(vertical = 12.dp),
             )
         },
         content = {
@@ -215,53 +227,7 @@ fun NameScreen(modifier: Modifier = Modifier, store: NameStore = NameStore.share
                 color = Tokens.textSecondary,
                 modifier = Modifier.padding(bottom = 32.dp),
             )
-            Text(
-                text = translated("onboarding:name.nameLabel"),
-                style = Tokens.bodyBold,
-                color = Tokens.text,
-                modifier = Modifier.padding(bottom = 8.dp),
-            )
-            BasicTextField(
-                value = store.name,
-                onValueChange = { store.model.setName(it) },
-                singleLine = true,
-                textStyle = Tokens.input.copy(color = Tokens.text),
-                cursorBrush = SolidColor(Tokens.text),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp).height(48.dp).testTag("onboarding-name-input").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
-                decorationBox = { inner ->
-                    Box(Modifier.padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
-                        if (store.name.isEmpty()) Text(translated("onboarding:name.namePlaceholder"), style = Tokens.input, color = Tokens.inputPlaceholder)
-                        inner()
-                    }
-                }
-            )
-            Text(
-                text = translated("onboarding:name.nicknameLabel"),
-                style = Tokens.bodyBold,
-                color = Tokens.text,
-                modifier = Modifier.padding(bottom = 8.dp),
-            )
-            BasicTextField(
-                value = store.nickname,
-                onValueChange = { store.model.setNickname(it) },
-                singleLine = true,
-                textStyle = Tokens.input.copy(color = Tokens.text),
-                cursorBrush = SolidColor(Tokens.text),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).height(48.dp).testTag("onboarding-name-nickname").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
-                decorationBox = { inner ->
-                    Box(Modifier.padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
-                        if (store.nickname.isEmpty()) Text(translated("onboarding:name.nicknamePlaceholder"), style = Tokens.input, color = Tokens.inputPlaceholder)
-                        inner()
-                    }
-                }
-            )
-            Text(
-                text = translated("onboarding:name.nicknameHint"),
-                style = Tokens.body,
-                color = Tokens.textDisabled,
-            )
+            NamePart3(store)
         },
     )
 }
@@ -282,7 +248,7 @@ private fun NameOnboardingStep(
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).verticalScroll(rememberScrollState()).padding(start = 24.dp, top = 20.dp, end = 24.dp),
+            modifier = Modifier.fillMaxWidth().weight(1f).background(Tokens.background).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             dots()
@@ -299,6 +265,94 @@ private fun NameOnboardingStep(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             footer()
+        }
+    }
+}
+
+/** The `Labeled` component, as NameScreen uses it. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.NameLabeled(
+    store: NameStore,
+    heading: String,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = heading,
+            style = Tokens.bodyBold,
+            color = Tokens.text,
+        )
+        content()
+    }
+}
+
+/** NameScreen's piece with `onboarding-name-input`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.NamePart3(store: NameStore) {
+    Column(
+        modifier = Modifier,
+        verticalArrangement = Arrangement.spacedBy(24.dp),
+    ) {
+        NameLabeled(
+            store = store,
+            heading = translated("onboarding:name.nameLabel"),
+            content = {
+                var nameField by remember { mutableStateOf(TextFieldValue(store.name, TextRange(store.name.length))) }
+                if (nameField.text != store.name) nameField = TextFieldValue(store.name, TextRange(store.name.length))
+                BasicTextField(
+                    value = nameField,
+                    onValueChange = { nameField = it; store.model.setName(it.text); store.model.typed() },
+                    singleLine = true,
+                    textStyle = Tokens.input.copy(color = Tokens.text),
+                    cursorBrush = SolidColor(Tokens.text),
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                    modifier = Modifier.fillMaxWidth().height(48.dp).testTag("onboarding-name-input").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
+                    decorationBox = { inner ->
+                        Box(Modifier.padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
+                            if (store.name.isEmpty()) Text(translated("onboarding:name.namePlaceholder"), style = Tokens.input, color = Tokens.inputPlaceholder)
+                            inner()
+                        }
+                    }
+                )
+            },
+        )
+        NameLabeled(
+            store = store,
+            heading = translated("onboarding:name.nicknameLabel"),
+            content = {
+                BasicTextField(
+                    value = store.nickname,
+                    onValueChange = { store.model.setNickname(it) },
+                    singleLine = true,
+                    textStyle = Tokens.input.copy(color = Tokens.text),
+                    cursorBrush = SolidColor(Tokens.text),
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                    modifier = Modifier.fillMaxWidth().height(48.dp).testTag("onboarding-name-nickname").clip(RoundedCornerShape(12.dp)).background(Tokens.inputBackground).border(1.dp, Tokens.inputBorder, RoundedCornerShape(12.dp)),
+                    decorationBox = { inner ->
+                        Box(Modifier.padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
+                            if (store.nickname.isEmpty()) Text(translated("onboarding:name.nicknamePlaceholder"), style = Tokens.input, color = Tokens.inputPlaceholder)
+                            inner()
+                        }
+                    }
+                )
+                Text(
+                    text = translated("onboarding:name.nicknameHint"),
+                    style = Tokens.body,
+                    color = Tokens.textSecondary,
+                )
+            },
+        )
+        if (!store.exprErrorIsEmpty) {
+            Text(
+                text = store.error,
+                style = Tokens.body,
+                color = Tokens.error,
+            )
         }
     }
 }

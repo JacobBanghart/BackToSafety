@@ -323,12 +323,13 @@ struct ReadoutScreen: View {
                     Image(systemName: "chevron.left")
                         .resizable()
                         .scaledToFit()
-                        .frame(width: 22, height: 22)
-                        .foregroundStyle(Tokens.tint)
-                        .accessibilityLabel(translated("common:back"))
+                        .frame(width: 24, height: 24)
+                        .foregroundStyle(Tokens.text)
+                        .accessibilityHidden(true)
                 }
-                    .padding(.trailing, 22)
+                    .frame(width: 48, height: 48)
                     .twinTappable(in: Rectangle()) { store.model.back() }
+                    .accessibilityLabel(translated("common:back"))
                     .accessibilityIdentifier("readout-back")
                     .layoutPriority(1)
                 HStack(spacing: 0) {
@@ -338,10 +339,11 @@ struct ReadoutScreen: View {
                         .lineLimit(1)
                         .accessibilityIdentifier("readout-title")
                 }
-                    .frame(maxWidth: .infinity, alignment: .center)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.leading, 4)
             }
-                .padding(.trailing, 44)
-                .padding(12)
+                .padding(EdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 12))
+                .frame(height: 64, alignment: .leading)
             ReadoutPart10(store: store)
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

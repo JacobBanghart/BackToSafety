@@ -314,6 +314,16 @@ impl AlertScheduler for Notifier {
     }
 }
 
+/// The language is the process's, and tests run in parallel: a test that reads English words
+/// holds this for reading, and one that switches the language holds it for writing.
+#[cfg(test)]
+pub(crate) static TEST_LANGUAGE: std::sync::RwLock<()> = std::sync::RwLock::new(());
+
+#[cfg(test)]
+pub(crate) fn english_for_this_test() -> std::sync::RwLockReadGuard<'static, ()> {
+    TEST_LANGUAGE.read().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
 #[cfg(test)]
 mod tests {
     use super::CATALOG;

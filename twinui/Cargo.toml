@@ -17,7 +17,9 @@ crate-type = ["lib", "cdylib", "staticlib"]
 # twinui app".
 twinui = { git = "https://github.com/JacobBanghart/twinui", tag = "v0.3.0" }
 twinui-links = { git = "https://github.com/JacobBanghart/twinui", tag = "v0.3.0" }
-twinui-contacts = { git = "https://github.com/JacobBanghart/twinui", tag = "v0.3.0" }
+# Only pick_phone: without the address-book feature the app asks for no contacts permission
+# (no READ/WRITE_CONTACTS in the manifest, no iOS usage string), as the native apps since de6fa54.
+twinui-contacts = { git = "https://github.com/JacobBanghart/twinui", tag = "v0.3.0", default-features = false }
 twinui-photos = { git = "https://github.com/JacobBanghart/twinui", tag = "v0.3.0" }
 twinui-notifications = { git = "https://github.com/JacobBanghart/twinui", tag = "v0.3.0" }
 twinui-posthog = { git = "https://github.com/JacobBanghart/twinui", tag = "v0.3.0" }

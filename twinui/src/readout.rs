@@ -499,6 +499,7 @@ mod tests {
     /// works doesn't. Android's clipboard can throw; the user would paste nothing.
     #[test]
     fn a_failed_copy_says_so() {
+        let _english = crate::english_for_this_test();
         twinui::i18n::install(crate::CATALOG);
         let clipboard = Arc::new(Clipboard(AtomicBool::new(false)));
         twinui::clipboard::clipboard_platform(clipboard.clone());
