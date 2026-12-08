@@ -259,7 +259,26 @@ jobs:
           set -euo pipefail
           # The keychain twinui checks (`security show-keychain-info`) is the default one.
           security default-keychain -d user -s "$KEYCHAIN_PATH"
-          printf '\n[ios]\nexport = "app-store"\nprofile = "%s"\n' "$PROVISIONING_PROFILE_UUID" >> app/twinui.toml
+          # Into twinui.toml's own [ios] table when it has one: a second [ios] is a TOML error.
+          python3 - "$PROVISIONING_PROFILE_UUID" <<'PY'
+          import re, sys
+          path = "app/twinui.toml"
+          text = open(path).read()
+          keys = f'export = "app-store"\nprofile = "{sys.argv[1]}"\n'
+          header = re.compile(r"^\[ios\][ \t]*(#.*)?\n", re.M)
+          if header.search(text):
+              text = header.sub(lambda m: m.group(0) + keys, text, count=1)
+          else:
+              text += "\n[ios]\n" + keys
+          try:
+              import tomllib  # Python 3.11 and later
+          except ImportError:
+              tomllib = None
+          if tomllib:
+              ios = tomllib.loads(text)["ios"]
+              assert ios["export"] == "app-store" and ios["profile"] == sys.argv[1], ios
+          open(path, "w").write(text)
+          PY
           app/scripts/twinui build ios --archive
           archive=$(ls -d app/target/twinui/nijii/ios/archive/*.xcarchive)
           echo "XCARCHIVE=$PWD/$archive" >> "$GITHUB_ENV"
