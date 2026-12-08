@@ -78,6 +78,7 @@ twinui::screen! {
         }
 
         /// Each row's (first, last), for tests.
+        #[cfg(test)]
         pub(crate) fn ends(&self) -> Vec<(bool, bool)> {
             self.contacts.iter().map(|c| (c.first, c.last)).collect()
         }

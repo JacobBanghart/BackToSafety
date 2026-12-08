@@ -78,7 +78,9 @@ pub fn start() {
         }
         nijii_core::analytics::Analytics::track(analytics::Event::AppReady, properties);
     });
-    // A first launch (or one before onboarding finished) starts at Welcome, not Home.
+    // A first launch (or one before onboarding finished) starts at Welcome, not Home. One the
+    // OS ended mid-onboarding starts at Welcome too: twinui restores the navigation after this,
+    // and only onto an empty stack (a twinui follow-up); the steps keep what was typed (#[saved]).
     if !store().is_onboarded().unwrap_or(false) {
         twinui::navigation::reset(onboarding::Welcome::ROUTE);
     }
@@ -95,6 +97,9 @@ pub fn start() {
         twinui_notifications::channel(Channel::new(emergency::ONGOING_CHANNEL, &t!("emergency:ongoing.channel"), Importance::Low));
     });
     twinui_notifications::on_opened(|_| open_emergency());
+    // A photo pick whose answer comes to a new process (Android ended the app while the picker
+    // was up), as the native PhotoPicker's saved camera target: kept for the screen that asked.
+    twinui_photos::on_pick_after_restart(profile::picked_after_restart);
     // What the hand-written app posted itself survives the update to this one: its countdown
     // alerts (iOS requests still pending, and the ones in the shade) and, on Android, its
     // ongoing countdown. Left there, its "Time to call 911" could go off after this app was told
