@@ -335,20 +335,12 @@ mod tests {
 
     /// A store update from the hand-written app keeps a notification channel, and what the user
     /// set on it, only under the same id: another id is a second channel in Settings beside the
-    /// old one, orphaned. These are the ids it creates (CountdownNotifications.channelId,
-    /// CountdownService.CHANNEL_ID), checked against its Kotlin while that's in the repository.
+    /// old one, orphaned. These are the ids it created (CountdownNotifications.channelId,
+    /// CountdownService.CHANNEL_ID in android/ at d494e28, the last commit with that app).
     #[test]
     fn channels_keep_the_hand_written_apps_ids() {
         let ids = [crate::WARNING_CHANNEL, crate::EXPIRED_CHANNEL, crate::emergency::ONGOING_CHANNEL];
         assert_eq!(ids, ["emergency_countdown_warning", "emergency_countdown_expired", "emergency_ongoing"]);
-        let kotlin = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../android/app/src/main/kotlin/com/backtosafety/app/emergency");
-        if let (Ok(service), Ok(alerts)) = (
-            std::fs::read_to_string(kotlin.join("CountdownService.kt")),
-            std::fs::read_to_string(kotlin.join("CountdownNotifications.kt")),
-        ) {
-            assert!(service.contains(&format!("CHANNEL_ID = \"{}\"", crate::emergency::ONGOING_CHANNEL)), "CountdownService.CHANNEL_ID changed");
-            assert!(alerts.contains("fun channelId(alert: CountdownAlert) = \"emergency_countdown_${alert.key}\""), "CountdownNotifications.channelId changed");
-        }
     }
 
     /// nijii's words for a table's rows are keys made at run time (`i18n::format(&format!(…))`),

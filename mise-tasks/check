@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-#MISE description="Fast checks, no device: spec contracts, the Rust core's tests, and the analytics parity of both apps"
+#MISE description="Fast checks, no device: spec contracts, the Rust core's tests, and the app's tests (analytics parity included)"
 set -euo pipefail
 python3 spec/check.py
 # From core/: cargo reads core/.cargo/config.toml (the trimmed SQLite) from its working directory.
 (cd core && ../scripts/heavy.sh cargo test -p nijii-core)
-# AnalyticsParityTest scans both apps' sources and the core's against spec/analytics-events.json.
-cd android
-../scripts/heavy.sh ./gradlew --no-daemon :app:testDebugUnitTest --tests '*AnalyticsParityTest' --console=plain -q
-echo "core tests and analytics parity ok"
+# The app's own tests, in its own target directory (twinui/mise.toml): the screens' models, and
+# analytics parity, which scans the app's and the core's sources against spec/analytics-events.json.
+cd twinui
+CARGO_TARGET_DIR="$PWD/target" ../scripts/heavy.sh cargo test --locked
+echo "core and app tests ok"
