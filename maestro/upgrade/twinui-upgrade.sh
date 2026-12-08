@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The store update from the hand-written Android app (android/) to the twinui app (twinui/):
+# The store update from the hand-written Android app to the twinui app (twinui/):
 # the twinui build installed over a phone the native build filled, as Play delivers it. Checks
 # what a user keeps beyond the data upgrade.sh checks: the database rows, profile photo files,
 # notification channels (same ids, the user's settings kept, no duplicates), runtime
@@ -12,7 +12,8 @@
 #
 # Both APKs: the same package and signing key (release builds signed with the debug key are
 # fine: twinui/docs/upgrade-android.md has the build commands), the twinui one with the higher
-# versionCode. One emulator (ANDROID_SERIAL), Google APIs image (`adb root`). Snapshots of each
+# versionCode. The native app left the repository after d494e28; native-app.sh builds it from
+# that commit. One emulator (ANDROID_SERIAL), Google APIs image (`adb root`). Snapshots of each
 # stage (before, after-update, after-launch) and screenshots go to OUT_DIR (default
 # /tmp/twinui-upgrade). Runs every check, then exits non-zero if any failed.
 #
@@ -40,7 +41,7 @@ NATIVE_CHANNELS="emergency_countdown_expired emergency_countdown_warning emergen
 # How long the countdown's warning comes after the search starts (nijii-core alerts).
 WARNING_AFTER_S=600
 
-[ $# -ge 2 ] || { sed -n '2,23p' "$0"; exit 2; }
+[ $# -ge 2 ] || { sed -n '2,25p' "$0"; exit 2; }
 native_apk="$1"
 twinui_apk="$2"
 rm -rf "$OUT" && mkdir -p "$OUT"

@@ -5,8 +5,9 @@
 #   upgrade.sh capture OLD.apk                fill data with OLD, save it as the committed fixture
 #   upgrade.sh restore NEW.apk                load the committed fixture into a fresh NEW, verify
 #
-# Both APKs must share the package name and signing key (build-android.sh uses the
-# debug key). Needs `adb root` (Google APIs emulator images allow it).
+# Both APKs must share the package name and signing key (maestro/build-android.sh's debug build
+# and native-app.sh's release build of the native app at d494e28 both use the debug key).
+# Needs `adb root` (Google APIs emulator images allow it).
 # Fixture: spec/fixtures/upgrade/android/ = the app's files/ directory, kept to the SQLite DB and
 # profile photos, plus nijii.sql (a readable dump for review; restore ignores it).
 
@@ -86,5 +87,5 @@ case "${1:-}" in
     echo "restore ok: the committed fixture reads back"
     ;;
   *)
-    sed -n '2,10p' "$0"; exit 2 ;;
+    sed -n '2,11p' "$0"; exit 2 ;;
 esac

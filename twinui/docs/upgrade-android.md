@@ -1,7 +1,6 @@
 # The Android store update: hand-written app → twinui app
 
-When the store builds switch from the hand-written Android app (`android/`) to the twinui app
-(`twinui/`), Play installs the twinui APK over the native one: same package
+When the store builds switch from the hand-written Android app to the twinui app (`twinui/`), Play installs the twinui APK over the native one: same package
 (`com.backtosafety.app`), same signing key, higher versionCode. Nothing runs in between, so
 whatever the native app left on the phone (database, photo files, notification channels,
 permissions, alarms, shared preferences) is what the twinui app starts from. This page is what was
@@ -13,9 +12,9 @@ From the repository root, on one emulator (`scripts/emulator.sh up 5580`,
 `ANDROID_SERIAL=emulator-5580`):
 
 ```sh
-# The native app as shipped (release, R8 on), signed with the debug key.
-(cd android && ../scripts/heavy.sh ./gradlew --no-daemon :app:assembleRelease)
-cp android/app/build/outputs/apk/release/app-release.apk /tmp/native.apk
+# The native app as shipped (release, R8 on), signed with the debug key. It left the repository
+# after d494e28; native-app.sh builds that commit's android/ in a temporary git worktree.
+maestro/upgrade/native-app.sh android /tmp/native.apk
 
 # The twinui app, release, signed with the debug key (TWINUI_KEYSTORE unset; the CLI says so).
 # Its versionCode is twinui.toml's `build`; there's no CLI flag, so raise it for the test and put
