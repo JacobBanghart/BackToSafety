@@ -16,6 +16,9 @@ start-in-background = true
 # (debug builds only); the emergency flows drive the countdown with it.
 links = ["backtosafety"]
 icon-background = "#FFFFFF"
+# Android 7 (API 24), as the native app (android/app/build.gradle.kts minSdk): at 26 the phones
+# on 7.0 and 7.1 would stop getting updates and stay on the old app (P-47).
+min-sdk = 24
 # Portrait only, as the native apps (AndroidManifest screenOrientation, Info.plist orientations).
 orientation = "portrait"
 # After the OS ends the app in the background, it comes back on the same screens (P-5). Every
