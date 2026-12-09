@@ -59,10 +59,19 @@ full-screen = true
 # string (ITMS-90683, 1.5.1 build 66). The native app's own words (ios/project.yml at d494e28).
 info = { ITSAppUsesNonExemptEncryption = false, NSContactsUsageDescription = "Allow Back to Safety to access your contacts so you can quickly import emergency contacts." }
 
-# PrivacyInfo.xcprivacy, as the native app's ios/BackToSafety/PrivacyInfo.xcprivacy (d494e28): no tracking,
-# no collected data types declared, and the required-reason APIs (twinui adds UserDefaults, CA92.1,
+# PrivacyInfo.xcprivacy: no tracking; the data the analytics collect (store/compliance.md, which
+# also holds the App Store Connect App Privacy answers this must match), none of it linked to a
+# person; and the required-reason APIs (twinui adds UserDefaults, CA92.1,
 # itself): file timestamps for the profile photo (C617.1), and the time since boot that Rust's
 # Instant reads (35F9.1).
 [ios.privacy]
 tracking = false
+collected = [
+  { NSPrivacyCollectedDataType = "NSPrivacyCollectedDataTypeDeviceID", NSPrivacyCollectedDataTypeLinked = false, NSPrivacyCollectedDataTypeTracking = false, NSPrivacyCollectedDataTypePurposes = ["NSPrivacyCollectedDataTypePurposeAnalytics"] },
+  { NSPrivacyCollectedDataType = "NSPrivacyCollectedDataTypeProductInteraction", NSPrivacyCollectedDataTypeLinked = false, NSPrivacyCollectedDataTypeTracking = false, NSPrivacyCollectedDataTypePurposes = ["NSPrivacyCollectedDataTypePurposeAnalytics"] },
+  { NSPrivacyCollectedDataType = "NSPrivacyCollectedDataTypeCrashData", NSPrivacyCollectedDataTypeLinked = false, NSPrivacyCollectedDataTypeTracking = false, NSPrivacyCollectedDataTypePurposes = ["NSPrivacyCollectedDataTypePurposeAnalytics"] },
+  { NSPrivacyCollectedDataType = "NSPrivacyCollectedDataTypePerformanceData", NSPrivacyCollectedDataTypeLinked = false, NSPrivacyCollectedDataTypeTracking = false, NSPrivacyCollectedDataTypePurposes = ["NSPrivacyCollectedDataTypePurposeAnalytics"] },
+  { NSPrivacyCollectedDataType = "NSPrivacyCollectedDataTypeOtherDiagnosticData", NSPrivacyCollectedDataTypeLinked = false, NSPrivacyCollectedDataTypeTracking = false, NSPrivacyCollectedDataTypePurposes = ["NSPrivacyCollectedDataTypePurposeAnalytics"] },
+  { NSPrivacyCollectedDataType = "NSPrivacyCollectedDataTypeCoarseLocation", NSPrivacyCollectedDataTypeLinked = false, NSPrivacyCollectedDataTypeTracking = false, NSPrivacyCollectedDataTypePurposes = ["NSPrivacyCollectedDataTypePurposeAnalytics"] },
+]
 api = { NSPrivacyAccessedAPICategoryFileTimestamp = ["C617.1"], NSPrivacyAccessedAPICategorySystemBootTime = ["35F9.1"] }

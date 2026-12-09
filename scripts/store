@@ -1,0 +1,340 @@
+#!/usr/bin/env python3
+"""The store listings as code: store/listing/en-US.toml and store/screenshots/ to App Store
+Connect and Google Play, through their APIs. Standard library only, plus openssl for signing.
+
+  scripts/store check                 the listing fits each store's limits
+  scripts/store status                both stores: versions, builds, tracks
+  scripts/store apple [--screenshots] App Store Connect: app info, the editable version's
+                                      text, review notes (and the 6.9" screenshots)
+  scripts/store play [--images]       Google Play: the listing (and icon, feature graphic,
+                                      phone screenshots)
+  scripts/store play-upload AAB TRACK upload a signed bundle to a track (internal, alpha, beta),
+                                      as a draft release the console rolls out
+
+Credentials come from the environment, never from the repo:
+  ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH (the .p8)    App Store Connect API key (App Manager)
+  PLAY_SERVICE_ACCOUNT_JSON (a path)                  Play service account with access to the app
+
+Nothing here submits for review or releases to users: that stays a decision made in the consoles.
+"""
+import base64, hashlib, json, os, subprocess, sys, time, tomllib, urllib.error, urllib.parse, urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+LISTING = ROOT / "store/listing/en-US.toml"
+BUNDLE_ID = PACKAGE = "com.backtosafety.app"
+LOCALE_APPLE, LOCALE_PLAY = "en-US", "en-US"
+
+
+def listing():
+    return tomllib.loads(LISTING.read_text())
+
+
+def die(msg):
+    sys.exit(f"store: {msg}")
+
+
+# ── check ────────────────────────────────────────────────────────────────────
+
+LIMITS = [  # (path, limit, what's counted)
+    (("apple", "name"), 30, "chars"), (("apple", "subtitle"), 30, "chars"),
+    (("apple", "promotional-text"), 170, "chars"), (("apple", "keywords"), 100, "bytes"),
+    (("play", "title"), 30, "chars"), (("play", "short-description"), 80, "chars"),
+    (("description", "text"), 4000, "chars"), (("release-notes", "text"), 500, "chars"),
+    (("review", "notes"), 4000, "chars"),
+]
+
+
+def check():
+    d, bad = listing(), []
+    for path, limit, unit in LIMITS:
+        v = d[path[0]][path[1]].strip()
+        n = len(v.encode()) if unit == "bytes" else len(v)
+        if n > limit:
+            bad.append(f"{'.'.join(path)}: {n} {unit}, the limit is {limit}")
+    if ", " in d["apple"]["keywords"]:
+        bad.append("apple.keywords: no space after a comma (it counts against the 100)")
+    for b in bad:
+        print(b, file=sys.stderr)
+    if bad:
+        sys.exit(1)
+    print("listing ok")
+
+
+# ── HTTP ─────────────────────────────────────────────────────────────────────
+
+def request(method, url, token, body=None, content_type="application/json", raw=False):
+    data = body if isinstance(body, (bytes, type(None))) else json.dumps(body).encode()
+    req = urllib.request.Request(url, data=data, method=method)
+    req.add_header("Authorization", f"Bearer {token}")
+    if data is not None:
+        req.add_header("Content-Type", content_type)
+    try:
+        with urllib.request.urlopen(req, timeout=300) as r:
+            out = r.read()
+    except urllib.error.HTTPError as e:
+        die(f"{method} {url}: HTTP {e.code}: {e.read().decode(errors='replace')[:2000]}")
+    if raw:
+        return out
+    return json.loads(out) if out else {}
+
+
+def b64url(b):
+    return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
+
+
+def sign(alg, key_path, message):
+    """openssl's signature over message: RS256 as is; ES256 converted from DER to r||s (JWS)."""
+    sig = subprocess.run(["openssl", "dgst", "-sha256", "-sign", key_path], input=message,
+                         capture_output=True, check=True).stdout
+    if alg == "RS256":
+        return sig
+    # DER: 30 len 02 rlen r 02 slen s; each integer to 32 bytes big-endian.
+    i = 2 + (1 if sig[1] & 0x80 else 0)
+    def integer(i):
+        n = sig[i + 1]
+        v = sig[i + 2:i + 2 + n].lstrip(b"\0").rjust(32, b"\0")
+        return v, i + 2 + n
+    r, i = integer(i)
+    s, _ = integer(i)
+    return r + s
+
+
+def jwt(alg, header, claims, key_path):
+    h = b64url(json.dumps({"alg": alg, "typ": "JWT", **header}).encode())
+    c = b64url(json.dumps(claims).encode())
+    return f"{h}.{c}.{b64url(sign(alg, key_path, f'{h}.{c}'.encode()))}"
+
+
+# ── App Store Connect ────────────────────────────────────────────────────────
+
+ASC = "https://api.appstoreconnect.apple.com/v1"
+
+
+def asc_token():
+    try:
+        kid, iss, key = os.environ["ASC_KEY_ID"], os.environ["ASC_ISSUER_ID"], os.environ["ASC_KEY_PATH"]
+    except KeyError as e:
+        die(f"{e.args[0]} isn't set (see scripts/store --help)")
+    now = int(time.time())
+    return jwt("ES256", {"kid": kid}, {"iss": iss, "iat": now, "exp": now + 1200, "aud": "appstoreconnect-v1"}, key)
+
+
+class Apple:
+    def __init__(self):
+        self.t = asc_token()
+
+    def get(self, path, **q):
+        url = path if path.startswith("http") else f"{ASC}{path}"
+        return request("GET", url + ("?" + urllib.parse.urlencode(q) if q else ""), self.t)
+
+    def send(self, method, path, body):
+        return request(method, f"{ASC}{path}", self.t, body)
+
+    def app(self):
+        apps = self.get("/apps", **{"filter[bundleId]": BUNDLE_ID})["data"]
+        if not apps:
+            die(f"no app with bundle id {BUNDLE_ID} in App Store Connect")
+        return apps[0]
+
+    def editable_version(self, app_id):
+        """The iOS version the listing can change: not yet live or in review."""
+        editable = {"PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED",
+                    "WAITING_FOR_REVIEW", "INVALID_BINARY"}
+        for v in self.get(f"/apps/{app_id}/appStoreVersions", **{"filter[platform]": "IOS", "limit": 20})["data"]:
+            if v["attributes"]["appStoreState"] in editable:
+                return v
+        return None
+
+    def status(self):
+        app = self.app()
+        a = app["attributes"]
+        print(f"App Store Connect: {a['name']} ({a['bundleId']}), id {app['id']}, primary locale {a.get('primaryLocale')}")
+        for v in self.get(f"/apps/{app['id']}/appStoreVersions", limit=10)["data"]:
+            va = v["attributes"]
+            print(f"  version {va['versionString']}: {va['appStoreState']} (release type {va.get('releaseType')}, created {va.get('createdDate', '')[:10]})")
+        for b in self.get("/builds", **{"filter[app]": app["id"], "sort": "-uploadedDate", "limit": 8,
+                                         "include": "preReleaseVersion,buildBetaDetail"})["data"]:
+            ba = b["attributes"]
+            print(f"  build {ba['version']}: {ba['processingState']}, uploaded {ba['uploadedDate'][:16]}, expired {ba.get('expired')}")
+        for g in self.get(f"/apps/{app['id']}/betaGroups")["data"]:
+            ga = g["attributes"]
+            print(f"  TestFlight group {ga['name']}: internal {ga.get('isInternalGroup')}, public link {ga.get('publicLinkEnabled')}")
+        for s in self.get(f"/apps/{app['id']}/reviewSubmissions", limit=10).get("data", []):
+            sa = s["attributes"]
+            print(f"  review submission {s['id']}: {sa.get('state')}, submitted {str(sa.get('submittedDate'))[:16]}")
+
+    def push(self, screenshots):
+        d, app = listing(), self.app()
+        # App-level: name, subtitle, privacy URL (the editable appInfo), categories.
+        infos = self.get(f"/apps/{app['id']}/appInfos")["data"]
+        info = next((i for i in infos if i["attributes"].get("appStoreState") not in ("READY_FOR_SALE", "REPLACED_WITH_NEW_INFO")), infos[0])
+        for loc in self.get(f"/appInfos/{info['id']}/appInfoLocalizations")["data"]:
+            if loc["attributes"]["locale"] == LOCALE_APPLE:
+                self.send("PATCH", f"/appInfoLocalizations/{loc['id']}", {"data": {
+                    "type": "appInfoLocalizations", "id": loc["id"], "attributes": {
+                        "name": d["apple"]["name"], "subtitle": d["apple"]["subtitle"],
+                        "privacyPolicyUrl": d["privacy-url"]}}})
+                print(f"app info ({LOCALE_APPLE}): name, subtitle, privacy URL")
+        self.send("PATCH", f"/appInfos/{info['id']}", {"data": {"type": "appInfos", "id": info["id"], "relationships": {
+            "primaryCategory": {"data": {"type": "appCategories", "id": d["apple"]["primary-category"]}},
+            "secondaryCategory": {"data": {"type": "appCategories", "id": d["apple"]["secondary-category"]}}}}})
+        print("categories")
+        version = self.editable_version(app["id"])
+        if not version:
+            print("no editable App Store version: create one in App Store Connect (or the release does), then rerun")
+            return
+        vid = version["id"]
+        locs = self.get(f"/appStoreVersions/{vid}/appStoreVersionLocalizations")["data"]
+        loc = next(l for l in locs if l["attributes"]["locale"] == LOCALE_APPLE)
+        attrs = {"description": d["description"]["text"].strip(), "keywords": d["apple"]["keywords"],
+                 "promotionalText": d["apple"]["promotional-text"], "supportUrl": d["support-url"],
+                 "marketingUrl": d["marketing-url"]}
+        # What's New is refused on a version that has never been released (the first version).
+        if any(v["attributes"]["appStoreState"] == "READY_FOR_SALE" for v in self.get(f"/apps/{app['id']}/appStoreVersions", limit=20)["data"]):
+            attrs["whatsNew"] = d["release-notes"]["text"].strip()
+        self.send("PATCH", f"/appStoreVersionLocalizations/{loc['id']}", {"data": {
+            "type": "appStoreVersionLocalizations", "id": loc["id"], "attributes": attrs}})
+        print(f"version {version['attributes']['versionString']} ({LOCALE_APPLE}): {', '.join(attrs)}")
+        review = {"notes": d["review"]["notes"].strip(), "demoAccountRequired": False}
+        existing = self.get(f"/appStoreVersions/{vid}/appStoreReviewDetail").get("data")
+        if existing:
+            self.send("PATCH", f"/appStoreReviewDetails/{existing['id']}", {"data": {
+                "type": "appStoreReviewDetails", "id": existing["id"], "attributes": review}})
+        else:
+            self.send("POST", "/appStoreReviewDetails", {"data": {"type": "appStoreReviewDetails", "attributes": review,
+                "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": vid}}}}})
+        print("review notes")
+        if screenshots:
+            self.screenshots(loc["id"])
+
+    def screenshots(self, loc_id, display="APP_IPHONE_67", folder="store/screenshots/ios-6.9"):
+        files = sorted((ROOT / folder).glob("*.png"))
+        if not files:
+            die(f"no screenshots in {folder}")
+        sets = self.get(f"/appStoreVersionLocalizations/{loc_id}/appScreenshotSets")["data"]
+        s = next((x for x in sets if x["attributes"]["screenshotDisplayType"] == display), None)
+        if s:  # Replace the set's screenshots: delete what's there.
+            for old in self.get(f"/appScreenshotSets/{s['id']}/appScreenshots")["data"]:
+                request("DELETE", f"{ASC}/appScreenshots/{old['id']}", self.t)
+        else:
+            s = self.send("POST", "/appScreenshotSets", {"data": {"type": "appScreenshotSets",
+                "attributes": {"screenshotDisplayType": display},
+                "relationships": {"appStoreVersionLocalization": {"data": {"type": "appStoreVersionLocalizations", "id": loc_id}}}}})["data"]
+        for f in files:
+            data = f.read_bytes()
+            shot = self.send("POST", "/appScreenshots", {"data": {"type": "appScreenshots",
+                "attributes": {"fileName": f.name, "fileSize": len(data)},
+                "relationships": {"appScreenshotSet": {"data": {"type": "appScreenshotSets", "id": s["id"]}}}}})["data"]
+            for op in shot["attributes"]["uploadOperations"]:
+                chunk = data[op["offset"]:op["offset"] + op["length"]]
+                req = urllib.request.Request(op["url"], data=chunk, method=op["method"])
+                for h in op["requestHeaders"]:
+                    req.add_header(h["name"], h["value"])
+                urllib.request.urlopen(req, timeout=300).read()
+            self.send("PATCH", f"/appScreenshots/{shot['id']}", {"data": {"type": "appScreenshots", "id": shot["id"],
+                "attributes": {"uploaded": True, "sourceFileChecksum": hashlib.md5(data).hexdigest()}}})
+            print(f"screenshot {f.name}")
+
+
+# ── Google Play ──────────────────────────────────────────────────────────────
+
+PLAY = f"https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{PACKAGE}"
+PLAY_UPLOAD = f"https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/{PACKAGE}"
+
+
+def play_token():
+    path = os.environ.get("PLAY_SERVICE_ACCOUNT_JSON") or die("PLAY_SERVICE_ACCOUNT_JSON isn't set")
+    sa = json.loads(Path(path).read_text())
+    key = Path(os.environ.get("TMPDIR", "/tmp")) / f"play-{os.getpid()}.pem"
+    key.write_text(sa["private_key"])
+    key.chmod(0o600)
+    try:
+        now = int(time.time())
+        assertion = jwt("RS256", {}, {"iss": sa["client_email"], "scope": "https://www.googleapis.com/auth/androidpublisher",
+                                      "aud": sa["token_uri"], "iat": now, "exp": now + 3600}, str(key))
+    finally:
+        key.unlink()
+    body = urllib.parse.urlencode({"grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer", "assertion": assertion}).encode()
+    with urllib.request.urlopen(urllib.request.Request(sa["token_uri"], data=body), timeout=60) as r:
+        return json.loads(r.read())["access_token"]
+
+
+class Play:
+    def __init__(self):
+        self.t = play_token()
+        self.edit = request("POST", f"{PLAY}/edits", self.t, {})["id"]
+
+    def call(self, method, path, body=None, upload=False, content_type="application/json"):
+        base = PLAY_UPLOAD if upload else PLAY
+        return request(method, f"{base}/edits/{self.edit}{path}", self.t, body, content_type)
+
+    def commit(self):
+        request("POST", f"{PLAY}/edits/{self.edit}:commit", self.t, None)
+
+    def status(self):
+        print(f"Google Play: {PACKAGE}")
+        details = self.call("GET", "/details")
+        print(f"  contact: {details.get('contactEmail')} {details.get('contactWebsite')}, default language {details.get('defaultLanguage')}")
+        for t in self.call("GET", "/tracks").get("tracks", []):
+            for r in t.get("releases", []):
+                print(f"  track {t['track']}: {r.get('name')} {r.get('status')} versionCodes {r.get('versionCodes')} userFraction {r.get('userFraction', '')}")
+        for b in self.call("GET", "/bundles").get("bundles", [])[-5:]:
+            print(f"  bundle versionCode {b['versionCode']}")
+        request("DELETE", f"{PLAY}/edits/{self.edit}", self.t)
+
+    def push(self, images):
+        d = listing()
+        self.call("PUT", f"/listings/{LOCALE_PLAY}", {"language": LOCALE_PLAY, "title": d["play"]["title"],
+            "shortDescription": d["play"]["short-description"], "fullDescription": d["description"]["text"].strip()})
+        print(f"listing ({LOCALE_PLAY}): title, short and full description")
+        self.call("PATCH", "/details", {"contactEmail": d["support-email"], "contactWebsite": d["play"]["contact-website"]})
+        print("contact details")
+        if images:
+            for kind, files in (("icon", [ROOT / "store/graphics/play-icon-512.png"]),
+                                ("featureGraphic", [ROOT / "store/graphics/feature-graphic-1024x500.png"]),
+                                ("phoneScreenshots", sorted((ROOT / "store/screenshots/android").glob("*.png")))):
+                self.call("DELETE", f"/listings/{LOCALE_PLAY}/{kind}")
+                for f in files:
+                    self.call("POST", f"/listings/{LOCALE_PLAY}/{kind}", f.read_bytes(), upload=True, content_type="image/png")
+                    print(f"{kind}: {f.name}")
+        self.commit()
+        print("committed")
+
+    def upload(self, aab, track):
+        data = Path(aab).read_bytes()
+        code = self.call("POST", "/bundles?uploadType=media", data, upload=True, content_type="application/octet-stream")["versionCode"]
+        notes = listing()["release-notes"]["text"].strip()
+        self.call("PUT", f"/tracks/{track}", {"track": track, "releases": [{
+            "versionCodes": [str(code)], "status": "draft",
+            "releaseNotes": [{"language": LOCALE_PLAY, "text": notes}]}]})
+        self.commit()
+        print(f"versionCode {code} on {track} as a draft release: roll it out in Play Console")
+
+
+def main(argv):
+    if not argv or argv[0] in ("-h", "--help"):
+        print(__doc__)
+        return
+    cmd, rest = argv[0], argv[1:]
+    if cmd == "check":
+        check()
+    elif cmd == "status":
+        if os.environ.get("ASC_KEY_ID"):
+            Apple().status()
+        if os.environ.get("PLAY_SERVICE_ACCOUNT_JSON"):
+            Play().status()
+    elif cmd == "apple":
+        check()
+        Apple().push("--screenshots" in rest)
+    elif cmd == "play":
+        check()
+        Play().push("--images" in rest)
+    elif cmd == "play-upload" and len(rest) == 2:
+        Play().upload(*rest)
+    else:
+        die(f"unknown command: {' '.join(argv)} (scripts/store --help)")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
