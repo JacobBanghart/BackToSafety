@@ -11,7 +11,7 @@ signing keys, database and notification channels (`app/docs/upgrade-android.md`)
 ## 0) Read these docs first
 
 - Android signing and CI build flow: `docs/android-signing-and-release.md`
-- Store listing copy and required Play sections: `docs/google-play-listing-template.md`
+- Store listings and the stores' form answers: `store/listing/en-US.toml`, `store/compliance.md` (pushed with `scripts/store`)
 - Privacy policy source: `docs/privacy-policy.md`
 - Privacy policy URL publish checklist: `docs/privacy-policy-url.md`
 - Version bump rules: `docs/release-versioning.md`

@@ -1,0 +1,82 @@
+# The store listings, English (US): App Store Connect and Google Play take these fields as they
+# are (scripts/store pushes them). Limits are each store's; `scripts/store check` enforces them.
+
+support-url = "https://backtosafety.app/support/"
+marketing-url = "https://backtosafety.app/"
+privacy-url = "https://backtosafety.app/privacy.html"
+support-email = "support@backtosafety.app"
+
+[apple]
+# 30 characters.
+name = "Back to Safety"
+# 30 characters.
+subtitle = "Help when a loved one wanders"
+# 170 characters; can change without a new version.
+promotional-text = "When someone you care for wanders, every minute counts. Start a guided 15-minute search, alert your circle, and have a 911-ready script in one tap."
+# 100 bytes, comma-separated, no spaces after commas; the name and subtitle's words are already indexed.
+keywords = "dementia,alzheimers,autism,missing,person,elder,silver alert,911,emergency,checklist,family,care"
+# Apple's categories: not Medical, which App Review treats as a regulated field (5.1.1(ix)).
+primary-category = "LIFESTYLE"
+secondary-category = "UTILITIES"
+
+[play]
+# 30 characters.
+title = "Back to Safety"
+# 80 characters.
+short-description = "Guided search, 911 script and alerts for when a loved one wanders. No account."
+category = "LIFESTYLE"
+contact-website = "https://backtosafety.app/"
+
+[description]
+# Both stores, 4000 characters. Plain text: Play allows a little HTML, Apple none.
+text = """
+When someone you care for wanders, the first minutes matter most. Back to Safety helps families and caregivers of people living with dementia, Alzheimer's, autism or other conditions that lead to wandering get organized before it happens and act fast when it does.
+
+PREPARE IN A FEW MINUTES
+• Save a recent photo, physical description, health notes, medications and communication tips
+• Add the people to call and the places they are likely to go
+• A readiness checklist shows what is still missing
+
+WHEN THEY ARE MISSING
+• One tap starts a guided 15-minute search with a step-by-step protocol: search the home, check outside, alert neighbors, high-risk areas first, familiar places
+• A countdown keeps time, even with the phone locked, and tells you when it is time to call 911
+• Note what they are wearing as you go
+
+911 READY
+• A call script with their name, age, description, last-seen time and what they are wearing, ready to read to the dispatcher
+• Copy the full details to share with responders
+• A reminder to ask about a Silver Alert or Feather Alert
+
+ALERT YOUR CIRCLE
+• Send a prefilled text to your emergency contacts in one tap, from your own Messages app
+
+PRIVATE BY DESIGN
+• No account, no sign-up
+• Profiles, photos, contacts and places stay on your phone
+• Delete everything at any time from Settings
+
+Back to Safety does not track location and does not contact emergency services for you. In an emergency, always call 911 (or your local emergency number).
+"""
+
+[release-notes]
+# What's new in this version (Apple 4000, Play 500).
+text = """
+A faster, rebuilt Back to Safety:
+• Rebuilt on a new, shared engine for iPhone and Android
+• The search countdown and its warnings are more reliable with the phone locked
+• Many small fixes and polish
+"""
+
+[review]
+# App Review's contact and notes (Apple); Play's App access says the same.
+notes = """
+No account or sign-in is needed: every feature is available right after onboarding (enter any name; every other step can be skipped).
+
+To see the main feature: on Home tap "Start Emergency Search". This starts a 15-minute countdown with a search checklist; "Emergency Info" shows the 911 call script. "Found — Safe" ends the search.
+
+The app never places calls or sends texts by itself: "Call 911" and "Alert Circle" open the phone's own dialer and Messages app with the details filled in, for the user to send.
+
+Contacts: the app uses the system contact picker to choose one phone number, which needs no permission; the contacts purpose string is declared only because a framework library links the Contacts API.
+
+Time-sensitive notifications are used for the search countdown's warnings (5 minutes left, and time to call 911), which a user who started a search needs to see even in Focus modes.
+"""

@@ -1,100 +1,78 @@
 # Back to Safety Privacy Policy
 
-Effective date: 2026-04-26
+Effective date: 2026-12-09
 
-Back to Safety is designed to keep sensitive safety information on your device. This policy explains what data the app uses, where it is stored, and what happens when you use app features.
+Back to Safety is designed to keep sensitive safety information on your device. This policy explains what data the app uses, where it is stored, and what leaves your device. The published copy is `site/privacy.html` (https://backtosafety.app/privacy.html); keep the two the same, and the store answers in `store/compliance.md` with them.
 
 ## Summary
 
 - We do not require an account.
-- We do not operate a cloud backend for your personal profile data.
-- Your emergency profile, contacts, destinations, and incident notes are stored locally on your device.
-- The app may open system services (SMS, phone dialer) only when you explicitly trigger those actions.
-- The app collects anonymous usage analytics to help us improve reliability. Analytics data is sent to PostHog, our analytics provider. No personally identifiable information is included.
+- We do not operate a server for your personal information. The profile, photo, contacts, places and search history you enter are stored only on your device.
+- The app opens your phone's dialer or Messages app only when you tap to call or text; you place the call or send the message.
+- The app sends anonymous usage analytics and crash reports to PostHog, our analytics provider. They never include what you type or your photos.
 
-## Information We Handle
+## Information You Enter
 
-Back to Safety may handle the following categories of data you provide:
+Back to Safety stores the following on your device, in local storage that only the app can read:
 
-- Profile details (name, photo, physical description, medical and communication notes)
-- Emergency contact details (name, phone, relationship)
-- Safety destinations and related notes
-- Incident and search notes
-- App settings and onboarding status
+- Profile details for the person you care for (name, photo, physical description, health, medication and communication notes)
+- Emergency contacts (name, phone number, relationship)
+- Places they may go, and notes about them
+- Emergency searches and their notes
+- App settings and onboarding progress
 
-This information is stored in local on-device storage (SQLite on native platforms, equivalent local storage on web).
+This information is not sent to us or to anyone else. It is not included in analytics.
 
-## Analytics
+## Analytics and Crash Reports
 
-To improve app quality and reliability, Back to Safety collects anonymous usage analytics automatically:
+To find problems and improve the app, Back to Safety sends the following to PostHog:
 
-**Anonymous usage analytics**
+- A random identifier created when the app is first opened. It is not tied to your name, phone number or any account.
+- Which screens are opened and which actions are taken (for example, onboarding steps, starting or ending an emergency search, changing a setting), without the content you enter.
+- Crash and error reports.
+- Device model, operating system version and app version.
 
-- A randomly generated device identifier (UUID) is created on first launch and stored locally. It is not linked to your name, email, or any other personal information.
-- Anonymous events are recorded when you navigate through onboarding, start or complete an emergency search, and change app settings.
-- Session recordings may be captured with all text inputs and images masked — we see interaction patterns only, not the content you type or your photos.
-- Analytics data is processed by PostHog, a third-party analytics provider. Data is transmitted over HTTPS and subject to PostHog's privacy practices.
+PostHog's servers also see the internet (IP) address the data comes from and may use it to estimate an approximate, city-level location. We do not use analytics to identify you, we do not use it for advertising, and we do not track you across other apps or websites. Session recording is off.
 
-You cannot opt out of analytics in the current version of the app. All analytics data is anonymous and does not contain personally identifiable information.
+You cannot turn off analytics in the current version of the app. Analytics data is retained for up to 12 months.
 
 ## Device Permissions
 
-Depending on your actions, the app may request access to:
+The app may ask for these permissions. Each is optional; without it, only the feature that needs it is affected:
 
-- Contacts: to import emergency contacts
-- Camera: to capture profile photos
-- Photos/Media library: to choose profile photos
-- SMS capability: to open a prefilled emergency text flow
+- Notifications: to alert you during an emergency search (for example, when it's time to call 911).
+- Alarms and reminders (Android 14 and later): so the search's alerts arrive on time.
+- Camera and photos: to take or choose a profile photo.
 
-Permissions are optional and can be denied. Core app behavior may be reduced if permissions are not granted.
+Choosing an emergency contact uses your phone's contact picker, which shares only the contact you pick; the app does not ask for access to your contacts. Calling and texting use your phone's own dialer and Messages app.
 
 ## How Data Is Used
 
-Data is used only to provide app features, including:
-
-- Preparing emergency readout details
-- Showing profile information during search flows
-- Opening messages to alert your emergency circle
-- Maintaining your local setup and preferences
-- Identifying and fixing usability issues (analytics data only)
+Your information is used only to provide the app's features: preparing the 911 call script, showing the profile during a search, prefilling messages to your emergency contacts, and keeping your setup. Analytics data is used only to understand how the app is used and to fix problems.
 
 ## Data Sharing
 
-We do not sell or rent personal data.
+We do not sell, rent or share personal data. If you choose to call or send a text, what you send is handled by your phone and your carrier. PostHog processes analytics data on our behalf as a service provider.
 
-The app does not automatically send your personal profile data to our servers. If you choose to send a text message or make a call, data included in that message/call is processed by your mobile carrier and platform providers.
+## Deleting Your Data
 
-Anonymous analytics data is sent to PostHog, our analytics provider, for the purpose of understanding app usage and improving reliability. PostHog processes this data on our behalf as a service provider.
+- Settings → Delete Account permanently deletes everything the app stored on your device (the profile, photos, contacts, places and search history) and resets the analytics identifier.
+- Uninstalling the app also deletes its data from your device.
+- To ask about analytics data, contact us at the address below.
 
-## Data Retention and Deletion
+## Children
 
-- Personal profile data remains on your device until you modify or delete it.
-- You can clear app data using in-app developer reset tools (if enabled) or by uninstalling the app.
-- Anonymous analytics events are retained for up to 12 months.
-
-## Children and Sensitive Information
-
-Back to Safety may be used to store sensitive personal and health-adjacent information for safety coordination. You are responsible for entering only information you are authorized to manage.
+Back to Safety is meant for adult caregivers. It is not directed at children, and we do not knowingly collect information from children. The app may store information about a person in your care, which you are responsible for entering only with authority to do so.
 
 ## Security
 
-We use platform-provided local storage mechanisms. Anonymous telemetry is transmitted over HTTPS. No method of storage or transmission is perfectly secure. Keep your device protected with passcode/biometric lock where possible.
-
-## Your Choices
-
-You can:
-
-- Decline optional permissions
-- Edit or remove stored records inside the app
-- Remove app data by uninstalling the app
+The app uses your phone's protected app storage, and analytics are sent over HTTPS. No method of storage or transmission is perfectly secure, so protect your device with a passcode or biometric lock.
 
 ## Changes to This Policy
 
-We may update this Privacy Policy from time to time. When updated, we will revise the effective date.
+We may update this policy. When we do, we will change the effective date above.
 
 ## Contact
 
-For privacy questions or support:
-
 - Email: support@backtosafety.app
-- Support URL: https://backtosafety.app/support/
+- Support: https://backtosafety.app/support/

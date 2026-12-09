@@ -30,7 +30,7 @@
 ## Product and Legal
 
 - [privacy-policy.md](./privacy-policy.md)
-- [google-play-listing-template.md](./google-play-listing-template.md)
+- [../store/listing/en-US.toml](../store/listing/en-US.toml) and [../store/compliance.md](../store/compliance.md): the store listings and form answers
 
 ## History
 
