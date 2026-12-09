@@ -151,7 +151,7 @@ The workflow reads your 10-character Apple Team ID from the `IOS_TEAM_ID` secret
 
 ### Where it runs
 
-The workflow runs on GitHub's hosted macOS runner (`macos-26`; macOS minutes are free for
+The workflow runs on GitHub's hosted macOS runner (`xcode-27`, Xcode 27.2; macOS minutes are free for
 public repositories), so no Mac has to be awake. It installs Rust and XcodeGen itself, and
 signs only with the secrets above. When one is missing, its first step fails within seconds
 and names it.
