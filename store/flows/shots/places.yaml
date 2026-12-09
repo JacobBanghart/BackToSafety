@@ -1,0 +1,8 @@
+# The places list, from Home.
+appId: com.backtosafety.app
+---
+- launchApp
+- tapOn:
+    id: home-places
+- assertVisible:
+    id: destinations-item-3-name

@@ -1,0 +1,15 @@
+# The emergency info sheet for responders, opened from the running search.
+appId: com.backtosafety.app
+---
+- launchApp
+- runFlow:
+    when:
+      visible:
+        id: home-start-emergency
+    commands:
+      - tapOn:
+          id: home-start-emergency
+- tapOn:
+    id: emergency-readout
+- assertVisible:
+    id: readout-script-toggle

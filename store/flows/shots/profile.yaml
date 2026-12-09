@@ -1,0 +1,8 @@
+# Margaret's profile, from Home.
+appId: com.backtosafety.app
+---
+- launchApp
+- tapOn:
+    id: home-profile
+- assertVisible:
+    id: profile-photo

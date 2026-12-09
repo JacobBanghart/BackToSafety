@@ -1,0 +1,40 @@
+# Adds the contacts and places from Home (seed.yaml runs it after seed-profile.yaml).
+appId: com.backtosafety.app
+---
+# Contacts (Daniel came from onboarding).
+- tapOn:
+    id: home-contacts
+- runFlow:
+    file: contact.yaml
+    env: { NAME: Linda Ellis, PHONE: '5555550147', ROLE: family, RELATIONSHIP: Daughter }
+- runFlow:
+    file: contact.yaml
+    env: { NAME: Tom Becker, PHONE: '5555550163', ROLE: neighbor, RELATIONSHIP: Next door }
+- tapOn:
+    id: contacts-back
+
+# Places.
+- tapOn:
+    id: home-places
+- tapOn:
+    id: destinations-empty-add
+- runFlow:
+    file: place.yaml
+    env: { NAME: Riverside Park, CATEGORY: water, RISK: high, REASON: Walked the duck pond path every morning }
+- tapOn:
+    id: destinations-add
+- runFlow:
+    file: place.yaml
+    env: { NAME: Corner Market, CATEGORY: store, RISK: medium, REASON: Used to buy the newspaper there }
+- tapOn:
+    id: destinations-add
+- runFlow:
+    file: place.yaml
+    env: { NAME: Former office on Main Street, CATEGORY: former_workplace, RISK: medium, REASON: Worked there for 30 years }
+- tapOn:
+    id: destinations-add
+- runFlow:
+    file: place.yaml
+    env: { NAME: Community Garden, CATEGORY: walking_route, RISK: low, REASON: Her favorite afternoon walk }
+- tapOn:
+    id: destinations-back

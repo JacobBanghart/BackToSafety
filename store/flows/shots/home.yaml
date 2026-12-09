@@ -1,0 +1,6 @@
+# Home, seeded, no search running.
+appId: com.backtosafety.app
+---
+- launchApp
+- assertVisible:
+    id: home-start-emergency

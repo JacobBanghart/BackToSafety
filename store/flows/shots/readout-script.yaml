@@ -1,0 +1,8 @@
+# Opens the 911 call script on the info sheet.
+appId: com.backtosafety.app
+---
+- tapOn:
+    id: readout-script-toggle
+- assertVisible:
+    id: readout-script-text
+- waitForAnimationToEnd

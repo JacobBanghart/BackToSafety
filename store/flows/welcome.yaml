@@ -1,0 +1,7 @@
+# A fresh install's first screen (onboarding welcome).
+appId: com.backtosafety.app
+---
+- launchApp:
+    clearState: true
+- assertVisible:
+    id: onboarding-get-started

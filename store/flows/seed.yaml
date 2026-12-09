@@ -1,0 +1,7 @@
+# Seeds the fictional data the store screenshots show, through the app's own screens, from a
+# fresh install: Margaret's profile and picture, three contacts, four places. Every name, number
+# and place is made up (555-01xx numbers). Runs on Android and iOS (store/README.md).
+appId: com.backtosafety.app
+---
+- runFlow: seed-profile.yaml
+- runFlow: seed-lists.yaml
