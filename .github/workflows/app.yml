@@ -101,9 +101,12 @@ jobs:
   # archive is ios-release.yml's.
   ios:
     name: App (iOS simulator build)
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     env:
+      # From April 2027 App Store Connect takes only builds made with the iOS 27 SDK. The
+      # xcode-27 image's default is 27.1; pin 27.2, the version the Mac builds with.
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       # Only Rust (and XcodeGen, from Homebrew) here: not the Android tools either.
       MISE_DISABLE_TOOLS: gitleaks,maestro,actionlint,shellcheck,cargo:cargo-bloat,java,android-sdk,cargo:cargo-ndk
     steps:
