@@ -1,0 +1,129 @@
+# Onboards a fresh install and fills Margaret's profile and picture (seed.yaml runs it).
+appId: com.backtosafety.app
+---
+- runFlow:
+    file: ../../maestro/subflows/onboard.yaml
+    env:
+      NAME: Margaret Ellis
+      NICKNAME: Maggie
+      CONTACT_NAME: Daniel Ellis
+      CONTACT_PHONE: '5555550142'
+
+# Profile picture: a drawn portrait (store/scripts/portrait.py).
+- addMedia:
+    - ../source/margaret.jpg
+- tapOn:
+    id: home-profile
+- tapOn:
+    id: profile-photo-library
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: 'Photo taken on.*'
+      - tapOn:
+          id: com.backtosafety.app:id/crop_image_menu_crop
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: 'Photo, .*'
+          index: 0
+      - tapOn: Choose
+- assertVisible:
+    id: profile-photo
+
+# Personal.
+- runFlow:
+    file: field.yaml
+    env: { FIELD: dateOfBirth, TEXT: '04121946' }
+- runFlow:
+    file: field.yaml
+    env: { FIELD: height, TEXT: '54' }
+- runFlow:
+    file: field.yaml
+    env: { FIELD: weight, TEXT: '128' }
+- runFlow:
+    file: field.yaml
+    env: { FIELD: hairColor, TEXT: 'Silver, chin-length' }
+- runFlow:
+    file: field.yaml
+    env: { FIELD: eyeColor, TEXT: 'Blue' }
+- runFlow:
+    file: field.yaml
+    env: { FIELD: identifyingMarks, TEXT: 'Round purple glasses; small scar on left wrist' }
+
+# Medical & behavioral.
+- scrollUntilVisible:
+    element:
+      id: profile-section-medical
+- tapOn:
+    id: profile-section-medical
+# Opening a section leaves the page near its end, with its header and first field under the
+# screen's header on iOS, where Maestro still counts them as visible and a tap misses them.
+# Drag the page down so the section starts below the header.
+- swipe:
+    start: 50%, 30%
+    end: 50%, 80%
+    duration: 500
+- runFlow:
+    file: field.yaml
+    env: { FIELD: medicalConditions, TEXT: "Early-stage Alzheimer's" }
+- runFlow:
+    file: field.yaml
+    env: { FIELD: medications, TEXT: 'Donepezil 10 mg each evening' }
+- runFlow:
+    file: field.yaml
+    env: { FIELD: allergies, TEXT: 'Penicillin' }
+- runFlow:
+    file: field.yaml
+    env: { FIELD: cognitiveStatus, TEXT: 'Knows her name; may not recall her address' }
+- scrollUntilVisible:
+    element:
+      id: profile-hand-right
+- tapOn:
+    id: profile-hand-right
+- scrollUntilVisible:
+    element:
+      id: profile-mobility-walks-independently
+- tapOn:
+    id: profile-mobility-walks-independently
+
+# Communication.
+- scrollUntilVisible:
+    element:
+      id: profile-section-communication
+- tapOn:
+    id: profile-section-communication
+# Opening a section leaves the page near its end, with its header and first field under the
+# screen's header on iOS, where Maestro still counts them as visible and a tap misses them.
+# Drag the page down so the section starts below the header.
+- swipe:
+    start: 50%, 30%
+    end: 50%, 80%
+    duration: 500
+- runFlow:
+    file: field.yaml
+    env: { FIELD: communicationPreference, TEXT: 'Short, simple sentences; one question at a time' }
+- runFlow:
+    file: field.yaml
+    env: { FIELD: approachGuidance, TEXT: 'Approach from the front and call her Maggie' }
+- runFlow:
+    file: field.yaml
+    env: { FIELD: likes, TEXT: 'Gardening, big band music, butterscotch candy' }
+- runFlow:
+    file: field.yaml
+    env: { FIELD: dislikesTriggers, TEXT: 'Sirens and being rushed' }
+- scrollUntilVisible:
+    element:
+      id: profile-save
+- tapOn:
+    id: profile-save
+# Release builds ask about exact alarms on coming back to Home (home.rs): answer "Not Now".
+- tapOn:
+    text: Not Now
+    optional: true
+- assertVisible:
+    id: home-start-emergency
+

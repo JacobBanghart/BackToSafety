@@ -1,0 +1,24 @@
+# Every store screenshot in one run, from a fresh install. Maestro saves the PNGs in its test
+# output folder (--test-output-dir). Release builds (no test seams): the countdown runs in real time.
+appId: com.backtosafety.app
+---
+- runFlow: welcome.yaml
+- takeScreenshot: 01-welcome
+- runFlow: seed.yaml
+- runFlow: shots/home.yaml
+- takeScreenshot: 02-home
+- runFlow: shots/emergency.yaml
+- takeScreenshot: 03-emergency
+- runFlow: shots/checklist.yaml
+- takeScreenshot: 04-checklist
+- runFlow: shots/readout.yaml
+- runFlow: shots/readout-script.yaml
+- takeScreenshot: 05-readout
+# End the search so the lists show without the running-search banner behind them.
+- runFlow: end-search.yaml
+- runFlow: shots/profile.yaml
+- takeScreenshot: 06-profile
+- runFlow: shots/contacts.yaml
+- takeScreenshot: 07-contacts
+- runFlow: shots/places.yaml
+- takeScreenshot: 08-places

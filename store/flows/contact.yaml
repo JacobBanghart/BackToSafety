@@ -1,0 +1,28 @@
+# Adds one contact from the contacts list (env NAME, PHONE, ROLE, RELATIONSHIP).
+appId: com.backtosafety.app
+---
+- tapOn:
+    id: contacts-add
+- tapOn:
+    id: contacts-form-name
+- inputText: ${NAME}
+- runFlow: ../../maestro/subflows/hide-keyboard.yaml
+- tapOn:
+    id: contacts-form-phone
+- inputText: ${PHONE}
+- runFlow: ../../maestro/subflows/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: contacts-form-relationship
+- tapOn:
+    id: contacts-form-relationship
+- inputText: ${RELATIONSHIP}
+- runFlow: ../../maestro/subflows/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: contacts-form-role-${ROLE}
+- tapOn:
+    id: contacts-form-role-${ROLE}
+- tapOn:
+    id: contacts-save
+- assertVisible: ${NAME}

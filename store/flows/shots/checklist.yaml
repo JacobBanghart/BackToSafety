@@ -1,0 +1,15 @@
+# The running search's checklist, scrolled into view.
+appId: com.backtosafety.app
+---
+- launchApp
+- runFlow:
+    when:
+      visible:
+        id: home-start-emergency
+    commands:
+      - tapOn:
+          id: home-start-emergency
+- scrollUntilVisible:
+    element:
+      id: emergency-step-radius_search
+    centerElement: true

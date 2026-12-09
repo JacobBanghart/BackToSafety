@@ -1,0 +1,25 @@
+# One profile text field (env FIELD, TEXT): scroll to it, type, close the keyboard.
+appId: com.backtosafety.app
+---
+- scrollUntilVisible:
+    element:
+      id: profile-field-${FIELD}
+    centerElement: true
+# iOS: Maestro counts a field under the screen's header as visible, and a tap there misses it.
+# Drag the page down a little, then scroll back until the field shows: it can't be under the
+# header after that.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - swipe:
+          start: 50%, 40%
+          end: 50%, 60%
+          duration: 400
+      - scrollUntilVisible:
+          element:
+            id: profile-field-${FIELD}
+- tapOn:
+    id: profile-field-${FIELD}
+- inputText: ${TEXT}
+- runFlow: ../../maestro/subflows/hide-keyboard.yaml

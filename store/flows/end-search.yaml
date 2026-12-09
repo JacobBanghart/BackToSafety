@@ -1,0 +1,17 @@
+# Ends a running search from Home or its screen.
+appId: com.backtosafety.app
+---
+- launchApp
+- runFlow:
+    when:
+      visible:
+        id: home-start-emergency
+    commands:
+      - tapOn:
+          id: home-start-emergency
+- tapOn:
+    id: emergency-back
+- tapOn:
+    id: emergency-modal-leave-end
+- assertVisible:
+    id: home-start-emergency

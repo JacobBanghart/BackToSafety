@@ -1,0 +1,27 @@
+# Fills and saves the open place form (env NAME, CATEGORY, RISK, REASON).
+appId: com.backtosafety.app
+---
+- tapOn:
+    id: destinations-form-name
+- inputText: ${NAME}
+- runFlow: ../../maestro/subflows/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: destinations-form-category-${CATEGORY}
+- tapOn:
+    id: destinations-form-category-${CATEGORY}
+- scrollUntilVisible:
+    element:
+      id: destinations-form-risk-${RISK}
+- tapOn:
+    id: destinations-form-risk-${RISK}
+- scrollUntilVisible:
+    element:
+      id: destinations-form-reason
+- tapOn:
+    id: destinations-form-reason
+- inputText: ${REASON}
+- runFlow: ../../maestro/subflows/hide-keyboard.yaml
+- tapOn:
+    id: destinations-save
+- assertVisible: ${NAME}

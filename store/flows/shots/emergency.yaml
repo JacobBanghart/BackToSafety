@@ -1,0 +1,41 @@
+# A search under way: the countdown, two steps done, what she's wearing.
+appId: com.backtosafety.app
+---
+- launchApp
+- tapOn:
+    id: home-start-emergency
+- scrollUntilVisible:
+    element:
+      id: emergency-step-home_search
+    centerElement: true
+- tapOn:
+    id: emergency-step-home_search
+- scrollUntilVisible:
+    element:
+      id: emergency-step-outside_immediate
+    centerElement: true
+- tapOn:
+    id: emergency-step-outside_immediate
+- scrollUntilVisible:
+    element:
+      id: emergency-wearing-input
+    direction: UP
+- tapOn:
+    id: emergency-wearing-input
+- inputText: Navy cardigan, gray slacks, white sneakers
+- runFlow: ../../../maestro/subflows/hide-keyboard.yaml
+# Blur the field (no caret in the shot) and come back to the top.
+- scrollUntilVisible:
+    element:
+      id: emergency-timer-label
+    direction: UP
+- tapOn:
+    id: emergency-timer-label
+- tapOn:
+    id: emergency-back
+- tapOn:
+    id: emergency-modal-leave-leave
+- tapOn:
+    id: home-start-emergency
+- assertVisible:
+    id: emergency-timer
