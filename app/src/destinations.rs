@@ -211,7 +211,7 @@ twinui::screen! {
                 address: some(&form.address),
                 category: Some(form.category.clone()),
                 risk_level: Some(form.risk.clone()),
-                reason: some(&form.reason),
+                reason: some(&form.notes),
                 distance_from_home: some(&form.distance),
                 notes: some(&notes),
                 ..base
