@@ -20,7 +20,7 @@ esac
 [ ${#devices[@]} -gt 0 ] || { echo "no $platform devices running" >&2; exit 2; }
 
 OUT="${FLOWS_OUT:-/tmp/nijii-flows}"
-rm -rf "$OUT" && mkdir -p "$OUT"
+rm -rf "$OUT" && mkdir -p "$OUT" && : >"$OUT/summary"
 for n in "${!devices[@]}"; do
   (
     for i in "${!flows[@]}"; do
@@ -36,12 +36,15 @@ for n in "${!devices[@]}"; do
 done
 wait
 sort "$OUT/summary"
+# Pass or fail comes from maestro's exit code (the summary's "ok" lines), not from grepping the
+# logs: a step that fails inside a retry: block (e.g. subflows/onboard.yaml) logs FAILED, and then
+# the flow passes. A flow with no "ok" line, failed or never run, fails the run.
 failed=0
-for log in "$OUT"/*.log; do
-  if grep -q FAILED "$log"; then
-    failed=1
-    echo "== $(basename "$log" .log)"
-    grep -E "FAILED|not found|Assertion is" "$log" | head -3
-  fi
+for f in "${flows[@]}"; do
+  name="$(basename "$f" .yaml)"
+  grep -Fqx "ok   $name" "$OUT/summary" && continue
+  failed=1
+  echo "== $name"
+  grep -E "FAILED|not found|Assertion is" "$OUT/$name.log" 2>/dev/null | head -3 || true
 done
 exit $failed
