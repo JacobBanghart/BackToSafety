@@ -203,19 +203,7 @@ twinui::screen! {
                 twinui::dialog::alert(&t!("common:required"), &t!("destinations:errors.nameRequired"), &t!("common:ok"));
                 return;
             }
-            let notes = if form.category == "other" { notes_with_other_label(&form.other_label, &form.notes) } else { form.notes.clone() };
-            let some = |s: &str| Some(s.to_owned()).filter(|s| !s.is_empty());
-            let base = self.editing.clone().unwrap_or_default();
-            let d = DestinationEntity {
-                name: form.name.clone(),
-                address: some(&form.address),
-                category: Some(form.category.clone()),
-                risk_level: Some(form.risk.clone()),
-                reason: some(&form.notes),
-                distance_from_home: some(&form.distance),
-                notes: some(&notes),
-                ..base
-            };
+            let d = entity_from_form(form, self.editing.clone().unwrap_or_default());
             let store = store();
             let saved = if self.editing.is_some() {
                 store.update_destination(&d)
@@ -514,6 +502,23 @@ fn place(d: &DestinationEntity) -> Place {
     }
 }
 
+/// The place the form describes, over `base` (the place being edited, or a new one). The "why"
+/// field is its reason and the notes keep an "other" place's own type.
+fn entity_from_form(form: &PlaceForm, base: DestinationEntity) -> DestinationEntity {
+    let notes = if form.category == "other" { notes_with_other_label(&form.other_label, &form.notes) } else { form.notes.clone() };
+    let some = |s: &str| Some(s.to_owned()).filter(|s| !s.is_empty());
+    DestinationEntity {
+        name: form.name.clone(),
+        address: some(&form.address),
+        category: Some(form.category.clone()),
+        risk_level: Some(form.risk.clone()),
+        reason: some(&form.reason),
+        distance_from_home: some(&form.distance),
+        notes: some(&notes),
+        ..base
+    }
+}
+
 /// An "other" place's own type, from the "[Type: …]" first line of its notes; and the rest.
 /// Sliced after the prefix, not at a byte offset: a note the user typed as "[Type:é]" or
 /// "[Type:]" must not crash the screen (P-31).
@@ -553,7 +558,27 @@ fn encode(text: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{maps_url, notes_with_other_label, parse_other_label};
+    use super::{entity_from_form, maps_url, notes_with_other_label, parse_other_label, PlaceForm};
+
+    /// The "why" field is saved as the reason, apart from the notes: it was saved from the notes,
+    /// so the detail never showed why the place matters.
+    #[test]
+    fn save_keeps_the_reason_apart_from_the_notes() {
+        let form = PlaceForm {
+            name: "Riverside Park".into(),
+            category: "water".into(),
+            risk: "high".into(),
+            reason: "Walked the river path every morning".into(),
+            notes: "Gate locks at dusk".into(),
+            ..Default::default()
+        };
+        let d = entity_from_form(&form, Default::default());
+        assert_eq!(d.reason.as_deref(), Some("Walked the river path every morning"));
+        assert_eq!(d.notes.as_deref(), Some("Gate locks at dusk"));
+
+        let blank = entity_from_form(&PlaceForm { name: "Park".into(), notes: "x".into(), ..Default::default() }, Default::default());
+        assert_eq!(blank.reason, None);
+    }
 
     /// "[Type: …]" round-trips, and notes the user typed that only look like it don't crash: a
     /// byte offset into "[Type:é" panicked, and "[Type:]" was sliced backwards.
