@@ -8,12 +8,12 @@ use serde_json::json;
 
 use crate::analytics::{self, Event};
 use crate::store;
-use twinui::t;
+use ferrotwin::t;
 
 /// Set once the user has answered the dialog about exact alarms, either way.
 const EXACT_ALARMS_ASKED: &str = "exact_alarms_asked";
 
-twinui::screen! {
+ferrotwin::screen! {
     pub struct Home {
         name: String,
         has_profile: bool,
@@ -97,7 +97,7 @@ twinui::screen! {
         /// Whether to say why alerts can come late. Also on each resume: back from the system's
         /// page without entering Home.
         fn check_exact_alarms(&mut self) {
-            self.asking_exact_alarms = !twinui::platform::debuggable() && should_ask_for_exact_alarms(self.back_on_home());
+            self.asking_exact_alarms = !ferrotwin::platform::debuggable() && should_ask_for_exact_alarms(self.back_on_home());
         }
         /// Whether Home is back from another screen: not the first Home of the process, which is
         /// what opening the app shows, where the dialog could take a frightened user's first tap.
@@ -106,7 +106,7 @@ twinui::screen! {
         }
         fn allow_exact_alarms(&mut self) {
             self.exact_alarms_answered();
-            twinui_notifications::open_exact_alarm_settings();
+            ferrotwin_notifications::open_exact_alarm_settings();
         }
         fn exact_alarms_answered(&mut self) {
             self.asking_exact_alarms = false;
@@ -183,28 +183,28 @@ twinui::screen! {
 
         fn open_contacts(&mut self) {
             analytics::screen_viewed("contacts", "home");
-            twinui::navigation::push(crate::contacts::Contacts::ROUTE);
+            ferrotwin::navigation::push(crate::contacts::Contacts::ROUTE);
         }
 
         fn open_settings(&mut self) {
             analytics::screen_viewed("settings", "home");
-            twinui::navigation::push(crate::settings::Settings::ROUTE);
+            ferrotwin::navigation::push(crate::settings::Settings::ROUTE);
         }
 
         fn open_profile(&mut self) {
             analytics::screen_viewed("profile", "home");
-            twinui::navigation::push(crate::profile::Profile::ROUTE);
+            ferrotwin::navigation::push(crate::profile::Profile::ROUTE);
         }
         fn open_emergency(&mut self) {
-            twinui::navigation::push(crate::emergency::Emergency::ROUTE);
+            ferrotwin::navigation::push(crate::emergency::Emergency::ROUTE);
         }
         fn open_places(&mut self) {
             analytics::track(Event::DestinationAddTapped, json!({ "source": "home" }));
-            twinui::navigation::push(crate::destinations::Places::ROUTE);
+            ferrotwin::navigation::push(crate::destinations::Places::ROUTE);
         }
         fn open_readout(&mut self) {
             analytics::screen_viewed("readout", "home");
-            twinui::navigation::push(crate::readout::Readout::ROUTE);
+            ferrotwin::navigation::push(crate::readout::Readout::ROUTE);
         }
         /// A readiness line opens the screen that fills it in, as its home shortcut does.
         fn open_readiness(&mut self, index: u32) {
@@ -424,8 +424,8 @@ fn readiness(
     readiness_checklist(profile.as_ref(), contacts.len(), alert_circle, *places)
         .into_iter()
         .map(|check| ReadinessLine {
-            label: twinui::i18n::format(&format!("home:readiness.items.{}", check.label_key), &[]),
-            state: twinui::i18n::format(&format!("home:readiness.{}", check.action_key), &[]),
+            label: ferrotwin::i18n::format(&format!("home:readiness.items.{}", check.label_key), &[]),
+            state: ferrotwin::i18n::format(&format!("home:readiness.{}", check.action_key), &[]),
             done: check.done,
             item: match check.item {
                 ReadinessItem::Photo => "photo",
@@ -447,8 +447,8 @@ fn readiness(
 pub(crate) fn should_ask_for_exact_alarms(back_on_home: bool) -> bool {
     let store = store();
     back_on_home
-        && twinui_notifications::exact_alarms() == Some(false)
-        && twinui_notifications::enabled()
+        && ferrotwin_notifications::exact_alarms() == Some(false)
+        && ferrotwin_notifications::enabled()
         && store.is_onboarded().unwrap_or(false)
         && store.active_emergency().ok().flatten().is_none()
         && store.setting(EXACT_ALARMS_ASKED).ok().flatten().is_none()
@@ -458,11 +458,11 @@ pub(crate) fn should_ask_for_exact_alarms(back_on_home: bool) -> bool {
 /// up; iOS), as App.kt does. Not in debuggable builds, nijii's test builds, where the system's
 /// dialog would sit over the flows.
 fn ask_for_notifications() {
-    if twinui::platform::debuggable() || !crate::away().should_ask_for_notifications().unwrap_or(false) {
+    if ferrotwin::platform::debuggable() || !crate::away().should_ask_for_notifications().unwrap_or(false) {
         return;
     }
     // on_enter: the system's dialog closing doesn't bring Home back in, so this asks once.
-    twinui_notifications::request_permission(|granted| {
+    ferrotwin_notifications::request_permission(|granted| {
         let _ = crate::away().notifications_answered(granted);
     });
 }
@@ -475,7 +475,7 @@ mod tests {
     use super::{contacts_subtitle, places_subtitle, readiness};
 
     fn catalog() {
-        twinui::i18n::install(crate::CATALOG);
+        ferrotwin::i18n::install(crate::CATALOG);
     }
 
     fn failed() -> StoreError {

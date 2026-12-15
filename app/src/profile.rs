@@ -10,7 +10,7 @@ use std::sync::{Mutex, PoisonError};
 
 use crate::analytics::{self, Event};
 use crate::store;
-use twinui::t;
+use ferrotwin::t;
 
 /// What a process the OS ended kept of the profile form (Profile::keep_edits).
 pub(crate) struct Draft {
@@ -24,7 +24,7 @@ pub(crate) struct Draft {
 /// reads back (a field renamed by an update) leaves the form as it starts.
 macro_rules! saved_form {
     ($($field:ident),*) => {
-        impl twinui::saved::Saved for ProfileForm {
+        impl ferrotwin::saved::Saved for ProfileForm {
             fn save(&self) -> String {
                 let mut fields = serde_json::Map::new();
                 $(fields.insert(stringify!($field).into(), self.$field.clone().into());)*
@@ -65,11 +65,11 @@ pub(crate) enum Kept {
 /// A pick's result, moved where nijii keeps photos by `keep` (crate::keep_photo, which gives None
 /// when the move and the copy both fail). The picker failing and the move failing are failures,
 /// as the native apps' (9ad1e92); only a cancel is silent.
-pub(crate) fn kept(photo: twinui_photos::Photo, keep: impl FnOnce(twinui_photos::Photo) -> Option<String>) -> Kept {
+pub(crate) fn kept(photo: ferrotwin_photos::Photo, keep: impl FnOnce(ferrotwin_photos::Photo) -> Option<String>) -> Kept {
     match photo {
-        twinui_photos::Photo::Cancelled => Kept::Nothing,
-        twinui_photos::Photo::Failed => Kept::Failed("PickerFailed"),
-        picked @ twinui_photos::Photo::Picked { .. } => keep(picked).map_or(Kept::Failed("IoError"), Kept::Photo),
+        ferrotwin_photos::Photo::Cancelled => Kept::Nothing,
+        ferrotwin_photos::Photo::Failed => Kept::Failed("PickerFailed"),
+        picked @ ferrotwin_photos::Photo::Picked { .. } => keep(picked).map_or(Kept::Failed("IoError"), Kept::Photo),
     }
 }
 
@@ -78,16 +78,16 @@ pub(crate) fn kept(photo: twinui_photos::Photo, keep: impl FnOnce(twinui_photos:
 /// its own (a copy across file systems is disk work). A failure reports save_failed(screen,
 /// photo) and alerts with `failed_message`, as the native PhotoPicker's onFailed.
 pub(crate) fn pick_photo(
-    source: twinui_photos::Source,
+    source: ferrotwin_photos::Source,
     screen: &'static str,
     failed_message: fn() -> String,
     then: impl FnOnce(String) + Send + 'static,
 ) {
-    let options = twinui_photos::PickOptions { max_side: Some(MAX_PHOTO_SIDE) };
-    twinui_photos::pick_with(source, options, move |photo| {
+    let options = ferrotwin_photos::PickOptions { max_side: Some(MAX_PHOTO_SIDE) };
+    ferrotwin_photos::pick_with(source, options, move |photo| {
         std::thread::spawn(move || {
             let outcome = kept(photo, crate::keep_photo);
-            twinui::task::on_main(move || match outcome {
+            ferrotwin::task::on_main(move || match outcome {
                 Kept::Photo(uri) => then(uri),
                 Kept::Nothing => {}
                 Kept::Failed(error) => {
@@ -95,7 +95,7 @@ pub(crate) fn pick_photo(
                         Event::SaveFailed,
                         nijii_core::alerts::save_failed_properties(screen, "photo", Some(error)),
                     );
-                    twinui::dialog::alert(&t!("common:error"), &failed_message(), &t!("common:ok"));
+                    ferrotwin::dialog::alert(&t!("common:error"), &failed_message(), &t!("common:ok"));
                 }
             });
         });
@@ -112,12 +112,12 @@ static PENDING_PHOTO: Mutex<Option<String>> = Mutex::new(None);
 #[cfg(test)]
 pub(crate) static PENDING_PHOTO_TEST: Mutex<()> = Mutex::new(());
 
-/// twinui-photos' on_pick_after_restart, set in the app's start.
-pub(crate) fn picked_after_restart(photo: twinui_photos::Photo) {
+/// ferrotwin-photos' on_pick_after_restart, set in the app's start.
+pub(crate) fn picked_after_restart(photo: ferrotwin_photos::Photo) {
     std::thread::spawn(move || {
         let outcome = kept(photo, crate::keep_photo);
         let onboarded = store().is_onboarded().unwrap_or(false);
-        twinui::task::on_main(move || match outcome {
+        ferrotwin::task::on_main(move || match outcome {
             Kept::Photo(uri) => {
                 *PENDING_PHOTO.lock().unwrap_or_else(PoisonError::into_inner) = Some(uri);
                 if onboarded {
@@ -132,7 +132,7 @@ pub(crate) fn picked_after_restart(photo: twinui_photos::Photo) {
                     ("onboarding_photo", t!("onboarding:photo.saveFailed"))
                 };
                 nijii_core::analytics::Analytics::track(Event::SaveFailed, nijii_core::alerts::save_failed_properties(screen, "photo", Some(error)));
-                twinui::dialog::alert(&t!("common:error"), &message, &t!("common:ok"));
+                ferrotwin::dialog::alert(&t!("common:error"), &message, &t!("common:ok"));
             }
         });
     });
@@ -148,7 +148,7 @@ pub(crate) fn take_pending_photo() -> Option<String> {
     PENDING_PHOTO.lock().unwrap_or_else(PoisonError::into_inner).take()
 }
 
-twinui::screen! {
+ferrotwin::screen! {
     pub struct Profile {
         // The edits, the mobility chosen and the open section come back after the OS ends the
         // app (#[saved], as the native form's rememberSaveable); `appeared` keeps them over the
@@ -326,7 +326,7 @@ twinui::screen! {
             self.mobility_options = MOBILITY_OPTION_KEYS
                 .iter()
                 .map(|(label, key)| MobilityChoice {
-                    words: twinui::i18n::format(&format!("profile:{key}"), &[]),
+                    words: ferrotwin::i18n::format(&format!("profile:{key}"), &[]),
                     tag: format!("profile-mobility-{}", label.to_lowercase().replace(' ', "-")),
                     chosen: self.mobility.iter().any(|m| m == label),
                 })
@@ -359,17 +359,17 @@ twinui::screen! {
         /// Back: asking first if there are edits (none to lose while failed, or saving).
         fn back(&mut self) {
             if !self.loaded || self.saving || self.edits() == self.loaded_as {
-                twinui::navigation::back();
+                ferrotwin::navigation::back();
                 return;
             }
-            twinui::dialog::confirm(
+            ferrotwin::dialog::confirm(
                 &t!("profile:unsavedChanges.title"),
                 &t!("profile:unsavedChanges.message"),
                 &t!("common:keepEditing"),
                 &t!("profile:unsavedChanges.confirmLabel"),
                 true,
                 || {
-                    twinui::navigation::back();
+                    ferrotwin::navigation::back();
                 },
             );
         }
@@ -381,7 +381,7 @@ twinui::screen! {
             let Some(write) = self.start_save() else { return };
             let photo = self.has_photo();
             let (medical, medications) = (!self.form.medical_conditions.is_empty(), !self.form.medications.is_empty());
-            twinui::task::spawn(twinui::task::blocking(move || write(&store())), move |profile: &mut Profile, saved: Result<(), StoreError>| {
+            ferrotwin::task::spawn(ferrotwin::task::blocking(move || write(&store())), move |profile: &mut Profile, saved: Result<(), StoreError>| {
                 profile.saving = false;
                 match saved {
                     Ok(()) => {
@@ -389,11 +389,11 @@ twinui::screen! {
                             "has_photo": photo, "has_medical": medical, "has_medications": medications,
                         }));
                         profile.loaded_as = profile.edits();
-                        twinui::navigation::reset(crate::home::Home::ROUTE);
+                        ferrotwin::navigation::reset(crate::home::Home::ROUTE);
                     }
                     Err(e) => {
                         analytics::save_failed("profile", "save", &e);
-                        twinui::dialog::alert(&t!("common:error"), &t!("common:saveFailed"), &t!("common:ok"));
+                        ferrotwin::dialog::alert(&t!("common:error"), &t!("common:saveFailed"), &t!("common:ok"));
                     }
                 }
             })
@@ -408,7 +408,7 @@ twinui::screen! {
             }
             let f = self.form.clone();
             if f.name.trim().is_empty() {
-                twinui::dialog::alert(&t!("common:required"), &t!("profile:errors.nameRequired"), &t!("common:ok"));
+                ferrotwin::dialog::alert(&t!("common:required"), &t!("profile:errors.nameRequired"), &t!("common:ok"));
                 return None;
             }
             self.saving = true;
@@ -419,11 +419,11 @@ twinui::screen! {
         /// The platform's date picker, at the date typed (or 1940-01-01), up to today.
         fn pick_dob(&mut self) {
             use chrono::Datelike;
-            let day = |d: chrono::NaiveDate| twinui::dialog::Day { year: d.year(), month: d.month(), day: d.day() };
+            let day = |d: chrono::NaiveDate| ferrotwin::dialog::Day { year: d.year(), month: d.month(), day: d.day() };
             let initial = nijii_core::age::parse_dob(&self.form.date_of_birth).or_else(|| chrono::NaiveDate::from_ymd_opt(1940, 1, 1));
             let Some(initial) = initial else { return };
             let latest = day(crate::today());
-            twinui::dialog::date(day(initial), Some(latest), &t!("profile:dateModal.apply"), &t!("profile:dateModal.cancel"), |picked| {
+            ferrotwin::dialog::date(day(initial), Some(latest), &t!("profile:dateModal.apply"), &t!("profile:dateModal.cancel"), |picked| {
                 if let Some(date) = chrono::NaiveDate::from_ymd_opt(picked.year, picked.month, picked.day) {
                     ProfileModel::shared().update(|p| p.form.date_of_birth = nijii_core::age::format_dob(date));
                 }
@@ -459,15 +459,15 @@ twinui::screen! {
 
         fn take_photo(&mut self) {
             analytics::event(Event::ProfilePhotoTaken);
-            Self::pick(twinui_photos::Source::Camera);
+            Self::pick(ferrotwin_photos::Source::Camera);
         }
         fn choose_photo(&mut self) {
             analytics::event(Event::ProfilePhotoChosen);
-            Self::pick(twinui_photos::Source::Library);
+            Self::pick(ferrotwin_photos::Source::Library);
         }
         /// The picked photo goes into the form, as an edit; Save keeps it. One that failed leaves
         /// the form's photo as it was.
-        fn pick(source: twinui_photos::Source) {
+        fn pick(source: ferrotwin_photos::Source) {
             pick_photo(source, "profile", || t!("profile:errors.photoSaveFailed"), |uri| {
                 ProfileModel::shared().update(|profile| {
                     if profile.loaded {
@@ -745,12 +745,12 @@ mod tests {
     use nijii_core::Store;
 
     use super::{kept, Kept, Profile, ProfileForm, PENDING_PHOTO};
-    use twinui::saved::Saved;
+    use ferrotwin::saved::Saved;
     use crate::components::says;
 
     /// A stored profile with what an empty form saved over it would lose.
     fn stored() -> Store {
-        twinui::i18n::install(crate::CATALOG);
+        ferrotwin::i18n::install(crate::CATALOG);
         let store = Store::open_in_memory().unwrap();
         store
             .save_profile(|p| ProfileEntity {
@@ -850,7 +850,7 @@ mod tests {
     /// No profile yet is a form to fill in, not a failure.
     #[test]
     fn no_profile_yet_is_an_empty_form() {
-        twinui::i18n::install(crate::CATALOG);
+        ferrotwin::i18n::install(crate::CATALOG);
         let mut profile = Profile::default();
         profile.load(Ok(None));
         assert!(profile.loaded && !profile.load_failed && profile.can_save());
@@ -883,7 +883,7 @@ mod tests {
     /// failures the screen shows, each with its own error type.
     #[test]
     fn photo_failures_are_said() {
-        use twinui_photos::Photo;
+        use ferrotwin_photos::Photo;
         let picked = || Photo::Picked { path: "/tmp/cropped.jpg".into() };
         assert_eq!(kept(Photo::Cancelled, |_| panic!("nothing to keep")), Kept::Nothing);
         assert_eq!(kept(Photo::Failed, |_| panic!("nothing to keep")), Kept::Failed("PickerFailed"));

@@ -7,7 +7,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-"$ROOT/app/scripts/twinui" build ios >&2
+"$ROOT/app/scripts/ferrotwin" build ios >&2
 # xcodebuild puts it in Xcode's DerivedData (the generated project is named after the crate);
 # the newest one is this build's.
 app="$(find "$HOME/Library/Developer/Xcode/DerivedData" -mindepth 5 -maxdepth 5 -type d \

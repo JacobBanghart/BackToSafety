@@ -1,4 +1,4 @@
-# nijii's design tokens (nijii-app spec/design-tokens.json, rust-port), as twinui tokens.
+# nijii's design tokens (nijii-app spec/design-tokens.json, rust-port), as ferrotwin tokens.
 
 [spacing]
 xxs = 2
@@ -37,7 +37,7 @@ amber = { 400 = "#FBBF24", 500 = "#F59E0B", 700 = "#B45309" }
 day = { input_placeholder = "#555555", tertiary_container = "#FDE9B0", on_tertiary_container = "#3D2A00" }
 night = { background = "#121212", card = "#262626", surface = "#2A2A2A", border = "#424242", divider = "#2E2E2E", text_secondary = "#C8C8C8", text_on_primary = "#2A1A52", primary_light = "#3A2D5C", icon_container = "#524585", timer = "#3A2D5C", input_background = "#1F1F1F", input_placeholder = "#B3B3B3", tertiary_container = "#6B4A00", on_tertiary_container = "#FFE3A1" }
 
-# Roles: what each color is for. twinui's core roles first (a Card's fill and edge, Text's color,
+# Roles: what each color is for. ferrotwin's core roles first (a Card's fill and edge, Text's color,
 # Material's color scheme and iOS's tint are made from them), then nijii's own. Each is the design
 # token the hand-written apps use for the same thing (android ui/AppTheme.kt AppColors, and its
 # Material scheme); the comment names the token where the role's name doesn't.
@@ -172,7 +172,7 @@ info = { size = 14, line = 22 }
 field = { size = 16, line = 20 }
 # The countdowns are already display size, so they don't grow with the user's text size, as in the
 # hand-written apps: at large text the emergency's 56 pushed the checklist below the fold, and
-# home's broke "left" mid-word. twinui refuses max_scale = 1 (a style can't turn scaling off), so
+# home's broke "left" mid-word. ferrotwin refuses max_scale = 1 (a style can't turn scaling off), so
 # they take the least it allows. P-42.
 countdown = { size = 56, line = 64, weight = "bold", tracking = 2, max_scale = 1.01 }
 countdown_small = { size = 32, line = 40, weight = "bold", tracking = -0.5, max_scale = 1.01 }
@@ -197,8 +197,8 @@ radius = "radius_md"
 padding_x = "md"
 
 # What an element gets when the view doesn't say. A Card is already the surface color with the
-# border color around it (twinui's roles); nijii's are at radius lg. Its columns stack flush.
-# Its text is body, the `text` role (also twinui's).
+# border color around it (ferrotwin's roles); nijii's are at radius lg. Its columns stack flush.
+# Its text is body, the `text` role (also ferrotwin's).
 [look.card]
 radius = "radius_lg"
 

@@ -7,13 +7,13 @@ use serde_json::json;
 
 use crate::analytics::{self, Event};
 use crate::store;
-use twinui::t;
+use ferrotwin::t;
 
 /// Quick taps on the version that unlock developer mode, each within this long of the last.
 const TAPS_TO_UNLOCK: i32 = 7;
 const TAP_WINDOW_MS: i64 = 1000;
 
-twinui::screen! {
+ferrotwin::screen! {
     pub struct Settings {
         theme: String,
         device_id: String,
@@ -30,19 +30,19 @@ twinui::screen! {
             let store = store();
             self.theme = store.setting(Store::THEME_PREFERENCE).ok().flatten().unwrap_or_else(|| "system".into());
             self.device_id = store.device_id().unwrap_or_else(|_| "—".into());
-            self.language = twinui::i18n::language();
+            self.language = ferrotwin::i18n::language();
         }
 
         /// Each time Settings shows, so coming back from the system's page is enough.
         fn check_exact_alarms(&mut self) {
-            self.exact_alarms_off = twinui_notifications::exact_alarms() == Some(false);
+            self.exact_alarms_off = ferrotwin_notifications::exact_alarms() == Some(false);
         }
         fn allow_exact_alarms(&mut self) {
-            twinui_notifications::open_exact_alarm_settings();
+            ferrotwin_notifications::open_exact_alarm_settings();
         }
 
         fn back(&mut self) {
-            twinui::navigation::back();
+            ferrotwin::navigation::back();
         }
 
         fn choose_system(&mut self) { self.choose("system"); }
@@ -61,7 +61,7 @@ twinui::screen! {
             if self.deleting {
                 return;
             }
-            twinui::dialog::confirm(
+            ferrotwin::dialog::confirm(
                 &t!("settings:deleteAccountModal.title"),
                 &t!("settings:deleteAccountModal.message"),
                 &t!("settings:deleteAccountModal.cancel"),
@@ -85,11 +85,11 @@ twinui::screen! {
                     // The deleted device ID is no longer who this is: what follows starts from
                     // a fresh anonymous identity (after the queue, this event included, is sent).
                     nijii_core::analytics::Analytics::reset();
-                    twinui::navigation::reset(crate::onboarding::Welcome::ROUTE);
+                    ferrotwin::navigation::reset(crate::onboarding::Welcome::ROUTE);
                 }
                 Err(e) => {
                     analytics::save_failed("settings", "delete_account", &e);
-                    twinui::dialog::alert(&t!("common:error"), &t!("settings:deleteAccountError"), &t!("common:ok"));
+                    ferrotwin::dialog::alert(&t!("common:error"), &t!("settings:deleteAccountError"), &t!("common:ok"));
                 }
             }
         }
@@ -99,8 +99,8 @@ twinui::screen! {
 
         /// Copies the ID and says so.
         fn copy_device_id(&mut self) {
-            if self.device_id != "—" && twinui::clipboard::copy(&self.device_id) {
-                twinui::dialog::alert(&t!("common:copied"), &t!("settings:deviceIdCopied"), &t!("common:ok"));
+            if self.device_id != "—" && ferrotwin::clipboard::copy(&self.device_id) {
+                ferrotwin::dialog::alert(&t!("common:copied"), &t!("settings:deviceIdCopied"), &t!("common:ok"));
             }
         }
 
@@ -112,7 +112,7 @@ twinui::screen! {
             if self.version_taps >= TAPS_TO_UNLOCK && !self.dev_mode {
                 self.dev_mode = true;
                 analytics::event(Event::SettingsDevModeUnlocked);
-                twinui::dialog::alert(&t!("settings:devModeAlert.title"), &t!("settings:devModeAlert.message"), &t!("common:ok"));
+                ferrotwin::dialog::alert(&t!("settings:devModeAlert.title"), &t!("settings:devModeAlert.message"), &t!("common:ok"));
             }
         }
 
@@ -122,7 +122,7 @@ twinui::screen! {
             analytics::track(Event::SettingsLanguageChanged, json!({ "language": language }));
             // The OS's per-app language where there is one (Android 13 and up): its Settings
             // show it, and it lasts.
-            twinui::i18n::set_language(Some(language));
+            ferrotwin::i18n::set_language(Some(language));
             self.language = language.into();
         }
 
@@ -145,7 +145,7 @@ twinui::screen! {
             if cfg!(target_os = "ios") { t!("settings:sections.about.platformIos") } else { t!("settings:sections.about.platformAndroid") }
         }
         fn theme_words(&self) -> String {
-            if twinui::platform::dark_mode() { t!("settings:themeOptions.dark") } else { t!("settings:themeOptions.light") }
+            if ferrotwin::platform::dark_mode() { t!("settings:themeOptions.dark") } else { t!("settings:themeOptions.light") }
         }
         fn schema(&self) -> String {
             nijii_core::store::DATABASE_VERSION.to_string()
@@ -199,7 +199,7 @@ twinui::screen! {
                              heading: t("settings:sections.appearance.title"),
                              words: t("settings:sections.appearance.description"), margin_bottom: 28) {
                     Row(gap: md) {
-                        // twinui maps no phone outline (native: iphone); a gear says "the device's
+                        // ferrotwin maps no phone outline (native: iphone); a gear says "the device's
                         // setting" until it does.
                         ThemeOption(symbol: "gearshape", name: t("settings:themeOptions.system"), tag: "settings-theme-system",
                                     chosen: theme == "system", tap: choose_system)
@@ -229,7 +229,7 @@ twinui::screen! {
                 }
                 Card(padding: 17, margin_bottom: 28) {
                     Text(t("settings:sections.about.title"), style: subtitle, color: text)
-                    // The app's label (twinui.toml `name`, the same key).
+                    // The app's label (ferrotwin.toml `name`, the same key).
                     ListItem(heading: t("settings:sections.about.app"), value: t("home:appTitle"))
                     // The last row: no rule under it.
                     Column(action: version_tapped, id: "settings-version", padding_y: sm, fill: true) {
@@ -278,9 +278,9 @@ twinui::screen! {
 
 /// The version and build the OS has for the installed app (what the stores and the release
 /// workflow's stamp made it); before the runtime says (host tests), the ones built in from
-/// twinui.toml.
+/// ferrotwin.toml.
 fn installed_version() -> String {
-    let (version, build) = (twinui::platform::app_version(), twinui::platform::app_build());
+    let (version, build) = (ferrotwin::platform::app_version(), ferrotwin::platform::app_build());
     if version.is_empty() {
         version_label(env!("NIJII_APP_VERSION"), env!("NIJII_APP_BUILD"))
     } else {
@@ -331,8 +331,8 @@ mod tests {
         // Spanish for a moment: no test reading English runs meanwhile.
         let _switching = crate::TEST_LANGUAGE.write().unwrap_or_else(std::sync::PoisonError::into_inner);
         // A debuggable build offers every locale of the catalog.
-        twinui::platform::platform_started(std::env::temp_dir().display().to_string(), "en-US".into(), false, 0, true);
-        twinui::i18n::install(crate::CATALOG);
+        ferrotwin::platform::platform_started(std::env::temp_dir().display().to_string(), "en-US".into(), false, 0, true);
+        ferrotwin::i18n::install(crate::CATALOG);
         let settings = SettingsModel::shared();
         let contacts = ContactsModel::shared();
         let store = Arc::new(Store::default());
@@ -342,7 +342,7 @@ mod tests {
         contacts.observe(told.clone());
 
         settings.choose_spanish();
-        assert_eq!(twinui::i18n::language(), "es");
+        assert_eq!(ferrotwin::i18n::language(), "es");
         let contacts_told = told.0.lock().unwrap().clone();
         assert_eq!(contacts_told.len(), 1, "{contacts_told:?}");
         assert!(contacts_told[0].contains(&"t_common_n_contacts".to_string()), "{contacts_told:?}");
@@ -351,14 +351,14 @@ mod tests {
         assert!(settings_told[0].contains(&"language_is_es".to_string()), "{settings_told:?}");
 
         settings.choose_english();
-        assert_eq!(twinui::i18n::language(), "en");
+        assert_eq!(ferrotwin::i18n::language(), "en");
     }
 
-    /// Settings shows the version and build twinui.toml has, which the CLI builds into the app
+    /// Settings shows the version and build ferrotwin.toml has, which the CLI builds into the app
     /// and the release workflows stamp: not a number of its own.
     #[test]
     fn the_version_shown_is_the_one_built() {
-        let manifest: toml::Table = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/twinui.toml")).unwrap().parse().unwrap();
+        let manifest: toml::Table = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/ferrotwin.toml")).unwrap().parse().unwrap();
         let app = manifest["app"].as_table().unwrap();
         let built = format!("{} ({})", app["version"].as_str().unwrap(), app["build"].as_integer().unwrap());
         assert_eq!(version_label(env!("NIJII_APP_VERSION"), env!("NIJII_APP_BUILD")), built);
@@ -370,9 +370,9 @@ mod tests {
     /// library was compiled with.
     #[test]
     fn the_version_shown_is_the_installed_one() {
-        twinui::platform::platform_app("2.0.0".into(), "70".into());
+        ferrotwin::platform::platform_app("2.0.0".into(), "70".into());
         let shown = installed_version();
-        twinui::platform::platform_app(String::new(), String::new());
+        ferrotwin::platform::platform_app(String::new(), String::new());
         assert_eq!(shown, "2.0.0 (70)");
     }
 }

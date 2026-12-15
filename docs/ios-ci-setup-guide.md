@@ -145,9 +145,9 @@ and add each of these:
 ### Team ID
 
 The workflow reads your 10-character Apple Team ID from the `IOS_TEAM_ID` secret
-(**developer.apple.com → Account → Membership details**) and passes it to the twinui CLI
-(`TWINUI_IOS_TEAM`), with the profile in `app/twinui.toml`'s `[ios]` section, written for the run.
-`app/scripts/twinui build ios --archive` signs the app target with them and exports the IPA.
+(**developer.apple.com → Account → Membership details**) and passes it to the ferrotwin CLI
+(`FERROTWIN_IOS_TEAM`), with the profile in `app/ferrotwin.toml`'s `[ios]` section, written for the run.
+`app/scripts/ferrotwin build ios --archive` signs the app target with them and exports the IPA.
 
 ### Where it runs
 

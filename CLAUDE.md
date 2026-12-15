@@ -1,7 +1,7 @@
 # nijii-app (Back to Safety)
 
 One app on one Rust core: `app/` is every screen as a Rust `screen!` on
-[twinui](https://github.com/JacobBanghart/twinui), whose CLI generates the Jetpack Compose
+[ferrotwin](https://github.com/JacobBanghart/ferrotwin), whose CLI generates the Jetpack Compose
 (Android) and SwiftUI (iOS) projects, on `core/`. See `docs/ARCHITECTURE.md`, and
 `docs/decisions/rust-core.md` for why the core is Rust. The hand-written native apps it replaced
 (`android/`, `ios/`) were removed after d494e28; comments citing their files point there.
@@ -22,23 +22,23 @@ What the app is held to lives in `spec/`:
 ## Before pushing
 
 `mise run check` (contracts, the core's and the app's tests, analytics parity),
-`app/scripts/check` (also twinui doctor and the generated code against `app/golden/`) and
+`app/scripts/check` (also ferrotwin doctor and the generated code against `app/golden/`) and
 `mise run lint` (actionlint). CI runs these and builds the app for Android and the iOS
-simulator. A change to what the CLI generates (a screen, the theme, a twinui bump) shows up in
+simulator. A change to what the CLI generates (a screen, the theme, a ferrotwin bump) shows up in
 `app/golden/`: read the diff, then `BLESS=1 app/scripts/golden` in the same commit.
 
 ## The app
 
 `app/` is its own Cargo workspace (README.md, "The app"). Run the CLI through
-`app/scripts/twinui` (the CLI of the pinned twinui commit), and don't edit what it generates
+`app/scripts/ferrotwin` (the CLI of the pinned ferrotwin commit), and don't edit what it generates
 (`app/target/`). Its builds stay in `app/target`, not the shared CARGO_TARGET_DIR. The Maestro
 flows run against it with `app/scripts/flows`; all 14 pass before a merge that touches a screen.
 
 ## The Rust core
 
 - The core stays platform-free. What only a platform can do comes in through traits the app
-  implements: `AlertScheduler` (`Notifier` in `app/src/lib.rs`, on twinui-notifications'
-  alarms), the analytics sink (`app/src/analytics.rs`, on twinui-posthog) and the photo cleaner
+  implements: `AlertScheduler` (`Notifier` in `app/src/lib.rs`, on ferrotwin-notifications'
+  alarms), the analytics sink (`app/src/analytics.rs`, on ferrotwin-posthog) and the photo cleaner
   (`clean_photos`, the profile photo files).
 - Screens call the core as a Rust crate. A rule, format or calculation the screens need goes in
   the core, with a vector or test there, not into a screen.
@@ -74,7 +74,7 @@ This app is used in an emergency, so a failure path matters as much as the happy
 rule below comes from a defect this codebase shipped or nearly shipped (review of 2026-10-11),
 first in the native apps; they hold the same in the Rust screens.
 
-- **Lifetimes.** Before you start work off the UI thread (`twinui::task::spawn`, a thread),
+- **Lifetimes.** Before you start work off the UI thread (`ferrotwin::task::spawn`, a thread),
   decide who owns it and who waits for it. A write the user is leaving after runs detached
   (`.detach()`, as Profile's save does) or completes before navigating; a task tied to a
   screen that's left is cut off halfway.
@@ -95,7 +95,7 @@ first in the native apps; they hold the same in the Rust screens.
   - An effect that persists state must not run again after that state was cleared. When an
     emergency ends, nothing saves it again.
   - Nothing that does disk work or decodes images runs on the UI thread: use
-    `twinui::task::spawn(twinui::task::blocking(…), …)` and come back with the result.
+    `ferrotwin::task::spawn(ferrotwin::task::blocking(…), …)` and come back with the result.
 - **Types, not strings, across a boundary.**
   - Build URIs and dial strings with the helpers that encode them (`dial_string` for phone
     numbers), never by concatenating strings.

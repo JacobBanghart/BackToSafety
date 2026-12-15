@@ -8,7 +8,7 @@
 
 use nijii_core::clock::AppClock;
 use nijii_core::emergency::{self, ActiveEmergency, CountdownAlert};
-use twinui_haptics::Haptic;
+use ferrotwin_haptics::Haptic;
 use serde_json::json;
 
 use nijii_core::alerts::{alerts_to_schedule, emergency_911_called_properties, emergency_ended_properties, sms_result_properties, DialTarget, SmsResult};
@@ -19,7 +19,7 @@ use nijii_core::store::StoreError;
 
 use crate::analytics::{self, Event};
 use crate::{away, local_time, store, translator};
-use twinui::t;
+use ferrotwin::t;
 
 const SEARCH_WINDOW_SECONDS: i64 = 15 * 60;
 /// The running search's own channel: silent, unlike the alerts'. The hand-written app's id
@@ -35,7 +35,7 @@ const CATCH_UP_EXPIRED: &str = "catchup-expired";
 const NO_CONTACTS: &str = "no-contacts";
 const SMS_ERROR: &str = "sms-error";
 
-twinui::screen! {
+ferrotwin::screen! {
     pub struct Emergency {
         active: Option<ActiveEmergency>,
         steps: Vec<Step>,
@@ -100,7 +100,7 @@ twinui::screen! {
                     if let Err(e) = store.save_active_emergency(&new) {
                         self.save_failed(&e);
                     }
-                    twinui_haptics::play(Haptic::Warning);
+                    ferrotwin_haptics::play(Haptic::Warning);
                     new
                 }
             };
@@ -120,7 +120,7 @@ twinui::screen! {
             self.rebuild_steps();
             // Opened on a search whose time is already up.
             if loaded && self.remaining(AppClock::now_ms()) <= 0 {
-                twinui_haptics::play(Haptic::Error);
+                ferrotwin_haptics::play(Haptic::Error);
             }
         }
 
@@ -240,7 +240,7 @@ twinui::screen! {
             analytics::save_failed("emergency", "save", error);
             if !self.save_failing {
                 self.save_failing = true;
-                twinui::dialog::alert(&t!("common:error"), &t!("common:saveFailed"), &t!("common:ok"));
+                ferrotwin::dialog::alert(&t!("common:error"), &t!("common:saveFailed"), &t!("common:ok"));
             }
         }
 
@@ -251,7 +251,7 @@ twinui::screen! {
             }
             let Some(id) = self.steps.get(index as usize).map(|s| s.id.clone()) else { return };
             // Felt as well as seen, as in the native apps.
-            twinui_haptics::play(Haptic::Tap);
+            ferrotwin_haptics::play(Haptic::Tap);
             if let Some(active) = self.active.as_mut() {
                 if let Some(at) = active.checked_steps.iter().position(|c| *c == id) {
                     active.checked_steps.remove(at);
@@ -318,7 +318,7 @@ twinui::screen! {
             if self.active.is_none() {
                 return;
             }
-            twinui_haptics::play(Haptic::Tap);
+            ferrotwin_haptics::play(Haptic::Tap);
             // Only a call that was placed counts: a phone with no dialer (an iPad) says so and
             // records nothing as called (57e88e5).
             analytics::dial_then(&t!("common:emergencyNumber"), DialTarget::Emergency, "emergency", || {
@@ -340,7 +340,7 @@ twinui::screen! {
 
         fn readout(&mut self) {
             analytics::screen_viewed("readout", "emergency");
-            twinui::navigation::push(crate::readout::Readout::ROUTE);
+            ferrotwin::navigation::push(crate::readout::Readout::ROUTE);
         }
 
         /// A text to the alert circle, through the phone's messages app.
@@ -356,8 +356,8 @@ twinui::screen! {
             let to: Vec<&str> = recipients.iter().map(String::as_str).collect();
             // iOS's message sheet says whether it went; Android's messages app doesn't.
             let count = to.len();
-            twinui_links::compose_text(&to, &message, move |result| {
-                use twinui_links::TextResult;
+            ferrotwin_links::compose_text(&to, &message, move |result| {
+                use ferrotwin_links::TextResult;
                 let sms = match result {
                     TextResult::Sent => SmsResult::Sent,
                     TextResult::Cancelled => SmsResult::Cancelled,
@@ -379,7 +379,7 @@ twinui::screen! {
         /// to leave running.
         fn ask_to_leave(&mut self) {
             if self.load_failed {
-                twinui::navigation::back();
+                ferrotwin::navigation::back();
             } else if self.modal.is_empty() {
                 self.check_notifications();
                 self.modal = LEAVE.into();
@@ -392,7 +392,7 @@ twinui::screen! {
             let found = self.modal == FOUND;
             self.modal.clear();
             if found {
-                twinui::navigation::back();
+                ferrotwin::navigation::back();
             }
         }
 
@@ -403,7 +403,7 @@ twinui::screen! {
             }
             analytics::event(Event::EmergencyLeave);
             self.modal.clear();
-            twinui::navigation::back();
+            ferrotwin::navigation::back();
         }
 
         fn end(&mut self) {
@@ -414,20 +414,20 @@ twinui::screen! {
             self.modal.clear();
             self.record(None, true);
             self.finish();
-            twinui::navigation::back();
+            ferrotwin::navigation::back();
         }
 
         /// Whether the countdown's alerts can't reach the phone while away. Not in debuggable
         /// builds, which never ask for the permission (as the hand-written app's test builds),
         /// so their screens match the goldens.
         fn check_notifications(&mut self) {
-            self.notifications_off = !twinui::platform::debuggable() && !twinui_notifications::enabled();
+            self.notifications_off = !ferrotwin::platform::debuggable() && !ferrotwin_notifications::enabled();
         }
 
         /// The app's notification settings. Coming back shows the screen again, which checks
         /// them anew. Nothing to say if they can't open (the native apps say nothing either).
         fn notification_settings(&mut self) {
-            twinui_notifications::open_settings();
+            ferrotwin_notifications::open_settings();
         }
 
         fn expired(&self) -> bool {
@@ -724,17 +724,17 @@ twinui::screen! {
 pub(crate) fn show_countdown(active: &ActiveEmergency) {
     let Some(started) = active.started_at_ms() else { return };
     let left_ms = started + SEARCH_WINDOW_SECONDS * 1000 - AppClock::now_ms();
-    twinui_notifications::show_ongoing(ongoing(left_ms));
+    ferrotwin_notifications::show_ongoing(ongoing(left_ms));
 }
 
 /// The ongoing notification, in the hand-written app's words (CountdownService): they name the
 /// emergency number, and a phone updated from it shows the same.
-fn ongoing(left_ms: i64) -> twinui_notifications::Ongoing {
-    twinui_notifications::Ongoing {
+fn ongoing(left_ms: i64) -> ferrotwin_notifications::Ongoing {
+    ferrotwin_notifications::Ongoing {
         channel: ONGOING_CHANNEL.into(),
         title: t!("emergency:ongoing.title"),
         body: t!("emergency:ongoing.body"),
-        ends_at_ms: Some(twinui_notifications::now_ms() + left_ms),
+        ends_at_ms: Some(ferrotwin_notifications::now_ms() + left_ms),
         ended_title: t!("emergency:ongoing.expiredTitle"),
         ended_body: t!("emergency:ongoing.expiredBody"),
     }
@@ -773,13 +773,13 @@ pub(crate) fn resume(active: &ActiveEmergency) {
 /// The search is over: nothing more goes off, and the countdown comes down.
 pub(crate) fn search_over() {
     let _ = away().ended();
-    twinui_notifications::hide_ongoing();
+    ferrotwin_notifications::hide_ongoing();
 }
 
 /// A countdown alert's vibration, as nijii's: a short double buzz for the warning, a long one
 /// when time's up.
 fn buzz(alert: CountdownAlert) {
-    twinui_haptics::play(match alert {
+    ferrotwin_haptics::play(match alert {
         CountdownAlert::Warning => Haptic::Warning,
         CountdownAlert::Expired => Haptic::Alarm,
     });
@@ -814,8 +814,8 @@ mod tests {
     use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
     use crate::home::{should_ask_for_exact_alarms, HomeModel};
-    use twinui_links::{LinksPlatform, TextResult};
-    use twinui_notifications::{Alert, Channel, NotificationsPlatform, Ongoing};
+    use ferrotwin_links::{LinksPlatform, TextResult};
+    use ferrotwin_notifications::{Alert, Channel, NotificationsPlatform, Ongoing};
 
     /// What the app asked the phone for.
     struct Phone {
@@ -839,16 +839,16 @@ mod tests {
         /// Calls to open_settings.
         settings_pages: AtomicUsize,
         /// What cancel_legacy was given.
-        legacy: Mutex<Vec<twinui_notifications::LegacyIds>>,
+        legacy: Mutex<Vec<ferrotwin_notifications::LegacyIds>>,
     }
 
     impl LinksPlatform for Phone {
         fn open_url(&self, id: u64, url: String) {
             self.opened.lock().unwrap().push(url);
-            twinui_links::links_open_finished(id, self.dials.load(Ordering::SeqCst));
+            ferrotwin_links::links_open_finished(id, self.dials.load(Ordering::SeqCst));
         }
         fn compose_text(&self, _: Vec<String>, _: String) {
-            twinui_links::links_text_finished(*self.text.lock().unwrap());
+            ferrotwin_links::links_text_finished(*self.text.lock().unwrap());
         }
     }
 
@@ -889,14 +889,14 @@ mod tests {
             self.settings_pages.fetch_add(1, Ordering::SeqCst);
             true
         }
-        fn cancel_legacy(&self, ids: twinui_notifications::LegacyIds) {
+        fn cancel_legacy(&self, ids: ferrotwin_notifications::LegacyIds) {
             self.legacy.lock().unwrap().push(ids);
         }
         fn delete_channel(&self, _: String) {}
         fn watch_extras(&self, _: Vec<String>) {}
     }
 
-    impl twinui_haptics::HapticsPlatform for Phone {
+    impl ferrotwin_haptics::HapticsPlatform for Phone {
         fn play(&self, haptic: Haptic) {
             self.haptics.lock().unwrap().push(haptic);
         }
@@ -917,7 +917,7 @@ mod tests {
         let phone = PHONE
             .get_or_init(|| {
                 let dir = std::env::temp_dir().join(format!("nijii-countdown-{}", std::process::id()));
-                twinui::platform::platform_started(dir.to_string_lossy().into(), "en-US".into(), false, 0, true);
+                ferrotwin::platform::platform_started(dir.to_string_lossy().into(), "en-US".into(), false, 0, true);
                 let phone = Arc::new(Phone {
                     alerts: Mutex::default(),
                     ongoing: Mutex::default(),
@@ -932,9 +932,9 @@ mod tests {
                     settings_pages: AtomicUsize::new(0),
                     legacy: Mutex::default(),
                 });
-                twinui_notifications::install_notifications_platform(phone.clone());
-                twinui_links::install_links_platform(phone.clone());
-                twinui_haptics::install_haptics_platform(phone.clone());
+                ferrotwin_notifications::install_notifications_platform(phone.clone());
+                ferrotwin_links::install_links_platform(phone.clone());
+                ferrotwin_haptics::install_haptics_platform(phone.clone());
                 crate::start();
                 phone
             })
@@ -944,7 +944,7 @@ mod tests {
         let _ = store().clear_active_emergency();
         let _ = away().ended();
         EmergencyModel::shared().update(|m| m.active = None);
-        twinui::navigation::reset(crate::home::Home::ROUTE);
+        ferrotwin::navigation::reset(crate::home::Home::ROUTE);
         phone.alerts.lock().unwrap().clear();
         *phone.ongoing.lock().unwrap() = None;
         phone.dials.store(true, Ordering::SeqCst);
@@ -1119,7 +1119,7 @@ mod tests {
         // The hand-written app's words (CountdownService), which name the emergency number.
         assert_eq!((ongoing.title.as_str(), ongoing.body.as_str()), ("Emergency In Progress", "Keep searching. If they're not found when the timer ends, call 911."));
         assert_eq!(ongoing.ended_title, "Time to Call 911");
-        let left = ongoing.ends_at_ms.unwrap() - twinui_notifications::now_ms();
+        let left = ongoing.ends_at_ms.unwrap() - ferrotwin_notifications::now_ms();
         assert!((14 * 60_000..=15 * 60_000 + 1000).contains(&left), "{left} ms left");
 
         // Back again: still the same search, still the same end.
@@ -1299,8 +1299,8 @@ mod tests {
         let log = log.lock().unwrap().clone();
         let deleted = log.iter().position(|e| e == "settings_account_deleted").expect("account_deleted reported");
         assert_eq!(log[deleted + 1..deleted + 3], ["flush", "reset"], "sent, then forgotten, before anything else");
-        Analytics::set_flusher(twinui_posthog::flush);
-        Analytics::set_resetter(twinui_posthog::reset);
+        Analytics::set_flusher(ferrotwin_posthog::flush);
+        Analytics::set_resetter(ferrotwin_posthog::reset);
     }
 
     /// Onboarding's models are the process's: after Delete Account, onboarding starts again with
@@ -1340,11 +1340,11 @@ mod tests {
         });
         let model = open_search();
         model.update(|m| m.call());
-        twinui::task::settle();
+        ferrotwin::task::settle();
         assert_eq!(FAILED.load(Ordering::SeqCst), 0);
         app.phone.dials.store(false, Ordering::SeqCst);
         model.update(|m| m.call());
-        twinui::task::settle();
+        ferrotwin::task::settle();
         assert_eq!(FAILED.load(Ordering::SeqCst), 1);
         nijii_core::analytics::Analytics::clear_sink();
     }
@@ -1359,7 +1359,7 @@ mod tests {
             *app.phone.text.lock().unwrap() = result;
             model.update(|m| m.modal.clear());
             model.update(|m| m.alert_circle());
-            twinui::task::settle();
+            ferrotwin::task::settle();
             assert_eq!(model.with_state(|m| m.modal.clone()), shown, "{result:?}");
         }
     }
@@ -1369,13 +1369,13 @@ mod tests {
     fn a_tapped_alert_opens_the_search() {
         let _app = app();
         onboarded_and_unasked();
-        twinui_notifications::notification_opened(2);
-        twinui::task::settle();
-        assert_eq!(twinui::navigation::current().as_deref(), Some(crate::home::Home::ROUTE), "no search to open");
+        ferrotwin_notifications::notification_opened(2);
+        ferrotwin::task::settle();
+        assert_eq!(ferrotwin::navigation::current().as_deref(), Some(crate::home::Home::ROUTE), "no search to open");
         open_search();
-        twinui_notifications::notification_opened(2);
-        twinui::task::settle();
-        assert_eq!(twinui::navigation::current().as_deref(), Some(Emergency::ROUTE));
+        ferrotwin_notifications::notification_opened(2);
+        ferrotwin::task::settle();
+        assert_eq!(ferrotwin::navigation::current().as_deref(), Some(Emergency::ROUTE));
     }
 
     /// The hand-written app's countdown alerts don't outlive the update: launch takes them down,
@@ -1383,7 +1383,7 @@ mod tests {
     #[test]
     fn launch_takes_down_the_hand_written_apps_alerts() {
         let app = app();
-        let ids = twinui_notifications::LegacyIds { android: vec![99, 100, 101], ios: vec!["countdown-warning".into(), "countdown-expired".into()] };
+        let ids = ferrotwin_notifications::LegacyIds { android: vec![99, 100, 101], ios: vec!["countdown-warning".into(), "countdown-expired".into()] };
         let legacy = app.phone.legacy.lock().unwrap().clone();
         // Other tests launch again (a restart); each launch takes down the same ones.
         assert!(!legacy.is_empty() && legacy.iter().all(|l| *l == ids), "{legacy:?}");
@@ -1395,15 +1395,15 @@ mod tests {
     fn a_tapped_hand_written_alert_opens_the_search() {
         let _app = app();
         onboarded_and_unasked();
-        let tap = || twinui_notifications::LegacyTap { identifier: Some("countdown-expired".into()), extras: Default::default() };
-        twinui_notifications::notification_legacy_opened(tap());
-        twinui::task::settle();
-        assert_eq!(twinui::navigation::current().as_deref(), Some(crate::home::Home::ROUTE), "no search to open");
+        let tap = || ferrotwin_notifications::LegacyTap { identifier: Some("countdown-expired".into()), extras: Default::default() };
+        ferrotwin_notifications::notification_legacy_opened(tap());
+        ferrotwin::task::settle();
+        assert_eq!(ferrotwin::navigation::current().as_deref(), Some(crate::home::Home::ROUTE), "no search to open");
         open_search();
-        twinui::navigation::reset(crate::home::Home::ROUTE);
-        twinui_notifications::notification_legacy_opened(tap());
-        twinui::task::settle();
-        assert_eq!(twinui::navigation::current().as_deref(), Some(Emergency::ROUTE));
+        ferrotwin::navigation::reset(crate::home::Home::ROUTE);
+        ferrotwin_notifications::notification_legacy_opened(tap());
+        ferrotwin::task::settle();
+        assert_eq!(ferrotwin::navigation::current().as_deref(), Some(Emergency::ROUTE));
     }
 
     /// Events by name, while a test runs: the sink is the process's.
@@ -1496,14 +1496,14 @@ mod tests {
     #[test]
     fn back_from_a_failed_load_leaves_without_asking() {
         let _app = app();
-        twinui::navigation::push(Emergency::ROUTE);
+        ferrotwin::navigation::push(Emergency::ROUTE);
         let model = {
             let _broken = BrokenSettings::now();
             open_search()
         };
         model.update(|m| m.ask_to_leave());
         assert_eq!(model.with_state(|m| m.modal.clone()), "");
-        assert_eq!(twinui::navigation::current().as_deref(), Some(crate::home::Home::ROUTE));
+        assert_eq!(ferrotwin::navigation::current().as_deref(), Some(crate::home::Home::ROUTE));
     }
 
     /// "911 called", its step and the incident's outcome only once the dialer opened (an iPad
@@ -1517,7 +1517,7 @@ mod tests {
 
         app.phone.dials.store(false, Ordering::SeqCst);
         model.update(|m| m.call());
-        twinui::task::settle();
+        ferrotwin::task::settle();
         assert!(events.named("emergency_911_called").is_empty());
         assert!(!model.with_state(call_911), "the step stays to do");
         let incident = || store().incidents().unwrap().into_iter().last().unwrap();
@@ -1527,7 +1527,7 @@ mod tests {
         app.phone.dials.store(true, Ordering::SeqCst);
         AppClock::handle_link("backtosafety://debug/clock?advance=1000");
         model.update(|m| m.call());
-        twinui::task::settle();
+        ferrotwin::task::settle();
         let called = events.named("emergency_911_called");
         assert_eq!(called.len(), 1);
         assert_eq!(called[0]["seconds_elapsed"], 1000, "the time since the start");
@@ -1541,7 +1541,7 @@ mod tests {
     fn dialing_keeps_the_extension() {
         let app = app();
         crate::analytics::dial("(555) 123-4567 ext. 89", DialTarget::Contact, "contacts");
-        twinui::task::settle();
+        ferrotwin::task::settle();
         assert_eq!(app.phone.opened.lock().unwrap().last().map(String::as_str), Some("tel:5551234567,89"));
     }
 
@@ -1556,7 +1556,7 @@ mod tests {
         AppClock::handle_link("backtosafety://debug/clock?advance=660");
         crate::start();
         let alerts = app.phone.alerts.lock().unwrap().clone();
-        let now = twinui_notifications::now_ms();
+        let now = ferrotwin_notifications::now_ms();
         let warning = alerts.iter().find(|a| a.id == 1).expect("the warning is posted");
         assert!(warning.at_ms <= now + 1000, "now, not later: {}", warning.at_ms - now);
         assert!(alerts.iter().any(|a| a.id == 2 && a.at_ms > now), "time's up still to come");
@@ -1588,7 +1588,7 @@ mod tests {
     fn leaving_with_notifications_off_says_the_alerts_wont_come() {
         let app = app();
         let model = open_search();
-        let release = |on: bool| twinui::platform::platform_started(String::new(), "en-US".into(), false, 0, !on);
+        let release = |on: bool| ferrotwin::platform::platform_started(String::new(), "en-US".into(), false, 0, !on);
         release(true);
         app.phone.notifications.store(false, Ordering::SeqCst);
         model.update(|m| m.ask_to_leave());
@@ -1614,7 +1614,7 @@ mod tests {
     fn the_leave_warning_opens_notification_settings() {
         let app = app();
         let model = open_search();
-        let release = |on: bool| twinui::platform::platform_started(String::new(), "en-US".into(), false, 0, !on);
+        let release = |on: bool| ferrotwin::platform::platform_started(String::new(), "en-US".into(), false, 0, !on);
         release(true);
         app.phone.notifications.store(false, Ordering::SeqCst);
         model.update(|m| m.ask_to_leave());
@@ -1636,29 +1636,29 @@ mod tests {
     fn a_tapped_alert_brings_back_the_one_search_screen() {
         let _app = app();
         onboarded_and_unasked();
-        twinui::navigation::push(Emergency::ROUTE);
+        ferrotwin::navigation::push(Emergency::ROUTE);
         open_search();
-        twinui::navigation::push(crate::readout::Readout::ROUTE);
-        twinui_notifications::notification_opened(1);
-        twinui::task::settle();
-        let stack = twinui::navigation::stack();
+        ferrotwin::navigation::push(crate::readout::Readout::ROUTE);
+        ferrotwin_notifications::notification_opened(1);
+        ferrotwin::task::settle();
+        let stack = ferrotwin::navigation::stack();
         assert_eq!(stack.iter().filter(|r| *r == Emergency::ROUTE).count(), 1, "{stack:?}");
-        assert_eq!(twinui::navigation::current().as_deref(), Some(Emergency::ROUTE));
+        assert_eq!(ferrotwin::navigation::current().as_deref(), Some(Emergency::ROUTE));
 
-        twinui::navigation::reset(crate::home::Home::ROUTE);
+        ferrotwin::navigation::reset(crate::home::Home::ROUTE);
         {
             let _broken = BrokenSettings::now();
-            twinui_notifications::notification_opened(1);
-            twinui::task::settle();
+            ferrotwin_notifications::notification_opened(1);
+            ferrotwin::task::settle();
         }
-        assert_eq!(twinui::navigation::current().as_deref(), Some(Emergency::ROUTE), "opened on a failed read");
+        assert_eq!(ferrotwin::navigation::current().as_deref(), Some(Emergency::ROUTE), "opened on a failed read");
 
-        twinui::navigation::reset(crate::home::Home::ROUTE);
+        ferrotwin::navigation::reset(crate::home::Home::ROUTE);
         store().execute_sql("UPDATE onboarding SET completed = 0 WHERE step = 'complete'").unwrap();
-        twinui_notifications::notification_opened(1);
-        twinui::task::settle();
+        ferrotwin_notifications::notification_opened(1);
+        ferrotwin::task::settle();
         store().execute_sql("UPDATE onboarding SET completed = 1 WHERE step = 'complete'").unwrap();
-        assert_eq!(twinui::navigation::current().as_deref(), Some(crate::home::Home::ROUTE), "not over onboarding");
+        assert_eq!(ferrotwin::navigation::current().as_deref(), Some(crate::home::Home::ROUTE), "not over onboarding");
     }
 
     /// Saving a new photo removes the old one, and Delete Account every photo and the picker's
@@ -1666,7 +1666,7 @@ mod tests {
     #[test]
     fn photos_go_when_replaced_and_with_the_account() {
         let _app = app();
-        let dir = twinui::platform::data_dir();
+        let dir = ferrotwin::platform::data_dir();
         let temp = dir.parent().unwrap().join("cache");
         std::fs::create_dir_all(&temp).unwrap();
         let file = |path: std::path::PathBuf| {
@@ -1681,7 +1681,7 @@ mod tests {
         }).unwrap();
         // A new photo picked (kept beside the old one), with the picker's leftovers.
         let new = file(dir.join("profile_photo_2.jpg"));
-        let picked = file(temp.join("twinui_photo_3.jpg"));
+        let picked = file(temp.join("ferrotwin_photo_3.jpg"));
         let cropped = file(temp.join("cropped123.jpg"));
         let other = file(temp.join("unrelated.txt"));
         store().save_profile(|mut p| {
@@ -1718,7 +1718,7 @@ mod tests {
         let started = AppClock::now_ms();
         crate::Notifier.schedule(nijii_core::alerts::alerts_to_schedule(started, started));
         let alerts = app.phone.alerts.lock().unwrap().clone();
-        let left = alerts.last().unwrap().at_ms - twinui_notifications::now_ms();
+        let left = alerts.last().unwrap().at_ms - ferrotwin_notifications::now_ms();
         assert!((14 * 60_000..=15 * 60_000 + 1000).contains(&left), "{left} ms left");
     }
 }

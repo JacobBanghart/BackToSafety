@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# A fresh emulator for running nijii's Maestro flows (../maestro/flows) against the twinui app:
+# A fresh emulator for running nijii's Maestro flows (../maestro/flows) against the ferrotwin app:
 # boots AVD (default nijii-pixel7) on PORT (default 5580), prepares it as nijii's harness does,
-# seeds the address book, and installs the app (scripts/twinui run android). A fresh one per flow
+# seeds the address book, and installs the app (scripts/ferrotwin run android). A fresh one per flow
 # run: nijii-watchdog stops an emulator at 12 GB resident. The image can't render in the guest, so
 # `-gpu guest` renders on the host (lavapipe), and its GLES kept every app process that died
 # (Maestro's launchApp and clearState kill the app) with its render threads: 140 MB each, 12 GB
@@ -38,4 +38,4 @@ for try in 1 2 3; do
   [ "$try" -lt 3 ] || echo "flow-emulator: address book not seeded" >&2
 done
 timeout 120 "$ADB" uninstall com.backtosafety.app >/dev/null 2>&1
-"$app/scripts/twinui" run android --abis x86_64 --serial "emulator-$PORT" 2>&1 | tail -1
+"$app/scripts/ferrotwin" run android --abis x86_64 --serial "emulator-$PORT" 2>&1 | tail -1

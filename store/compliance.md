@@ -3,7 +3,7 @@
 The answers both stores' forms take, from what the app does (`app/`, `docs/privacy-policy.md`,
 `docs/ANALYTICS_EVENTS.md`). When the app changes what it collects or the permissions it asks,
 change this file, the privacy policy (`docs/privacy-policy.md`, `site/privacy.html`), the iOS
-privacy manifest (`app/twinui.toml` `[ios.privacy]`) and the store forms together.
+privacy manifest (`app/ferrotwin.toml` `[ios.privacy]`) and the store forms together.
 
 ## What leaves the phone
 
@@ -39,7 +39,7 @@ own dialer and Messages app, which the user sends.
   for features, pick the one about health information the user enters for their own records
   (e.g., "Medical/health records management" / "Caregiving"), and none of the clinical ones.
 - **Foreground service permissions:** `FOREGROUND_SERVICE_SPECIAL_USE`. Task: "Emergency search
-  countdown". Description: the `[notifications] ongoing-reason` in `app/twinui.toml`: while a
+  countdown". Description: the `[notifications] ongoing-reason` in `app/ferrotwin.toml`: while a
   search the user started runs, the service shows its 15-minute countdown and alerts them when
   it's time to call 911; it runs only until the search ends, and a user who leaves it can't be
   deferred or interrupted (a missed alert delays a 911 call for a missing person). Video: the
@@ -68,7 +68,7 @@ own dialer and Messages app, which the user sends.
   - Usage Data → **Product Interaction**
   - Diagnostics → **Crash Data**, **Performance Data**, **Other Diagnostic Data**
   - Location → **Coarse Location** (same IP caveat as Play)
-- **Privacy manifest** (`[ios.privacy] collected` in `app/twinui.toml`): the same types, not
+- **Privacy manifest** (`[ios.privacy] collected` in `app/ferrotwin.toml`): the same types, not
   linked, not tracking, purpose Analytics.
 - **Age rating:** every content question None / No; no unrestricted web access; no user-generated
   content; no gambling or contests; Medical/Treatment Information: **None** (the app holds notes the

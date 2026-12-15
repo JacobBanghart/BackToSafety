@@ -1,4 +1,4 @@
-//! nijii's AnalyticsParityTest, for this app: the twinui app sends exactly the analytics events
+//! nijii's AnalyticsParityTest, for this app: the ferrotwin app sends exactly the analytics events
 //! spec/analytics-events.json names (tracked in src/ or by nijii-core, which it runs), and
 //! names the same screens. A scan of the sources, no device.
 

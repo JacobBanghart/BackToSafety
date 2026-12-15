@@ -27,8 +27,8 @@
   - [ ] SMS open/send handoff
   - [ ] Contacts import and permissions
   - [ ] Camera/photo permissions
-- [ ] Verify the icon and splash at the required densities and store dimensions: the twinui CLI
-  generates them from `app/assets/icon.png` (`app/twinui.toml`).
+- [ ] Verify the icon and splash at the required densities and store dimensions: the ferrotwin CLI
+  generates them from `app/assets/icon.png` (`app/ferrotwin.toml`).
 
 ## Polish (Recommended)
 

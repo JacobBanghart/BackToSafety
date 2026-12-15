@@ -36,13 +36,13 @@ Raw screens only: no device frames or captions.
 ## Where they came from
 
 - **Android:** the `nijii-pixel7` emulator (Pixel 7 size, 1080×2400 at 420 dpi, Android 16 / API
-  36, x86_64), with the release build (`scripts/twinui build android --release`,
+  36, x86_64), with the release build (`scripts/ferrotwin build android --release`,
   signed with the debug key, which doesn't change what's on screen). The status bar is in demo
   mode (`maestro/prepare-android.sh`); the checklist and readout shots show 1:07 there, so the
   clock agrees with the "search started" time on the readout. They were taken screen by screen
   with the flows below (`flows/shots/`), after `flows/seed.yaml`.
 - **iOS:** an iPhone 17 Pro Max simulator (iOS 26.4, Xcode 27.2), with the Release build for the
-  simulator (`scripts/twinui build ios --release`), in one run of `flows/capture.yaml`. The
+  simulator (`scripts/ferrotwin build ios --release`), in one run of `flows/capture.yaml`. The
   status bar is overridden to 9:41, full battery and signal.
 
 Release builds have no test seams, so the countdown in `03` and `04` is real time, a minute or so
@@ -64,13 +64,13 @@ screenshots in Maestro's output folder:
 ```sh
 # Android, from the repository's root: one emulator (it's prepared: demo mode, system keyboard)
 scripts/emulator.sh up 5580
-scripts/heavy.sh app/scripts/twinui build android --abis x86_64 --release
-adb -s emulator-5580 install -r app/target/twinui/nijii/android/app/build/outputs/apk/release/app-release.apk
+scripts/heavy.sh app/scripts/ferrotwin build android --abis x86_64 --release
+adb -s emulator-5580 install -r app/target/ferrotwin/nijii/android/app/build/outputs/apk/release/app-release.apk
 maestro --device emulator-5580 test --test-output-dir /tmp/shots store/flows/capture.yaml
 scripts/emulator.sh down 5580
 
 # iOS, on the Mac, from the repository's root
-app/scripts/twinui build ios --release
+app/scripts/ferrotwin build ios --release
 xcrun simctl boot "iPhone 17 Pro Max" && xcrun simctl ui "iPhone 17 Pro Max" appearance light
 xcrun simctl status_bar "iPhone 17 Pro Max" override --time 9:41 --dataNetwork wifi --wifiBars 3 \
   --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
@@ -90,7 +90,7 @@ the screen's header as visible and a tap there misses it, so `flows/field.yaml` 
 ## Play's foreground-service video
 
 Play asks for a video of the `specialUse` foreground service (the search's countdown,
-`app/twinui.toml` `[notifications] ongoing-reason`). It isn't kept in the repository. It was
+`app/ferrotwin.toml` `[notifications] ongoing-reason`). It isn't kept in the repository. It was
 recorded on the same emulator with a debug build (for the `backtosafety://debug/clock` seam), about
 100 seconds:
 

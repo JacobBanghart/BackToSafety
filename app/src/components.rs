@@ -1,7 +1,7 @@
 //! Pieces of view every nijii screen uses (at d494e28, the native app's android/app/.../ui/: ScreenHeader, AppCard,
-//! ListItem). Read by `screen!` and the twinui CLI; this expands to nothing.
+//! ListItem). Read by `screen!` and the ferrotwin CLI; this expands to nothing.
 
-twinui::components! {
+ferrotwin::components! {
     // ScreenHeader (Material 3's TopAppBar, as the native apps): 64 tall, the back arrow a 48 target
     // 8 from the edge, the title left-aligned 4 after it, anything on the right md from the edge.
     // The screen has a `back` action.

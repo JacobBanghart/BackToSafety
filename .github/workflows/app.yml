@@ -1,4 +1,4 @@
-# The app (app/, Rust screens on twinui): its tests (the model, analytics parity against spec/), twinui doctor,
+# The app (app/, Rust screens on ferrotwin): its tests (the model, analytics parity against spec/), ferrotwin doctor,
 # its generated Compose, SwiftUI and Tokens against app/golden/, and the Android build for the
 # emulator (x86_64). All of it is `BUILD=1 app/scripts/check`, as on a dev machine. The
 # Maestro flows (app/scripts/flows) need an emulator and run on a dev machine.
@@ -6,7 +6,7 @@
 # Where it runs: a push to main or a manual run by the owner builds on the owner's self-hosted pool
 # (a fresh pod each time, with mise's tools, cargo's registry and the build caches kept warm on the
 # runner side); pull requests and everything else on GitHub-hosted Ubuntu, a fresh VM with GitHub's
-# caches for mise's tools and cargo. twinui's repository is public, so cargo fetches it without
+# caches for mise's tools and cargo. ferrotwin's repository is public, so cargo fetches it without
 # credentials.
 
 name: App
@@ -71,7 +71,7 @@ jobs:
         if: runner.environment == 'github-hosted'
         uses: Swatinem/rust-cache@v2
         with:
-          workspaces: twinui
+          workspaces: ferrotwin
 
       - name: Android SDK packages (licenses, the NDK cargo-ndk uses, the compile SDK)
         run: |
@@ -92,11 +92,11 @@ jobs:
         with:
           name: app-generated
           path: |
-            app/target/twinui/nijii/android/app/src/main/kotlin/
-            app/target/twinui/nijii/ios/Sources/Screens/
+            app/target/ferrotwin/nijii/android/app/src/main/kotlin/
+            app/target/ferrotwin/nijii/ios/Sources/Screens/
           if-no-files-found: ignore
 
-  # The iOS app for the simulator (`twinui build ios --release`, no signing): the Rust library for
+  # The iOS app for the simulator (`ferrotwin build ios --release`, no signing): the Rust library for
   # the simulator, the generated SwiftUI and the Xcode project XcodeGen makes from it. The signed
   # archive is ios-release.yml's.
   ios:
@@ -121,13 +121,13 @@ jobs:
       - name: Cargo cache
         uses: Swatinem/rust-cache@v2
         with:
-          workspaces: twinui
+          workspaces: ferrotwin
 
-      - name: twinui CLI cache
+      - name: ferrotwin CLI cache
         uses: actions/cache@v5
         with:
-          path: ~/.cache/twinui-cli
-          key: twinui-cli-${{ runner.os }}-${{ hashFiles('app/Cargo.lock') }}
+          path: ~/.cache/ferrotwin-cli
+          key: ferrotwin-cli-${{ runner.os }}-${{ hashFiles('app/Cargo.lock') }}
 
       - name: XcodeGen
         run: |
@@ -135,9 +135,9 @@ jobs:
           command -v xcodegen >/dev/null || brew install xcodegen
 
       - name: Build for the simulator
-        run: app/scripts/twinui build ios --release
+        run: app/scripts/ferrotwin build ios --release
 
-      # The bundle the store gets: its id, version and build from twinui.toml. xcodebuild puts it
+      # The bundle the store gets: its id, version and build from ferrotwin.toml. xcodebuild puts it
       # in Xcode's DerivedData (the generated project is named after the crate).
       - name: Check the bundle
         run: |

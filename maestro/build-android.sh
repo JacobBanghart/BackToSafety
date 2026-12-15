@@ -7,5 +7,5 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 case "$(uname -m)" in aarch64 | arm64) abi=arm64-v8a ;; *) abi=x86_64 ;; esac
 # Queued like every heavy build (scripts/heavy.sh).
-"$ROOT/scripts/heavy.sh" "$ROOT/app/scripts/twinui" build android --abis "$abi" >&2
-echo "$ROOT/app/target/twinui/nijii/android/app/build/outputs/apk/debug/app-debug.apk"
+"$ROOT/scripts/heavy.sh" "$ROOT/app/scripts/ferrotwin" build android --abis "$abi" >&2
+echo "$ROOT/app/target/ferrotwin/nijii/android/app/build/outputs/apk/debug/app-debug.apk"
