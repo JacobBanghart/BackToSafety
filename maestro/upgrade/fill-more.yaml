@@ -1,7 +1,7 @@
 # Run after fill.yaml, which leaves an emergency's screen showing (Android: the photo picker
 # steps are Android's). Leaving the emergency arms its countdown alerts, as a user switching
 # apps mid-search does; then a profile photo, two more contacts and a second place, so the
-# store update from the hand-written app to the twinui app (twinui-upgrade.sh) carries every
+# store update from the hand-written app to the ferrotwin app (ferrotwin-upgrade.sh) carries every
 # kind of row and file. verify-more.yaml checks them.
 appId: com.backtosafety.app
 ---

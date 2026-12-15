@@ -8,7 +8,7 @@ use serde_json::json;
 
 use crate::analytics::{self, Event};
 use crate::store;
-use twinui::t;
+use ferrotwin::t;
 
 /// nijii's categories, with their icons.
 pub(crate) const CATEGORIES: [(&str, &str); 8] = [
@@ -23,7 +23,7 @@ pub(crate) const CATEGORIES: [(&str, &str); 8] = [
 ];
 pub(crate) const RISKS: [&str; 3] = ["high", "medium", "low"];
 
-twinui::screen! {
+ferrotwin::screen! {
     pub struct Places {
         places: Vec<Place>,
         rows: Vec<DestinationEntity>,
@@ -87,7 +87,7 @@ twinui::screen! {
             ordered.insert(to, moved);
             if let Err(e) = store().reorder_destinations(&ordered) {
                 analytics::save_failed("destinations", "reorder", &e);
-                twinui::dialog::alert(&t!("common:error"), &t!("destinations:errors.reorderFailed"), &t!("common:ok"));
+                ferrotwin::dialog::alert(&t!("common:error"), &t!("destinations:errors.reorderFailed"), &t!("common:ok"));
             }
             self.reload();
         }
@@ -118,11 +118,11 @@ twinui::screen! {
             if self.viewing.is_some() {
                 self.viewing = None;
             } else if !self.show_form {
-                twinui::navigation::back();
+                ferrotwin::navigation::back();
             } else if self.form == self.opened_as {
                 self.close();
             } else {
-                twinui::dialog::confirm(
+                ferrotwin::dialog::confirm(
                     &t!("common:discardChanges"),
                     &t!("common:unsavedChanges"),
                     &t!("common:keepEditing"),
@@ -181,7 +181,7 @@ twinui::screen! {
             self.categories = CATEGORIES
                 .iter()
                 .map(|(key, icon)| Category {
-                    words: twinui::i18n::format(&format!("destinations:categories.{key}"), &[]),
+                    words: ferrotwin::i18n::format(&format!("destinations:categories.{key}"), &[]),
                     icon: (*icon).into(),
                     tag: format!("destinations-form-category-{key}"),
                     chosen: self.form.category == *key,
@@ -200,7 +200,7 @@ twinui::screen! {
         fn save(&mut self) {
             let form = &self.form;
             if form.name.trim().is_empty() {
-                twinui::dialog::alert(&t!("common:required"), &t!("destinations:errors.nameRequired"), &t!("common:ok"));
+                ferrotwin::dialog::alert(&t!("common:required"), &t!("destinations:errors.nameRequired"), &t!("common:ok"));
                 return;
             }
             let notes = if form.category == "other" { notes_with_other_label(&form.other_label, &form.notes) } else { form.notes.clone() };
@@ -233,14 +233,14 @@ twinui::screen! {
                 }
                 Err(e) => {
                     analytics::save_failed("destinations", "save", &e);
-                    twinui::dialog::alert(&t!("common:error"), &t!("destinations:errors.saveFailed"), &t!("common:ok"));
+                    ferrotwin::dialog::alert(&t!("common:error"), &t!("destinations:errors.saveFailed"), &t!("common:ok"));
                 }
             }
         }
 
         fn delete(&mut self) {
             let Some(d) = self.editing.clone() else { return };
-            twinui::dialog::confirm(
+            ferrotwin::dialog::confirm(
                 &t!("destinations:deleteModal.title"),
                 &t!("destinations:deleteModal.message", name = d.name),
                 &t!("destinations:deleteModal.cancel"),
@@ -252,7 +252,7 @@ twinui::screen! {
                         Ok(()) => analytics::track(Event::DestinationDeleted, json!({ "category": d.category, "risk_level": d.risk_level })),
                         Err(e) => {
                             analytics::save_failed("destinations", "delete", e);
-                            twinui::dialog::alert(&t!("common:error"), &t!("destinations:errors.deleteFailed"), &t!("common:ok"));
+                            ferrotwin::dialog::alert(&t!("common:error"), &t!("destinations:errors.deleteFailed"), &t!("common:ok"));
                         }
                     }
                     PlacesModel::shared().update(|p| {
@@ -269,7 +269,7 @@ twinui::screen! {
         fn maps(&mut self, index: u32) {
             if let Some(address) = self.rows.get(index as usize).and_then(|d| d.address.clone()) {
                 analytics::event(Event::DestinationOpenInMaps);
-                twinui_links::open(&maps_url(&address, cfg!(target_os = "ios")), |_| ());
+                ferrotwin_links::open(&maps_url(&address, cfg!(target_os = "ios")), |_| ());
             }
         }
 
@@ -284,7 +284,7 @@ twinui::screen! {
             let Some(d) = self.viewed() else { return String::new() };
             let (label, _) = parse_other_label(d.category.as_deref(), d.notes.as_deref().unwrap_or(""));
             let key = d.category.clone().filter(|c| CATEGORIES.iter().any(|(k, _)| k == c)).unwrap_or_else(|| "other".into());
-            let words = twinui::i18n::format(&format!("destinations:categories.{key}"), &[]);
+            let words = ferrotwin::i18n::format(&format!("destinations:categories.{key}"), &[]);
             if label.is_empty() { words } else { format!("{words}: {label}") }
         }
         fn has_detail_address(&self) -> bool { self.viewed().is_some_and(|d| d.address.as_deref().is_some_and(|a| !a.is_empty())) }
@@ -501,12 +501,12 @@ fn place(d: &DestinationEntity) -> Place {
     let (key, icon) = CATEGORIES.iter().find(|(k, _)| d.category.as_deref() == Some(*k)).copied().unwrap_or(CATEGORIES[7]);
     let risk = d.risk_level.clone().filter(|r| RISKS.contains(&r.as_str())).unwrap_or_else(|| "medium".into());
     let (label, _) = parse_other_label(d.category.as_deref(), d.notes.as_deref().unwrap_or(""));
-    let category = twinui::i18n::format(&format!("destinations:categories.{key}"), &[]);
+    let category = ferrotwin::i18n::format(&format!("destinations:categories.{key}"), &[]);
     Place {
         name: d.name.clone(),
         icon: icon.into(),
         category: if label.is_empty() { category } else { format!("{category}: {label}") },
-        risk: twinui::i18n::format(&format!("destinations:riskLevels.{risk}"), &[]),
+        risk: ferrotwin::i18n::format(&format!("destinations:riskLevels.{risk}"), &[]),
         high: risk == "high",
         medium: risk == "medium",
         low: risk == "low",

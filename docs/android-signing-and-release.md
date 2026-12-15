@@ -64,13 +64,13 @@ Output artifact:
   - `BackToSafety-v1.0.2.aab`
 
 Android app version metadata in CI (`scripts/stamp-version`, which writes `version.json` and
-`app/twinui.toml` before the build):
+`app/ferrotwin.toml` before the build):
 
 - `versionName` is a `v*` tag's version without the `v` (`v1.4.0` → `1.4.0`); a manual run or
   an `internal-…` tag keeps `version.json`'s.
 - `versionCode` is the workflow's run number, or `X` for an `internal-v1.0.0-buildX` tag. It must
   be above `android.lastStoreBuild` in `version.json` (the highest the Play Store has had, from
-  the RN, native and twinui builds alike); the stamp refuses it otherwise.
+  the RN, native and ferrotwin builds alike); the stamp refuses it otherwise.
 
 ## 4) Upload to Google Play
 
@@ -109,16 +109,16 @@ Suggested smoke test list:
 
 ## Notes
 
-- The app is `app/` (Rust screens on twinui). `app/scripts/twinui build android --release` builds
-  the APK and the AAB, in `app/target/twinui/nijii/android/app/build/outputs/`. The workflow
+- The app is `app/` (Rust screens on ferrotwin). `app/scripts/ferrotwin build android --release` builds
+  the APK and the AAB, in `app/target/ferrotwin/nijii/android/app/build/outputs/`. The workflow
   builds every ABI the Play Store build has shipped: `--abis arm64-v8a,armeabi-v7a,x86_64,x86`.
 - It signs with the upload key from these env vars when they're set; the workflow sets them from
   the same secrets the native and RN releases used, so Play App Signing sees the same upload key
   and users update in place:
-  - `TWINUI_KEYSTORE` (the decoded `ANDROID_KEYSTORE_BASE64`)
-  - `TWINUI_KEYSTORE_PASSWORD` (`ANDROID_KEYSTORE_PASSWORD`)
-  - `TWINUI_KEY_ALIAS` (`ANDROID_KEY_ALIAS`)
-  - `TWINUI_KEY_PASSWORD` (`ANDROID_KEY_PASSWORD`)
+  - `FERROTWIN_KEYSTORE` (the decoded `ANDROID_KEYSTORE_BASE64`)
+  - `FERROTWIN_KEYSTORE_PASSWORD` (`ANDROID_KEYSTORE_PASSWORD`)
+  - `FERROTWIN_KEY_ALIAS` (`ANDROID_KEY_ALIAS`)
+  - `FERROTWIN_KEY_PASSWORD` (`ANDROID_KEY_PASSWORD`)
 - Without them (local and harness builds), release builds sign with the debug key so they
   install on a device or emulator; the CLI says so. Never upload one of those.
 - `POSTHOG_KEY` and `POSTHOG_HOST` are compiled in at build time (`app/src/analytics.rs`); the

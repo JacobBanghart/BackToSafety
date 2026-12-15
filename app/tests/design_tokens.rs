@@ -1,7 +1,7 @@
 //! theme.toml held to spec/design-tokens.json, as the hand-written apps' generated DesignTokens
 //! are: every role that stands for a design token has that token's value in light and dark mode,
 //! and the type styles have the tokens' sizes. A contrast fix to the tokens then fails here until
-//! theme.toml takes it (P-44: the twinui app kept the pre-0a4e791 palette).
+//! theme.toml takes it (P-44: the ferrotwin app kept the pre-0a4e791 palette).
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -178,7 +178,7 @@ fn the_type_styles_are_the_design_tokens() {
 }
 
 /// The countdowns don't grow with the user's text size (P-42), as the hand-written apps' don't:
-/// at large text they pushed the checklist below the fold. twinui's least cap is just over 1.
+/// at large text they pushed the checklist below the fold. ferrotwin's least cap is just over 1.
 #[test]
 fn the_countdowns_hardly_scale() {
     let theme = theme();

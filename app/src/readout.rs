@@ -10,9 +10,9 @@ use nijii_core::alerts::DialTarget;
 
 use crate::analytics::{self, Event};
 use crate::{local_clock, local_date, local_date_time, store, today, translator};
-use twinui::t;
+use ferrotwin::t;
 
-twinui::screen! {
+ferrotwin::screen! {
     pub struct Readout {
         profile: Option<Profile>,
         last_seen: Option<String>,
@@ -122,7 +122,7 @@ twinui::screen! {
                 .map(|(i, c)| ContactRow {
                     name: c.name.clone(),
                     detail: c.relationship.clone().filter(|r| !r.is_empty()).unwrap_or_else(|| {
-                        c.role.as_ref().map(|r| twinui::i18n::format(&format!("contacts:roles.{r}"), &[])).unwrap_or_default()
+                        c.role.as_ref().map(|r| ferrotwin::i18n::format(&format!("contacts:roles.{r}"), &[])).unwrap_or_default()
                     }),
                     phone: nijii_core::phone::format_phone_number(&c.phone),
                     tag: format!("readout-contact-{i}-call"),
@@ -146,7 +146,7 @@ twinui::screen! {
 
         fn back(&mut self) {
             analytics::screen_viewed("home", "readout_back");
-            twinui::navigation::back();
+            ferrotwin::navigation::back();
         }
 
         fn call_911(&mut self) {
@@ -459,12 +459,12 @@ twinui::screen! {
 /// otherwise send nothing.
 fn copy(text: &str, what: &str) -> bool {
     let script = what == "script";
-    let copied = twinui::clipboard::copy(text);
+    let copied = ferrotwin::clipboard::copy(text);
     if copied {
         analytics::event(if script { Event::ReadoutScriptCopied } else { Event::ReadoutDetailsCopied });
     } else {
         let failed = if script { t!("readout:copyScriptFailed") } else { t!("readout:copyDetailsFailed") };
-        twinui::dialog::alert(&t!("readout:copyFailed"), &failed, &t!("common:ok"));
+        ferrotwin::dialog::alert(&t!("readout:copyFailed"), &failed, &t!("common:ok"));
     }
     copied
 }
@@ -474,8 +474,8 @@ mod tests {
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::{Arc, Mutex};
 
-    use twinui::clipboard::ClipboardPlatform;
-    use twinui::dialog::{DateRequest, DialogPresenter, DialogRequest};
+    use ferrotwin::clipboard::ClipboardPlatform;
+    use ferrotwin::dialog::{DateRequest, DialogPresenter, DialogRequest};
 
     use super::copy;
 
@@ -500,19 +500,19 @@ mod tests {
     #[test]
     fn a_failed_copy_says_so() {
         let _english = crate::english_for_this_test();
-        twinui::i18n::install(crate::CATALOG);
+        ferrotwin::i18n::install(crate::CATALOG);
         let clipboard = Arc::new(Clipboard(AtomicBool::new(false)));
-        twinui::clipboard::clipboard_platform(clipboard.clone());
+        ferrotwin::clipboard::clipboard_platform(clipboard.clone());
         let dialogs = Arc::new(Dialogs::default());
-        twinui::dialog::dialog_presenter(dialogs.clone());
+        ferrotwin::dialog::dialog_presenter(dialogs.clone());
         let failures = || -> Vec<String> {
             dialogs.0.lock().unwrap().iter().filter(|d| d.title == "Copy Failed").map(|d| d.message.clone()).collect()
         };
 
         assert!(!copy("script", "script"));
-        twinui::dialog::dialog_answered(0);
+        ferrotwin::dialog::dialog_answered(0);
         assert!(!copy("details", "all"));
-        twinui::dialog::dialog_answered(0);
+        ferrotwin::dialog::dialog_answered(0);
         assert_eq!(failures(), ["Unable to copy the 911 script right now.", "Unable to copy the full details right now."]);
 
         clipboard.0.store(true, Ordering::SeqCst);

@@ -289,6 +289,101 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
 
 [[package]]
+name = "ferrotwin"
+version = "0.5.0"
+source = "git+https://github.com/JacobBanghart/ferrotwin?tag=v0.5.0#c96d8679837bd240b9ff85103cbd987a6ed93910"
+dependencies = [
+ "android_logger",
+ "ferrotwin-macros",
+ "intl_pluralrules",
+ "log",
+ "unic-langid",
+ "uniffi",
+ "uniffi-bindgen-kotlin-jni-runtime",
+]
+
+[[package]]
+name = "ferrotwin-contacts"
+version = "0.5.0"
+source = "git+https://github.com/JacobBanghart/ferrotwin?tag=v0.5.0#c96d8679837bd240b9ff85103cbd987a6ed93910"
+dependencies = [
+ "ferrotwin",
+ "log",
+ "uniffi",
+]
+
+[[package]]
+name = "ferrotwin-dsl"
+version = "0.5.0"
+source = "git+https://github.com/JacobBanghart/ferrotwin?tag=v0.5.0#c96d8679837bd240b9ff85103cbd987a6ed93910"
+dependencies = [
+ "heck",
+ "naga",
+ "proc-macro2",
+ "quote",
+ "serde_json",
+ "syn 2.0.119",
+ "toml 0.9.12+spec-1.1.0",
+]
+
+[[package]]
+name = "ferrotwin-haptics"
+version = "0.5.0"
+source = "git+https://github.com/JacobBanghart/ferrotwin?tag=v0.5.0#c96d8679837bd240b9ff85103cbd987a6ed93910"
+dependencies = [
+ "log",
+ "uniffi",
+]
+
+[[package]]
+name = "ferrotwin-links"
+version = "0.5.0"
+source = "git+https://github.com/JacobBanghart/ferrotwin?tag=v0.5.0#c96d8679837bd240b9ff85103cbd987a6ed93910"
+dependencies = [
+ "ferrotwin",
+ "log",
+ "uniffi",
+]
+
+[[package]]
+name = "ferrotwin-macros"
+version = "0.5.0"
+source = "git+https://github.com/JacobBanghart/ferrotwin?tag=v0.5.0#c96d8679837bd240b9ff85103cbd987a6ed93910"
+dependencies = [
+ "ferrotwin-dsl",
+]
+
+[[package]]
+name = "ferrotwin-notifications"
+version = "0.5.0"
+source = "git+https://github.com/JacobBanghart/ferrotwin?tag=v0.5.0#c96d8679837bd240b9ff85103cbd987a6ed93910"
+dependencies = [
+ "ferrotwin",
+ "log",
+ "uniffi",
+]
+
+[[package]]
+name = "ferrotwin-photos"
+version = "0.5.0"
+source = "git+https://github.com/JacobBanghart/ferrotwin?tag=v0.5.0#c96d8679837bd240b9ff85103cbd987a6ed93910"
+dependencies = [
+ "ferrotwin",
+ "log",
+ "uniffi",
+]
+
+[[package]]
+name = "ferrotwin-posthog"
+version = "0.5.0"
+source = "git+https://github.com/JacobBanghart/ferrotwin?tag=v0.5.0#c96d8679837bd240b9ff85103cbd987a6ed93910"
+dependencies = [
+ "log",
+ "serde_json",
+ "uniffi",
+]
+
+[[package]]
 name = "find-msvc-tools"
 version = "0.1.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -552,17 +647,17 @@ name = "nijii"
 version = "1.3.3"
 dependencies = [
  "chrono",
+ "ferrotwin",
+ "ferrotwin-contacts",
+ "ferrotwin-haptics",
+ "ferrotwin-links",
+ "ferrotwin-notifications",
+ "ferrotwin-photos",
+ "ferrotwin-posthog",
  "log",
  "nijii-core",
  "serde_json",
  "toml 0.9.12+spec-1.1.0",
- "twinui",
- "twinui-contacts",
- "twinui-haptics",
- "twinui-links",
- "twinui-notifications",
- "twinui-photos",
- "twinui-posthog",
  "uniffi",
 ]
 
@@ -1047,101 +1142,6 @@ name = "toml_writer"
 version = "1.1.3+spec-1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "06bdbd8cfc056b8d2e2e85f29b56a3bdbecb527cef81eb39e3e7b98af4652770"
-
-[[package]]
-name = "twinui"
-version = "0.4.0"
-source = "git+https://github.com/JacobBanghart/twinui?tag=v0.4.0#5b4c333855f9218344f8806838fa6f87db83b122"
-dependencies = [
- "android_logger",
- "intl_pluralrules",
- "log",
- "twinui-macros",
- "unic-langid",
- "uniffi",
- "uniffi-bindgen-kotlin-jni-runtime",
-]
-
-[[package]]
-name = "twinui-contacts"
-version = "0.4.0"
-source = "git+https://github.com/JacobBanghart/twinui?tag=v0.4.0#5b4c333855f9218344f8806838fa6f87db83b122"
-dependencies = [
- "log",
- "twinui",
- "uniffi",
-]
-
-[[package]]
-name = "twinui-dsl"
-version = "0.4.0"
-source = "git+https://github.com/JacobBanghart/twinui?tag=v0.4.0#5b4c333855f9218344f8806838fa6f87db83b122"
-dependencies = [
- "heck",
- "naga",
- "proc-macro2",
- "quote",
- "serde_json",
- "syn 2.0.119",
- "toml 0.9.12+spec-1.1.0",
-]
-
-[[package]]
-name = "twinui-haptics"
-version = "0.4.0"
-source = "git+https://github.com/JacobBanghart/twinui?tag=v0.4.0#5b4c333855f9218344f8806838fa6f87db83b122"
-dependencies = [
- "log",
- "uniffi",
-]
-
-[[package]]
-name = "twinui-links"
-version = "0.4.0"
-source = "git+https://github.com/JacobBanghart/twinui?tag=v0.4.0#5b4c333855f9218344f8806838fa6f87db83b122"
-dependencies = [
- "log",
- "twinui",
- "uniffi",
-]
-
-[[package]]
-name = "twinui-macros"
-version = "0.4.0"
-source = "git+https://github.com/JacobBanghart/twinui?tag=v0.4.0#5b4c333855f9218344f8806838fa6f87db83b122"
-dependencies = [
- "twinui-dsl",
-]
-
-[[package]]
-name = "twinui-notifications"
-version = "0.4.0"
-source = "git+https://github.com/JacobBanghart/twinui?tag=v0.4.0#5b4c333855f9218344f8806838fa6f87db83b122"
-dependencies = [
- "log",
- "twinui",
- "uniffi",
-]
-
-[[package]]
-name = "twinui-photos"
-version = "0.4.0"
-source = "git+https://github.com/JacobBanghart/twinui?tag=v0.4.0#5b4c333855f9218344f8806838fa6f87db83b122"
-dependencies = [
- "log",
- "twinui",
- "uniffi",
-]
-
-[[package]]
-name = "twinui-posthog"
-version = "0.4.0"
-source = "git+https://github.com/JacobBanghart/twinui?tag=v0.4.0#5b4c333855f9218344f8806838fa6f87db83b122"
-dependencies = [
- "log",
- "serde_json",
- "uniffi",
-]
 
 [[package]]
 name = "unic-langid"

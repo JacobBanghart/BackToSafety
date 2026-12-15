@@ -29,7 +29,7 @@ python3 maestro/compare_screens.py /tmp/captures/light spec/goldens/android/ligh
 maestro/stop-emulators.sh                       # always: emulator host memory grows per screenshot
 maestro/upgrade/upgrade.sh install-over OLD.apk NEW.apk   # L5 (one emulator)
 maestro/upgrade/native-app.sh android /tmp/native.apk  # the native app, from d494e28 (the last commit with android/)
-maestro/upgrade/twinui-upgrade.sh NATIVE.apk TWINUI.apk  # the store update from it to app/ (app/docs/upgrade-android.md)
+maestro/upgrade/ferrotwin-upgrade.sh NATIVE.apk FERROTWIN.apk  # the store update from it to app/ (app/docs/upgrade-android.md)
 maestro/gestures/reorder.sh                     # drag-to-reorder (adb draganddrop; one emulator)
 python3 maestro/sync_features.py                # after adding a flow
 python3 maestro/fidelity.py /tmp/captures        # vs the goldens (tier 2 ratchet: pixels + layout)

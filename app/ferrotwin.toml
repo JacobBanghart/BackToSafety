@@ -16,7 +16,7 @@ start-in-background = true
 # (debug builds only); the emergency flows drive the countdown with it.
 links = ["backtosafety"]
 icon-background = "#FFFFFF"
-# Android 8 (API 26), twinui's default, stated: the native app's floor was Android 7 (24), and
+# Android 8 (API 26), ferrotwin's default, stated: the native app's floor was Android 7 (24), and
 # the owner chose not to carry ten-year-old phones forward (2026-12). Phones on 7.x keep the
 # native app they have and get no further updates (P-47).
 min-sdk = 26
@@ -24,7 +24,7 @@ min-sdk = 26
 orientation = "portrait"
 # After the OS ends the app in the background, it comes back on the same screens (P-5). Every
 # screen loads what it shows in on_enter (none is filled in by its opener), so each is whole in a
-# new process; what was typed and not saved is lost until twinui keeps screen models (0.4.0).
+# new process; what was typed and not saved is lost until ferrotwin keeps screen models (0.4.0).
 restore-navigation = true
 
 # nijii's catalog (i18next JSON v4), shared with nijii-core and the hand-written apps: every
@@ -34,7 +34,7 @@ catalog = "../i18n/locales"
 source = "en"
 # Spanish waits for a native speaker's review (nijii's SHIPPED_LANGUAGES); debug builds offer it.
 shipped = ["en"]
-# Filled in code (lib.rs: twinui::i18n::default_arg), so messages may leave them out.
+# Filled in code (lib.rs: ferrotwin::i18n::default_arg), so messages may leave them out.
 defaults = ["emergencyNumber"]
 
 [notifications]
@@ -54,14 +54,14 @@ devices = "iphone"
 full-screen = true
 # No encryption beyond the OS's (HTTPS): App Store Connect doesn't ask at each upload.
 # NSContactsUsageDescription: the app only picks a number (CNContactPickerViewController, no
-# permission) and never asks, but twinui-contacts' Swift (v0.4.0) compiles CNContactStore in
+# permission) and never asks, but ferrotwin-contacts' Swift (v0.4.0) compiles CNContactStore in
 # whatever its features, and App Store Connect rejects a binary that references it without the
 # string (ITMS-90683, 1.5.1 build 66). The native app's own words (ios/project.yml at d494e28).
 info = { ITSAppUsesNonExemptEncryption = false, NSContactsUsageDescription = "Allow Back to Safety to access your contacts so you can quickly import emergency contacts." }
 
 # PrivacyInfo.xcprivacy: no tracking; the data the analytics collect (store/compliance.md, which
 # also holds the App Store Connect App Privacy answers this must match), none of it linked to a
-# person; and the required-reason APIs (twinui adds UserDefaults, CA92.1,
+# person; and the required-reason APIs (ferrotwin adds UserDefaults, CA92.1,
 # itself): file timestamps for the profile photo (C617.1), and the time since boot that Rust's
 # Instant reads (35F9.1).
 [ios.privacy]

@@ -1,4 +1,4 @@
-//! nijii (Back to Safety) in twinui: nijii's own Rust core (the store, rules, translations and
+//! nijii (Back to Safety) in ferrotwin: nijii's own Rust core (the store, rules, translations and
 //! emergency logic its hand-written Android and iOS apps use) under screens written as
 //! `screen!`s. The app crate holds no Kotlin or Swift; what's left to port is marked "gap:".
 
@@ -8,12 +8,12 @@ use nijii_core::alerts::ScheduledAlert;
 use nijii_core::emergency_away::AlertScheduler;
 use nijii_core::emergency_away::EmergencyAway;
 use nijii_core::{Store, Translations, Translator};
-use twinui::t;
+use ferrotwin::t;
 
 uniffi::setup_scaffolding!();
 
 mod analytics;
-// The components every screen uses (`twinui::components!`): a module, so the editor sees them.
+// The components every screen uses (`ferrotwin::components!`): a module, so the editor sees them.
 mod components;
 mod contacts;
 mod destinations;
@@ -30,26 +30,26 @@ struct Nijii {
     away: Arc<EmergencyAway>,
 }
 
-/// nijii's catalog (../i18n/locales; twinui.toml [i18n]), compiled in once.
-static CATALOG: &twinui::i18n::Catalog = twinui::catalog!();
+/// nijii's catalog (../i18n/locales; ferrotwin.toml [i18n]), compiled in once.
+static CATALOG: &ferrotwin::i18n::Catalog = ferrotwin::catalog!();
 
 static NIJII: OnceLock<Nijii> = OnceLock::new();
 
-/// At launch (twinui.toml `start`): nijii's catalog (../i18n/locales, twinui.toml
+/// At launch (ferrotwin.toml `start`): nijii's catalog (../i18n/locales, ferrotwin.toml
 /// [i18n]), and the database where the RN, KMP and rust-port apps keep it (so an update keeps the
 /// data, and ui-diff-seed's rows show).
 #[uniffi::export]
 pub fn start() {
-    twinui::i18n::install(CATALOG);
+    ferrotwin::i18n::install(CATALOG);
     // 11 messages say {{emergencyNumber}}; nijii's catalog has the number itself.
-    twinui::i18n::default_arg("emergencyNumber", || t!("common:emergencyNumber"));
+    ferrotwin::i18n::default_arg("emergencyNumber", || t!("common:emergencyNumber"));
     static ANALYTICS: std::sync::Once = std::sync::Once::new();
     ANALYTICS.call_once(analytics::start);
     NIJII.get_or_init(|| {
-        let path = twinui::platform::data_dir().join("SQLite/nijii.db");
+        let path = ferrotwin::platform::data_dir().join("SQLite/nijii.db");
         let store = open_store(&path);
         // The photos a save or Delete Account leaves behind: the person's face is in each.
-        store.set_photo_cleaner(Some(Box::new(|keeping| clean_photos(&twinui::platform::data_dir(), keeping))));
+        store.set_photo_cleaner(Some(Box::new(|keeping| clean_photos(&ferrotwin::platform::data_dir(), keeping))));
         // Seeds, and reports data_migrated if opening migrated a database the RN app left.
         let _ = nijii_core::startup::seed_and_report_migration(&store);
         if let Ok(id) = store.device_id() {
@@ -61,53 +61,53 @@ pub fn start() {
     });
     // nijii's clock test seam, in debuggable builds (as nijii's -PtestSeams builds): its
     // emergency flows freeze and advance time with backtosafety://debug/clock links.
-    if twinui::platform::debuggable() {
+    if ferrotwin::platform::debuggable() {
         nijii_core::clock::AppClock::set_test_seams(true);
-        twinui::platform::on_link(|url| {
+        ferrotwin::platform::on_link(|url| {
             nijii_core::clock::AppClock::handle_link(url);
         });
     }
     apply_theme(&store().setting(Store::THEME_PREFERENCE).ok().flatten().unwrap_or_default());
     // app_ready: the cold start's length, then how ready the app is for an emergency.
-    twinui::platform::on_first_frame(|startup_ms| {
+    ferrotwin::platform::on_first_frame(|startup_ms| {
         let mut properties = store().readiness_properties().unwrap_or_default();
         properties.insert("startup_ms".into(), startup_ms.into());
-        properties.insert("notifications_enabled".into(), twinui_notifications::enabled().into());
-        if let Some(exact) = twinui_notifications::exact_alarms() {
+        properties.insert("notifications_enabled".into(), ferrotwin_notifications::enabled().into());
+        if let Some(exact) = ferrotwin_notifications::exact_alarms() {
             properties.insert("exact_alarms".into(), exact.into());
         }
         nijii_core::analytics::Analytics::track(analytics::Event::AppReady, properties);
     });
     // A first launch (or one before onboarding finished) starts at Welcome, not Home. One the
-    // OS ended mid-onboarding starts at Welcome too: twinui restores the navigation after this,
-    // and only onto an empty stack (a twinui follow-up); the steps keep what was typed (#[saved]).
+    // OS ended mid-onboarding starts at Welcome too: ferrotwin restores the navigation after this,
+    // and only onto an empty stack (a ferrotwin follow-up); the steps keep what was typed (#[saved]).
     if !store().is_onboarded().unwrap_or(false) {
-        twinui::navigation::reset(onboarding::Welcome::ROUTE);
+        ferrotwin::navigation::reset(onboarding::Welcome::ROUTE);
     }
     // The channels' names in Settings, in the language of the moment.
-    twinui::i18n::on_change(|| {
-        use twinui_notifications::{Channel, Importance};
+    ferrotwin::i18n::on_change(|| {
+        use ferrotwin_notifications::{Channel, Importance};
         // From Android 8 the channel says how it vibrates, so each alert has its own (nijii's
         // CountdownNotifications, the same ids): a short double tap for the warning, long pulses
         // once time is up.
-        twinui_notifications::channel(Channel { vibration_ms: vec![0, 30, 80, 30], ..Channel::new(WARNING_CHANNEL, &t!("emergency:alerts.warning.channel"), Importance::High) });
-        twinui_notifications::channel(Channel { vibration_ms: vec![0, 500, 200, 500], ..Channel::new(EXPIRED_CHANNEL, &t!("emergency:alerts.expired.channel"), Importance::High) });
+        ferrotwin_notifications::channel(Channel { vibration_ms: vec![0, 30, 80, 30], ..Channel::new(WARNING_CHANNEL, &t!("emergency:alerts.warning.channel"), Importance::High) });
+        ferrotwin_notifications::channel(Channel { vibration_ms: vec![0, 500, 200, 500], ..Channel::new(EXPIRED_CHANNEL, &t!("emergency:alerts.expired.channel"), Importance::High) });
         // The running search's, named as the hand-written app names it (a phone updated from
         // it shows the same channel in Settings).
-        twinui_notifications::channel(Channel::new(emergency::ONGOING_CHANNEL, &t!("emergency:ongoing.channel"), Importance::Low));
+        ferrotwin_notifications::channel(Channel::new(emergency::ONGOING_CHANNEL, &t!("emergency:ongoing.channel"), Importance::Low));
     });
-    twinui_notifications::on_opened(|_| open_emergency());
+    ferrotwin_notifications::on_opened(|_| open_emergency());
     // A photo pick whose answer comes to a new process (Android ended the app while the picker
     // was up), as the native PhotoPicker's saved camera target: kept for the screen that asked.
-    twinui_photos::on_pick_after_restart(profile::picked_after_restart);
+    ferrotwin_photos::on_pick_after_restart(profile::picked_after_restart);
     // What the hand-written app posted itself survives the update to this one: its countdown
     // alerts (iOS requests still pending, and the ones in the shade) and, on Android, its
     // ongoing countdown. Left there, its "Time to call 911" could go off after this app was told
     // the person was found. Each launch takes them down (cheap, and nothing posts them any more);
     // this app's alerts have their own ids. A tap on one already in the shade opens the
     // emergency, as it did there (its intent's `open_emergency`).
-    twinui_notifications::cancel_legacy(legacy_notifications());
-    twinui_notifications::on_legacy_opened(&[LEGACY_OPEN_EMERGENCY], |_| open_emergency());
+    ferrotwin_notifications::cancel_legacy(legacy_notifications());
+    ferrotwin_notifications::on_legacy_opened(&[LEGACY_OPEN_EMERGENCY], |_| open_emergency());
     // A search the last process left running (a crash, a restart, an update): only leaving its
     // screen arms the alerts, and that never came.
     if let Ok(Some(active)) = store().active_emergency() {
@@ -118,8 +118,8 @@ pub fn start() {
 /// The hand-written app's notifications (at d494e28: android/…/CountdownService.kt NOTIFICATION_ID, and
 /// CountdownNotifications.kt NOTIFICATION_ID_BASE + each alert; ios/…/CountdownNotifications.swift
 /// `countdown-<key>`).
-fn legacy_notifications() -> twinui_notifications::LegacyIds {
-    twinui_notifications::LegacyIds { android: vec![99, 100, 101], ios: vec!["countdown-warning".into(), "countdown-expired".into()] }
+fn legacy_notifications() -> ferrotwin_notifications::LegacyIds {
+    ferrotwin_notifications::LegacyIds { android: vec![99, 100, 101], ios: vec!["countdown-warning".into(), "countdown-expired".into()] }
 }
 /// The extra its notifications' taps carried (CountdownNotifications.EXTRA_OPEN_EMERGENCY).
 const LEGACY_OPEN_EMERGENCY: &str = "open_emergency";
@@ -135,10 +135,10 @@ fn open_emergency() {
         return;
     }
     let route = emergency::Emergency::ROUTE;
-    if twinui::navigation::stack().iter().any(|r| r == route) {
-        while twinui::navigation::current().as_deref() != Some(route) && twinui::navigation::back() {}
+    if ferrotwin::navigation::stack().iter().any(|r| r == route) {
+        while ferrotwin::navigation::current().as_deref() != Some(route) && ferrotwin::navigation::back() {}
     } else {
-        twinui::navigation::push(route);
+        ferrotwin::navigation::push(route);
     }
 }
 
@@ -160,9 +160,9 @@ fn clean_photos(data_dir: &std::path::Path, keeping: Option<&str>) {
         }
     };
     remove(data_dir, &|name| name.starts_with("profile_photo_") && Some(name) != keep.as_deref());
-    // twinui-photos' copy (twinui_photo_), the cropper's output (cropped) and its camera shot
-    // (tmp_image_file).
-    let temporary = |name: &str| ["twinui_photo_", "cropped", "tmp_image_file"].iter().any(|p| name.starts_with(p));
+    // ferrotwin-photos' copy (ferrotwin_photo_; twinui_photo_ before the rename), the cropper's
+    // output (cropped) and its camera shot (tmp_image_file).
+    let temporary = |name: &str| ["ferrotwin_photo_", "twinui_photo_", "cropped", "tmp_image_file"].iter().any(|p| name.starts_with(p));
     if let Some(container) = data_dir.parent() {
         for dir in ["cache", "tmp"] {
             remove(&container.join(dir), &temporary);
@@ -210,19 +210,19 @@ fn core_translations() -> Translations {
 /// The app light, dark, or following the system, as nijii's theme setting says ("light",
 /// "dark", "system").
 pub(crate) fn apply_theme(theme: &str) {
-    twinui::appearance::set(match theme {
-        "light" => twinui::appearance::Appearance::Light,
-        "dark" => twinui::appearance::Appearance::Dark,
-        _ => twinui::appearance::Appearance::System,
+    ferrotwin::appearance::set(match theme {
+        "light" => ferrotwin::appearance::Appearance::Light,
+        "dark" => ferrotwin::appearance::Appearance::Dark,
+        _ => ferrotwin::appearance::Appearance::System,
     });
 }
 
 /// A picked photo, moved where nijii keeps them (the files directory, as
 /// profile_photo_<epochMs>.jpg; spec/storage.md): its file:// URI, as nijii stores it.
-pub(crate) fn keep_photo(photo: twinui_photos::Photo) -> Option<String> {
-    let twinui_photos::Photo::Picked { path } = photo else { return None };
+pub(crate) fn keep_photo(photo: ferrotwin_photos::Photo) -> Option<String> {
+    let ferrotwin_photos::Photo::Picked { path } = photo else { return None };
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis());
-    let dest = twinui::platform::data_dir().join(format!("profile_photo_{now}.jpg"));
+    let dest = ferrotwin::platform::data_dir().join(format!("profile_photo_{now}.jpg"));
     // A rename fails across file systems; then copy.
     if std::fs::rename(&path, &dest).is_err() {
         std::fs::copy(&path, &dest).ok()?;
@@ -244,35 +244,35 @@ pub(crate) fn away() -> Arc<EmergencyAway> {
 /// A namespace's translator in the app's language, for nijii-core's functions that take one.
 pub(crate) fn translator(ns: &str) -> Translator {
     static CORE: OnceLock<Arc<Translations>> = OnceLock::new();
-    CORE.get_or_init(|| Arc::new(core_translations())).translator(&twinui::i18n::language(), ns)
+    CORE.get_or_init(|| Arc::new(core_translations())).translator(&ferrotwin::i18n::language(), ns)
 }
 
 /// A time as the phone shows it, in its locale and time zone: "9:05:07 AM", "09:05:07" (JS's
 /// toLocaleTimeString, as nijii's).
 pub(crate) fn local_time(epoch_ms: i64) -> String {
-    twinui::platform::format_date(epoch_ms, "jms")
+    ferrotwin::platform::format_date(epoch_ms, "jms")
 }
 
 /// A date and time as the phone shows them, in its locale and time zone: "10/6/2026, 9:00:00 AM"
 /// (JS's toLocaleString, as nijii's).
 pub(crate) fn local_date_time(epoch_ms: i64) -> String {
-    twinui::platform::format_date(epoch_ms, "yMdjms")
+    ferrotwin::platform::format_date(epoch_ms, "yMdjms")
 }
 
 /// A clock time as the phone says it, in its locale and time zone: "9:05 AM", "09:05" (nijii's
 /// localeClock, for the spoken script).
 pub(crate) fn local_clock(epoch_ms: i64) -> String {
-    twinui::platform::format_date(epoch_ms, "jm")
+    ferrotwin::platform::format_date(epoch_ms, "jm")
 }
 
 /// The day of a time, in the phone's time zone (nijii's AppClock.dateOf).
 pub(crate) fn local_date(epoch_ms: i64) -> chrono::NaiveDate {
-    nijii_core::clock::AppClock::date_of(epoch_ms, twinui::platform::utc_offset_minutes() * 60)
+    nijii_core::clock::AppClock::date_of(epoch_ms, ferrotwin::platform::utc_offset_minutes() * 60)
 }
 
 /// Today in the phone's time zone, on nijii's clock.
 pub(crate) fn today() -> chrono::NaiveDate {
-    let local = AppClockNow::now() + i64::from(twinui::platform::utc_offset_minutes()) * 60_000;
+    let local = AppClockNow::now() + i64::from(ferrotwin::platform::utc_offset_minutes()) * 60_000;
     chrono::DateTime::from_timestamp_millis(local).map(|d| d.date_naive()).unwrap_or_default()
 }
 
@@ -283,7 +283,7 @@ impl AppClockNow {
     }
 }
 
-/// EmergencyAway's notifications, through twinui-notifications (nijii's CountdownNotifications).
+/// EmergencyAway's notifications, through ferrotwin-notifications (nijii's CountdownNotifications).
 pub(crate) struct Notifier;
 
 const WARNING_CHANNEL: &str = "emergency_countdown_warning";
@@ -303,7 +303,7 @@ impl AlertScheduler for Notifier {
                 nijii_core::emergency::CountdownAlert::Warning => (1, WARNING_CHANNEL, t!("emergency:alerts.warning.title"), t!("emergency:alerts.warning.body")),
                 nijii_core::emergency::CountdownAlert::Expired => (2, EXPIRED_CHANNEL, t!("emergency:alerts.expired.title"), t!("emergency:alerts.expired.body")),
             };
-            twinui_notifications::schedule(twinui_notifications::Alert {
+            ferrotwin_notifications::schedule(ferrotwin_notifications::Alert {
                 id,
                 channel: channel.into(),
                 title,
@@ -315,7 +315,7 @@ impl AlertScheduler for Notifier {
     }
 
     fn cancel_all(&self) {
-        twinui_notifications::cancel_all();
+        ferrotwin_notifications::cancel_all();
     }
 }
 

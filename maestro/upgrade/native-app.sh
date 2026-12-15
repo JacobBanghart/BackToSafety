@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The hand-written native app, the "before" side of the store-update tests (twinui-upgrade.sh,
+# The hand-written native app, the "before" side of the store-update tests (ferrotwin-upgrade.sh,
 # upgrade-ios.sh). It was removed from the repository after d494e28, the last commit with android/
 # (Compose) and ios/ (SwiftUI), so this builds that commit's app in a temporary git worktree,
 # copies the result out, and removes the worktree.

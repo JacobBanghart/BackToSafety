@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# The ferrotwin CLI of the commit this app uses (Cargo.lock's ferrotwin), installed on first use and run
+# with these arguments. The CLI's version check refuses an app whose ferrotwin is another commit, so
+# a bump (README.md, "The ferrotwin app") needs no reinstall by hand: the next call installs that
+# commit's CLI beside the others.
+#
+#   scripts/ferrotwin build android --abis x86_64      --app defaults to this app
+#   scripts/ferrotwin --version
+#
+# FERROTWIN_CLI_HOME (default ~/.cache/ferrotwin-cli) holds one install per commit. cargo fetches ferrotwin
+# with the git CLI (.cargo/config.toml), so git's own settings (a proxy, an insteadOf) apply.
+set -euo pipefail
+app="$(cd "$(dirname "$0")/.." && pwd)"
+# git+https://github.com/JacobBanghart/ferrotwin?rev=<sha>#<sha>
+source="$(awk '/^name = "ferrotwin"$/ { found = 1 } found && /^source = / { print; exit }' "$app/Cargo.lock")"
+rev="$(sed 's/.*#//; s/"$//' <<<"$source")"
+url="$(sed 's/^source = "git+//; s/[?#].*//' <<<"$source")"
+[ -n "$rev" ] && [ -n "$url" ] || { echo "scripts/ferrotwin: no git ferrotwin in $app/Cargo.lock" >&2; exit 1; }
+root="${FERROTWIN_CLI_HOME:-$HOME/.cache/ferrotwin-cli}/${rev:0:12}"
+if [ ! -x "$root/bin/ferrotwin" ]; then
+  echo "scripts/ferrotwin: installing the ferrotwin CLI of ${rev:0:7} into $root" >&2
+  # From the app's directory, for its .cargo/config.toml; in a target directory of its own, not
+  # mixed with the app's builds.
+  (cd "$app" && nice -n 10 mise exec -- cargo install --locked --quiet --git "$url" --rev "$rev" \
+    --root "$root" --target-dir "$root/target" ferrotwin-cli)
+  rm -rf "$root/target"
+fi
+# --app is this app unless given, so it runs from anywhere in the repository.
+args=("$@")
+if [[ " $* " != *" --app"* ]] && [[ "${1:-}" =~ ^(generate|build|run|doctor)$ ]]; then
+  args+=(--app "$app")
+fi
+# The app's target directory, wherever it's run from (as app/mise.toml sets it inside app/).
+exec nice -n 10 mise exec -- env CARGO_TARGET_DIR="$app/target" "$root/bin/ferrotwin" "${args[@]}"

@@ -8,7 +8,7 @@ use serde_json::json;
 
 use crate::analytics::{self, Event};
 use crate::store;
-use twinui::t;
+use ferrotwin::t;
 
 /// Deleting everything: the steps' models are the process's, so they forget what was typed and
 /// onboarding starts again empty, as nijii's steps (their state in `remember`) do.
@@ -20,7 +20,7 @@ pub(crate) fn forget() {
     ContactModel::shared().update(|s| *s = Contact::default());
 }
 
-twinui::screen! {
+ferrotwin::screen! {
     /// The first step (WelcomeScreen.kt): what the app does, the theme, Get Started.
     pub struct Welcome {
         theme: String,
@@ -49,7 +49,7 @@ twinui::screen! {
         fn get_started(&mut self) {
             analytics::step(true, "welcome");
             let _ = store().complete_step("welcome");
-            twinui::navigation::push(Name::ROUTE);
+            ferrotwin::navigation::push(Name::ROUTE);
         }
     }
 
@@ -118,7 +118,7 @@ twinui::screen! {
     }
 }
 
-twinui::screen! {
+ferrotwin::screen! {
     /// Step 1 of 4 (NameScreen.kt): the person's name, and what they go by.
     pub struct Name {
         // What was typed comes back after the OS ends the app (#[saved], as the native steps'
@@ -133,7 +133,7 @@ twinui::screen! {
 
     impl Name {
         fn back(&mut self) {
-            twinui::navigation::back();
+            ferrotwin::navigation::back();
         }
 
         fn ready(&self) -> bool {
@@ -151,7 +151,7 @@ twinui::screen! {
             match self.save_in(&store()) {
                 Ok(()) => {
                     analytics::step(true, "profile_name");
-                    twinui::navigation::push(Photo::ROUTE);
+                    ferrotwin::navigation::push(Photo::ROUTE);
                 }
                 Err(e) => analytics::save_failed("onboarding_name", "save", &e),
             }
@@ -199,7 +199,7 @@ twinui::screen! {
     }
 }
 
-twinui::screen! {
+ferrotwin::screen! {
     /// Step 2 of 4 (PhotoScreen.kt): a recent photo, taken or chosen and cropped square.
     pub struct Photo {
         #[saved]
@@ -219,19 +219,19 @@ twinui::screen! {
         }
 
         fn back(&mut self) {
-            twinui::navigation::back();
+            ferrotwin::navigation::back();
         }
 
         fn take(&mut self) {
             analytics::event(Event::ProfilePhotoTaken);
-            Self::pick(twinui_photos::Source::Camera);
+            Self::pick(ferrotwin_photos::Source::Camera);
         }
         fn choose(&mut self) {
             analytics::event(Event::ProfilePhotoChosen);
-            Self::pick(twinui_photos::Source::Library);
+            Self::pick(ferrotwin_photos::Source::Library);
         }
         /// A photo that failed leaves the step's photo as it was, and says so (P-20).
-        fn pick(source: twinui_photos::Source) {
+        fn pick(source: ferrotwin_photos::Source) {
             crate::profile::pick_photo(source, "onboarding_photo", || t!("onboarding:photo.saveFailed"), |uri| {
                 PhotoModel::shared().update(|screen| screen.photo = uri);
             });
@@ -275,12 +275,12 @@ twinui::screen! {
             match result {
                 Ok(()) => {
                     analytics::step(completed, "profile_photo");
-                    twinui::navigation::push(Appearance::ROUTE);
+                    ferrotwin::navigation::push(Appearance::ROUTE);
                 }
                 Err(e) => {
                     self.saving = false;
                     analytics::save_failed("onboarding_photo", action, &e);
-                    twinui::dialog::alert(&t!("common:error"), &t!("common:saveFailed"), &t!("common:ok"));
+                    ferrotwin::dialog::alert(&t!("common:error"), &t!("common:saveFailed"), &t!("common:ok"));
                 }
             }
         }
@@ -322,7 +322,7 @@ twinui::screen! {
     }
 }
 
-twinui::screen! {
+ferrotwin::screen! {
     /// Step 3 of 4 (AppearanceScreen.kt): what they look like. Height and weight are formatted
     /// as they're typed, by nijii's core.
     pub struct Appearance {
@@ -340,7 +340,7 @@ twinui::screen! {
 
     impl Appearance {
         fn back(&mut self) {
-            twinui::navigation::back();
+            ferrotwin::navigation::back();
         }
 
         fn format_height(&mut self) {
@@ -354,7 +354,7 @@ twinui::screen! {
         fn skip(&mut self) {
             analytics::step(false, "profile_appearance");
             let _ = store().complete_step("profile_appearance");
-            twinui::navigation::push(Contact::ROUTE);
+            ferrotwin::navigation::push(Contact::ROUTE);
         }
 
         fn save(&mut self) {
@@ -373,7 +373,7 @@ twinui::screen! {
             let _ = store.complete_step("profile_appearance");
             drop(store);
             analytics::step(true, "profile_appearance");
-            twinui::navigation::push(Contact::ROUTE);
+            ferrotwin::navigation::push(Contact::ROUTE);
         }
     }
 
@@ -418,7 +418,7 @@ twinui::screen! {
     }
 }
 
-twinui::screen! {
+ferrotwin::screen! {
     /// Step 4 of 4 (ContactScreen.kt): the first emergency contact, the primary caregiver.
     pub struct Contact {
         #[saved]
@@ -443,7 +443,7 @@ twinui::screen! {
         }
 
         fn back(&mut self) {
-            twinui::navigation::back();
+            ferrotwin::navigation::back();
         }
 
         fn format_phone(&mut self) {
@@ -462,7 +462,7 @@ twinui::screen! {
         fn skip(&mut self) {
             analytics::step(false, "emergency_contact");
             let _ = store().complete_step("emergency_contact");
-            twinui::navigation::push(Complete::ROUTE);
+            ferrotwin::navigation::push(Complete::ROUTE);
         }
 
         fn save(&mut self) {
@@ -473,7 +473,7 @@ twinui::screen! {
             match self.save_in(&store()) {
                 Ok(true) => {
                     analytics::step(true, "emergency_contact");
-                    twinui::navigation::push(Complete::ROUTE);
+                    ferrotwin::navigation::push(Complete::ROUTE);
                 }
                 Ok(false) => self.saving = false,
                 Err(e) => {
@@ -558,7 +558,7 @@ twinui::screen! {
     }
 }
 
-twinui::screen! {
+ferrotwin::screen! {
     /// The end (CompleteScreen.kt): what to add later, and home.
     pub struct Complete {}
 
@@ -569,7 +569,7 @@ twinui::screen! {
             analytics::screen("home", json!({ "source": "onboarding" }));
             let _ = store().complete_step("complete");
             // No way back into onboarding.
-            twinui::navigation::reset(crate::home::Home::ROUTE);
+            ferrotwin::navigation::reset(crate::home::Home::ROUTE);
         }
     }
 
@@ -614,12 +614,12 @@ mod tests {
     use crate::components::says;
 
     fn store() -> Store {
-        twinui::i18n::install(crate::CATALOG);
+        ferrotwin::i18n::install(crate::CATALOG);
         Store::open_in_memory().unwrap()
     }
 
     fn broken() -> Store {
-        twinui::i18n::install(crate::CATALOG);
+        ferrotwin::i18n::install(crate::CATALOG);
         Store::failed(StoreError::Closed)
     }
 

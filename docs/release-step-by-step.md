@@ -4,7 +4,7 @@ Use this as the single runbook for shipping Android releases to Google Play Inte
 The same `v*` tag also builds the iOS app and uploads it to App Store Connect (`ios-release.yml`,
 `docs/ios-ci-setup-guide.md`).
 
-Both stores get the app in `app/` (Rust screens on twinui), built by the twinui CLI. It replaced
+Both stores get the app in `app/` (Rust screens on ferrotwin), built by the ferrotwin CLI. It replaced
 the hand-written native apps (removed after d494e28) as an update in place: the same app id,
 signing keys, database and notification channels (`app/docs/upgrade-android.md`).
 

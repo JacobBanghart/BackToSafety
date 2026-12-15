@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Runs nijii's own Maestro flows (../maestro/flows), unchanged, against the twinui app: each on a
+# Runs nijii's own Maestro flows (../maestro/flows), unchanged, against the ferrotwin app: each on a
 # fresh emulator (scripts/flow-emulator), one at a time. They're the hand-written apps' flows too;
-# the twinui app has the same app id and test IDs. Prints a Markdown table and writes it, with
-# each flow's output and the app's log (logcat, tag twinui), under target/flows/.
+# the ferrotwin app has the same app id and test IDs. Prints a Markdown table and writes it, with
+# each flow's output and the app's log (logcat, tag ferrotwin), under target/flows/.
 #
 #   scripts/flows                      every flow in ../maestro/flows
 #   scripts/flows settings readout     just these
@@ -36,8 +36,8 @@ for flow in "${flows[@]}"; do
     code=$?
     [ $code -ne 0 ] && grep -qE "was requested, but it is not connected|device offline" "$out/$flow.txt" || break
   done
-  # What the app logged (twinui's tag: Rust's log, e.g. nijii's analytics events in a debug build).
-  timeout 60 "$ADB" -s "$serial" logcat -d -s twinui > "$out/$flow.logcat.txt" 2>&1
+  # What the app logged (ferrotwin's tag: Rust's log, e.g. nijii's analytics events in a debug build).
+  timeout 60 "$ADB" -s "$serial" logcat -d -s ferrotwin > "$out/$flow.logcat.txt" 2>&1
   result=$([ $code -eq 0 ] && echo pass || echo "**fail** ($(grep -m1 FAILED "$out/$flow.txt" | sed 's/^ *//; s/|/\\|/g'))")
   printf '| %s | %s | %s |\n' "$flow" "$result" "$(( $(date +%s) - start ))" | tee -a "$table"
 done

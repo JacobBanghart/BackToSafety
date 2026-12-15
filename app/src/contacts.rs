@@ -8,12 +8,12 @@ use nijii_core::alerts::DialTarget;
 
 use crate::analytics::{self, Event};
 use crate::store;
-use twinui::t;
+use ferrotwin::t;
 
 /// The roles a contact can have (nijii's ROLES, in its order).
 pub(crate) const ROLES: [&str; 6] = ["primary_caregiver", "caregiver", "family", "neighbor", "friend", "other"];
 
-twinui::screen! {
+ferrotwin::screen! {
     pub struct Contacts {
         contacts: Vec<ContactItem>,
         /// The stored rows behind `contacts`, in the same order.
@@ -98,11 +98,11 @@ twinui::screen! {
         /// Back: out of the form (asking first if there are edits), or off the screen.
         fn back(&mut self) {
             if !self.show_form {
-                twinui::navigation::back();
+                ferrotwin::navigation::back();
             } else if self.form == self.opened_as {
                 self.close();
             } else {
-                twinui::dialog::confirm(
+                ferrotwin::dialog::confirm(
                     &t!("common:discardChanges"),
                     &t!("common:unsavedChanges"),
                     &t!("common:keepEditing"),
@@ -137,7 +137,7 @@ twinui::screen! {
             ordered.insert(to, moved);
             if let Err(e) = store().reorder_contacts(&ordered) {
                 analytics::save_failed("contacts", "reorder", &e);
-                twinui::dialog::alert(&t!("common:error"), &t!("contacts:errors.reorderFailed"), &t!("common:ok"));
+                ferrotwin::dialog::alert(&t!("common:error"), &t!("contacts:errors.reorderFailed"), &t!("common:ok"));
             }
             self.reload();
         }
@@ -156,7 +156,7 @@ twinui::screen! {
                 return;
             }
             self.importing = true;
-            twinui_contacts::pick_phone(|pick| {
+            ferrotwin_contacts::pick_phone(|pick| {
                 ContactsModel::shared().update(|c| {
                     c.importing = false;
                     match imported(pick, &c.rows) {
@@ -169,7 +169,7 @@ twinui::screen! {
                         }
                         Imported::Refused { validation, message } => {
                             let title = if validation { t!("common:required") } else { t!("common:error") };
-                            twinui::dialog::alert(&title, &message, &t!("common:ok"));
+                            ferrotwin::dialog::alert(&title, &message, &t!("common:ok"));
                         }
                         Imported::Nothing => {}
                     }
@@ -213,7 +213,7 @@ twinui::screen! {
 
         fn save(&mut self) {
             if let Some(message) = self.missing() {
-                return twinui::dialog::alert(&t!("common:required"), &message, &t!("common:ok"));
+                return ferrotwin::dialog::alert(&t!("common:required"), &message, &t!("common:ok"));
             }
             let form = &self.form;
             let some = |s: &str| Some(s.to_owned()).filter(|s| !s.is_empty());
@@ -246,7 +246,7 @@ twinui::screen! {
                 }
                 Err(e) => {
                     analytics::save_failed("contacts", "save", &e);
-                    twinui::dialog::alert(&t!("common:error"), &t!("contacts:errors.saveFailed"), &t!("common:ok"));
+                    ferrotwin::dialog::alert(&t!("common:error"), &t!("contacts:errors.saveFailed"), &t!("common:ok"));
                 }
             }
         }
@@ -254,7 +254,7 @@ twinui::screen! {
         fn delete(&mut self) {
             let Some(contact) = self.editing.clone() else { return };
             let message = t!("contacts:deleteModal.message", name = contact.name);
-            twinui::dialog::confirm(
+            ferrotwin::dialog::confirm(
                 &t!("contacts:deleteModal.title"),
                 &message,
                 &t!("contacts:deleteModal.cancel"),
@@ -273,7 +273,7 @@ twinui::screen! {
                         }
                     });
                     if deleted.is_err() {
-                        twinui::dialog::alert(&t!("common:error"), &t!("contacts:errors.deleteFailed"), &t!("common:ok"));
+                        ferrotwin::dialog::alert(&t!("common:error"), &t!("contacts:errors.deleteFailed"), &t!("common:ok"));
                     }
                 },
             );
@@ -491,10 +491,10 @@ pub(crate) enum Imported {
     Nothing,
 }
 
-pub(crate) fn imported(pick: twinui_contacts::Pick, rows: &[ContactEntity]) -> Imported {
+pub(crate) fn imported(pick: ferrotwin_contacts::Pick, rows: &[ContactEntity]) -> Imported {
     let refuse = |validation: bool, message: String| Imported::Refused { validation, message };
     match pick {
-        twinui_contacts::Pick::Picked { name, phone } => {
+        ferrotwin_contacts::Pick::Picked { name, phone } => {
             let (name, phone) = (name.trim().to_owned(), phone.trim().to_owned());
             let key = phone_key(&phone);
             if phone.is_empty() {
@@ -509,8 +509,8 @@ pub(crate) fn imported(pick: twinui_contacts::Pick, rows: &[ContactEntity]) -> I
         }
         // The phone picker asks for no permission, so it's never denied; read as a failure if
         // it ever is.
-        twinui_contacts::Pick::Failed | twinui_contacts::Pick::Denied => refuse(false, t!("contacts:errors.importFailed")),
-        twinui_contacts::Pick::Cancelled => Imported::Nothing,
+        ferrotwin_contacts::Pick::Failed | ferrotwin_contacts::Pick::Denied => refuse(false, t!("contacts:errors.importFailed")),
+        ferrotwin_contacts::Pick::Cancelled => Imported::Nothing,
     }
 }
 
@@ -521,7 +521,7 @@ fn phone_key(phone: &str) -> String {
 
 fn item(c: &ContactEntity) -> ContactItem {
     let role = ROLES.iter().find(|r| c.role.as_deref() == Some(**r)).copied().unwrap_or("other");
-    let role = twinui::i18n::format(&format!("contacts:roles.{role}"), &[]);
+    let role = ferrotwin::i18n::format(&format!("contacts:roles.{role}"), &[]);
     let detail = match c.relationship.as_deref().filter(|r| !r.is_empty()) {
         Some(relationship) => format!("{role} • {relationship}"),
         None => role,
@@ -539,13 +539,13 @@ fn item(c: &ContactEntity) -> ContactItem {
 #[cfg(test)]
 mod tests {
     use nijii_core::store::ContactEntity;
-    use twinui_contacts::Pick;
+    use ferrotwin_contacts::Pick;
 
     use super::{imported, Contacts, Imported};
     use crate::components::says;
 
     fn catalog() {
-        twinui::i18n::install(crate::CATALOG);
+        ferrotwin::i18n::install(crate::CATALOG);
     }
 
     /// Fewer than three digits is no number to call or text: Save says so (P-25, b357f4b).

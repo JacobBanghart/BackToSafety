@@ -3,13 +3,13 @@
 ## Getting Started
 
 - [README.md](../README.md): project overview, setup and commands
-- [ARCHITECTURE.md](./ARCHITECTURE.md): the Rust core, the app (Rust screens on twinui), contracts and harness
+- [ARCHITECTURE.md](./ARCHITECTURE.md): the Rust core, the app (Rust screens on ferrotwin), contracts and harness
 - [decisions/rust-core.md](./decisions/rust-core.md): why the shared core is Rust, with the measurements
 - [maestro/README.md](../maestro/README.md): device flows, screenshot fidelity, upgrade tests
 
 ## The app
 
-- [app/docs/parity-audit.md](../app/docs/parity-audit.md): how the twinui app was held to the native apps it replaced
+- [app/docs/parity-audit.md](../app/docs/parity-audit.md): how the ferrotwin app was held to the native apps it replaced
 - [app/docs/upgrade-android.md](../app/docs/upgrade-android.md): the Play update from the native app, what it keeps
 - [app/docs/exact-alarms.md](../app/docs/exact-alarms.md): checking the exact-alarm prompt on a release build
 - [app/docs/comparisons/](../app/docs/comparisons/README.md) and [app/docs/spikes/](../app/docs/spikes/): measurements and design spikes from building it

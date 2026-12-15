@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# The store update from the hand-written Android app to the twinui app (app/):
-# the twinui build installed over a phone the native build filled, as Play delivers it. Checks
+# The store update from the hand-written Android app to the ferrotwin app (app/):
+# the ferrotwin build installed over a phone the native build filled, as Play delivers it. Checks
 # what a user keeps beyond the data upgrade.sh checks: the database rows, profile photo files,
 # notification channels (same ids, the user's settings kept, no duplicates), runtime
 # permissions, the active emergency's alarms and ongoing notification (re-armed without the app
@@ -8,19 +8,19 @@
 # warning alert firing after the update (WAIT_STALE=1 also waits for the native build's leftover
 # alarms to go off).
 #
-#   twinui-upgrade.sh NATIVE.apk TWINUI.apk [OUT_DIR]
+#   ferrotwin-upgrade.sh NATIVE.apk FERROTWIN.apk [OUT_DIR]
 #
 # Both APKs: the same package and signing key (release builds signed with the debug key are
-# fine: app/docs/upgrade-android.md has the build commands), the twinui one with the higher
+# fine: app/docs/upgrade-android.md has the build commands), the ferrotwin one with the higher
 # versionCode. The native app left the repository after d494e28; native-app.sh builds it from
 # that commit. One emulator (ANDROID_SERIAL), Google APIs image (`adb root`). Snapshots of each
 # stage (before, after-update, after-launch) and screenshots go to OUT_DIR (default
-# /tmp/twinui-upgrade). Runs every check, then exits non-zero if any failed.
+# /tmp/ferrotwin-upgrade). Runs every check, then exits non-zero if any failed.
 #
 # The native build fills the data through the UI (fill.yaml, fill-more.yaml), with the
 # notification permission granted up front. fill-more.yaml leaves the emergency's screen, which
 # arms its countdown alerts; nothing force-stops the app after that, since a force-stop
-# cancels its alarms. verify-more.yaml then opens the twinui build without force-stopping it,
+# cancels its alarms. verify-more.yaml then opens the ferrotwin build without force-stopping it,
 # and verify.yaml (which does) runs last.
 
 set -euo pipefail
@@ -34,7 +34,7 @@ MAESTRO=(maestro)
 PKG=com.backtosafety.app
 DATA="/data/data/$PKG"
 DB="$DATA/files/SQLite/nijii.db"
-OUT="${3:-/tmp/twinui-upgrade}"
+OUT="${3:-/tmp/ferrotwin-upgrade}"
 # The channel ids the native app creates (CountdownNotifications.channelId, CountdownService):
 # a phone updated from it has these, with whatever the user set on them.
 NATIVE_CHANNELS="emergency_countdown_expired emergency_countdown_warning emergency_ongoing"
@@ -43,7 +43,7 @@ WARNING_AFTER_S=600
 
 [ $# -ge 2 ] || { sed -n '2,25p' "$0"; exit 2; }
 native_apk="$1"
-twinui_apk="$2"
+ferrotwin_apk="$2"
 rm -rf "$OUT" && mkdir -p "$OUT"
 failures=0
 fail() { echo "FAIL: $*"; failures=$((failures + 1)); }
@@ -68,7 +68,7 @@ snapshot() {
   "$ADB" shell "sqlite3 $DB .dump" >"$dir/db.sql"
   "$ADB" shell "sqlite3 $DB \"select key, value from settings order by key;\"" >"$dir/settings.txt"
   # Files, with the photos' hashes; and shared preferences (Auto Backup's only domain, PostHog's
-  # identity, twinui's pending alerts).
+  # identity, ferrotwin's pending alerts).
   "$ADB" shell "ls -la $DATA/files $DATA/shared_prefs 2>&1" >"$dir/files.txt" || true  # no shared_prefs/ without a PostHog key
   "$ADB" shell "cd $DATA/files && sha256sum profile_photo_* 2>/dev/null" | sort >"$dir/photos.txt" || true
   "$ADB" shell "for f in $DATA/shared_prefs/*.xml; do echo \"== \$f\"; cat \"\$f\"; done 2>/dev/null" >"$dir/shared_prefs.txt" || true
@@ -102,8 +102,8 @@ print(int(datetime.datetime.fromisoformat(s.replace("Z", "+00:00")).timestamp() 
 snapshot before
 echo "   $(cat "$OUT/before/version.txt" | tr '\n' ' ')"
 
-echo "== installing the twinui build over it (not opening it)"
-"$ADB" install -r "$twinui_apk" >/dev/null
+echo "== installing the ferrotwin build over it (not opening it)"
+"$ADB" install -r "$ferrotwin_apk" >/dev/null
 # MY_PACKAGE_REPLACED reaches the new build's receivers within a few seconds.
 sleep 15
 snapshot after-update
@@ -114,8 +114,8 @@ echo "== opening it from the launcher (verify-more.yaml, no force-stop)"
 "${MAESTRO[@]}" test --no-ansi "$HERE/verify-more.yaml" >"$OUT/verify-more.log" 2>&1 && ok "verify-more.yaml: photo, 3 contacts, 2 places, onboarding not shown" \
   || fail "verify-more.yaml: $OUT/verify-more.log"
 # The app's Home as the user sees it after the update: dark, as they set it (theme_preference).
-"$ADB" exec-out screencap -p >"$OUT/twinui-home.png"
-luma="$(python3 -c 'import sys; from PIL import Image, ImageStat; print(int(ImageStat.Stat(Image.open(sys.argv[1]).convert("L")).mean[0]))' "$OUT/twinui-home.png" 2>/dev/null || echo "?")"
+"$ADB" exec-out screencap -p >"$OUT/ferrotwin-home.png"
+luma="$(python3 -c 'import sys; from PIL import Image, ImageStat; print(int(ImageStat.Stat(Image.open(sys.argv[1]).convert("L")).mean[0]))' "$OUT/ferrotwin-home.png" 2>/dev/null || echo "?")"
 "$ADB" shell input keyevent KEYCODE_HOME
 sleep 5
 snapshot after-launch
@@ -131,8 +131,8 @@ else
   fail "database rows changed: $OUT/db.diff"
 fi
 case "$luma" in
-  \?) note "no Python PIL: the theme isn't checked on screen ($OUT/twinui-home.png)" ;;
-  *) [ "$luma" -lt 100 ] && ok "Home shows dark (mean luminance $luma/255, twinui-home.png)" || fail "Home isn't dark (mean luminance $luma/255, $OUT/twinui-home.png)" ;;
+  \?) note "no Python PIL: the theme isn't checked on screen ($OUT/ferrotwin-home.png)" ;;
+  *) [ "$luma" -lt 100 ] && ok "Home shows dark (mean luminance $luma/255, ferrotwin-home.png)" || fail "Home isn't dark (mean luminance $luma/255, $OUT/ferrotwin-home.png)" ;;
 esac
 for key in device_id theme_preference language_preference notifications_prompted active_emergency; do
   before_v="$(grep "^$key|" "$b/settings.txt" || true)" after_v="$(grep "^$key|" "$a/settings.txt" || true)"
@@ -158,7 +158,7 @@ done
 lost="$(comm -23 "$b/granted.txt" "$a/granted.txt" | tr '\n' ' ')"
 [ -z "$lost" ] && ok "runtime permissions kept: $(tr '\n' ' ' <"$a/granted.txt")" || fail "permissions lost: $lost"
 echo "      requested only by the native build: $(comm -23 "$b/requested.txt" "$a/requested.txt" | tr '\n' ' ')"
-echo "      requested only by the twinui build: $(comm -13 "$b/requested.txt" "$a/requested.txt" | tr '\n' ' ')"
+echo "      requested only by the ferrotwin build: $(comm -13 "$b/requested.txt" "$a/requested.txt" | tr '\n' ' ')"
 echo "      exact alarms: before '$(grep SCHEDULE_EXACT_ALARM "$b/appops.txt" || echo none)', after '$(grep SCHEDULE_EXACT_ALARM "$a/appops.txt" || echo none)'"
 # Analytics: both builds use PostHog's Android SDK, whose identity is in shared preferences under
 # the key's name; the device_id setting is the distinct id both identify with.
@@ -173,14 +173,14 @@ done
 backup_b="$(grep -c 'pkgFlags=.*ALLOW_BACKUP' "$b/package.txt" || true)" backup_a="$(grep -c 'pkgFlags=.*ALLOW_BACKUP' "$a/package.txt" || true)"
 [ "$backup_b" = "$backup_a" ] && ok "Auto Backup unchanged (allowBackup: $([ "$backup_a" = 1 ] && echo on || echo off))" \
   || note "Auto Backup: allowBackup $([ "$backup_b" = 1 ] && echo on || echo off) before, $([ "$backup_a" = 1 ] && echo on || echo off) after"
-# Alarms: the native build's point at its own receivers, which the twinui build doesn't have.
+# Alarms: the native build's point at its own receivers, which the ferrotwin build doesn't have.
 stale="$(grep -c "$PKG/\.emergency\.\|$PKG/com\.backtosafety\.app\.emergency\." "$a/alarms.txt" || true)"
 echo "      alarms before: $(wc -l <"$b/alarms.txt"), after the update: $(wc -l <"$u/alarms.txt"), after launch: $(wc -l <"$a/alarms.txt")"
-[ "$stale" = 0 ] || note "$stale alarm(s) the native build set still target its receivers, which the twinui build doesn't have"
-grep -q 'dev.twinui.notifications.AlarmReceiver' "$u/alarms.txt" \
-  && ok "the twinui build armed its alerts on MY_PACKAGE_REPLACED, before being opened" \
-  || fail "no twinui alarm after the update until the app is opened ($u/alarms.txt)"
-grep -q 'dev.twinui.notifications.AlarmReceiver' "$a/alarms.txt" && ok "alerts armed after the first launch" || fail "no twinui alarm after the first launch"
+[ "$stale" = 0 ] || note "$stale alarm(s) the native build set still target its receivers, which the ferrotwin build doesn't have"
+grep -q 'dev.ferrotwin.notifications.AlarmReceiver' "$u/alarms.txt" \
+  && ok "the ferrotwin build armed its alerts on MY_PACKAGE_REPLACED, before being opened" \
+  || fail "no ferrotwin alarm after the update until the app is opened ($u/alarms.txt)"
+grep -q 'dev.ferrotwin.notifications.AlarmReceiver' "$a/alarms.txt" && ok "alerts armed after the first launch" || fail "no ferrotwin alarm after the first launch"
 grep -q 'OngoingService' "$u/services.txt" && ok "ongoing countdown back after the update, before being opened" || fail "no ongoing countdown after the update until the app is opened"
 grep -q 'OngoingService' "$a/services.txt" && ok "ongoing countdown after the first launch" || fail "no ongoing countdown after the first launch"
 
@@ -222,4 +222,4 @@ fi
 "${MAESTRO[@]}" test --no-ansi "$HERE/verify.yaml" >"$OUT/verify.log" 2>&1 && ok "verify.yaml: the data upgrade.sh checks" || fail "verify.yaml: $OUT/verify.log"
 
 echo "snapshots: $OUT"
-[ "$failures" = 0 ] && echo "twinui upgrade ok" || { echo "$failures check(s) failed"; exit 1; }
+[ "$failures" = 0 ] && echo "ferrotwin upgrade ok" || { echo "$failures check(s) failed"; exit 1; }

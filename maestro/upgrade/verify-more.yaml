@@ -1,5 +1,5 @@
 # Features: app.upgrade
-# After the twinui app was installed over the hand-written one (twinui-upgrade.sh): what
+# After the ferrotwin app was installed over the hand-written one (ferrotwin-upgrade.sh): what
 # fill-more.yaml added is there, at the first launch after the update. The launch doesn't
 # force-stop the app (a force-stop cancels its alarms, which the script checks afterwards).
 # The script opens it from the launcher first: Maestro's launchApp grants every permission (which

@@ -1,5 +1,5 @@
 //! nijii's analytics (utils/analytics.ts, MainActivity.setUpAnalytics): nijii-core reports
-//! events through its `Analytics`, and here they go to PostHog (twinui-posthog) with the options
+//! events through its `Analytics`, and here they go to PostHog (ferrotwin-posthog) with the options
 //! nijii's apps use. The key comes from POSTHOG_KEY when the library is built; without one
 //! (dev and test builds) nothing is sent.
 
@@ -8,14 +8,14 @@ use nijii_core::analytics::{Analytics, AnalyticsEvent, SCREEN};
 use nijii_core::store::StoreError;
 use serde_json::{Map, Value};
 use std::sync::{Arc, Mutex};
-use twinui::t;
+use ferrotwin::t;
 
 pub(crate) use nijii_core::analytics::AnalyticsEvent as Event;
 
 /// PostHog's options, as nijii's apps set them.
-fn config() -> twinui_posthog::Config {
+fn config() -> ferrotwin_posthog::Config {
     let host = option_env!("POSTHOG_HOST").filter(|h| !h.is_empty()).unwrap_or("https://us.i.posthog.com");
-    twinui_posthog::Config {
+    ferrotwin_posthog::Config {
         key: option_env!("POSTHOG_KEY").unwrap_or("").into(),
         host: host.into(),
         // Off, as in both hand-written apps (a8d8404): the screens show medical details, the
@@ -27,34 +27,34 @@ fn config() -> twinui_posthog::Config {
 
 /// At launch, before the store reports anything (data_migrated): PostHog, and nijii-core's sink.
 pub(crate) fn start() {
-    twinui_posthog::setup(config());
+    ferrotwin_posthog::setup(config());
     // A failed migration's report is sent at once, and Delete Account forgets the identity
     // (both apps' Analytics.flusher and .resetter).
-    Analytics::set_flusher(twinui_posthog::flush);
-    Analytics::set_resetter(twinui_posthog::reset);
+    Analytics::set_flusher(ferrotwin_posthog::flush);
+    Analytics::set_resetter(ferrotwin_posthog::reset);
     Analytics::set_sink(|name, properties| {
         // Debuggable builds write each event to logcat too, for checking without a PostHog project.
-        if twinui::platform::debuggable() {
+        if ferrotwin::platform::debuggable() {
             log::info!("analytics {name} {}", Value::Object(properties.clone()));
         }
         if name == SCREEN {
             let mut properties = properties.clone();
             let path = properties.remove("$screen_name").and_then(|p| p.as_str().map(str::to_owned)).unwrap_or_default();
-            twinui_posthog::screen(&path, &properties);
+            ferrotwin_posthog::screen(&path, &properties);
         } else {
-            twinui_posthog::capture(name, properties);
+            ferrotwin_posthog::capture(name, properties);
         }
     });
     // app/_layout.tsx reports each screen as its route path, on every navigation.
     let views = Arc::new(ScreenViews(Mutex::new(None)));
-    twinui::navigation::navigation_observe(views.clone());
+    ferrotwin::navigation::navigation_observe(views.clone());
     // The screen already showing, if the stack started first.
-    twinui::navigation::NavigationObserver::changed(&*views, twinui::navigation::stack());
+    ferrotwin::navigation::NavigationObserver::changed(&*views, ferrotwin::navigation::stack());
 }
 
 /// The device is the analytics identity (as on iOS).
 pub(crate) fn identify(device_id: &str) {
-    twinui_posthog::identify(device_id);
+    ferrotwin_posthog::identify(device_id);
 }
 
 /// An event with properties: `track(Event::ContactSaved, json!({ "is_edit": true }))`.
@@ -103,12 +103,12 @@ pub(crate) fn dial(number: &str, target: DialTarget, screen: &'static str) {
 /// apps' `dial` (57e88e5). An iPad or a phone with no dialer records nothing as called.
 pub(crate) fn dial_then(number: &str, target: DialTarget, screen: &'static str, on_opened: impl FnOnce() + Send + 'static) {
     let formatted = nijii_core::phone::format_phone_number(number);
-    twinui_links::open(&tel_uri(number), move |opened| {
+    ferrotwin_links::open(&tel_uri(number), move |opened| {
         if opened {
             return on_opened();
         }
         dial_failed(target, screen);
-        twinui::dialog::alert(
+        ferrotwin::dialog::alert(
             &t!("common:callUnavailable.title"),
             &t!("common:callUnavailable.message", number = formatted),
             &t!("common:ok"),
@@ -118,7 +118,7 @@ pub(crate) fn dial_then(number: &str, target: DialTarget, screen: &'static str, 
 
 /// The tel: URI for a stored number: the core's `dial_string` (an extension becomes a pause and
 /// its digits, as the hand-written apps dial since 9f83c87), with `#` escaped so it can't start
-/// the URI's fragment. twinui_links::dial would drop the pause (it keeps digits and `+*#`).
+/// the URI's fragment. ferrotwin_links::dial would drop the pause (it keeps digits and `+*#`).
 fn tel_uri(number: &str) -> String {
     format!("tel:{}", nijii_core::phone::dial_string(number).replace('#', "%23"))
 }
@@ -146,7 +146,7 @@ fn path(route: &str) -> Option<&'static str> {
 /// Reports the screen on top each time it changes.
 struct ScreenViews(Mutex<Option<String>>);
 
-impl twinui::navigation::NavigationObserver for ScreenViews {
+impl ferrotwin::navigation::NavigationObserver for ScreenViews {
     fn changed(&self, stack: Vec<String>) {
         let top = stack.last().cloned();
         let mut last = self.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
