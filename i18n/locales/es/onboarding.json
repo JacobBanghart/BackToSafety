@@ -102,7 +102,7 @@
     "skip": "Omitir por ahora",
     "continue": "Continuar",
     "required": "El nombre y el número de teléfono son obligatorios",
-    "phoneInvalid": "Introduce un número de teléfono con al menos 3 dígitos"
+    "phoneInvalid": "Introduce un número de teléfono de 3 a 15 dígitos"
   },
   "complete": {
     "icon": "✓",

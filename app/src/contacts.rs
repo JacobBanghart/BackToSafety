@@ -279,8 +279,8 @@ ferrotwin::screen! {
             );
         }
 
-        /// What the form lacks before it can be saved: a name, a number, and one of 3 digits or
-        /// more (P-25).
+        /// What the form lacks before it can be saved: a name, a number, and one a phone could
+        /// dial, 3 digits or more (P-25) and no more than a real number has (#31).
         fn missing(&self) -> Option<String> {
             if self.form.name.trim().is_empty() {
                 Some(t!("contacts:errors.nameRequired"))
@@ -561,6 +561,56 @@ mod tests {
         assert!(says(&contacts.missing().unwrap(), "contacts:errors.phoneInvalid"));
         contacts.form.phone = "911".into();
         assert_eq!(contacts.missing(), None);
+    }
+
+    /// No phone number has more than 15 digits (E.164): a longer one, typed or imported, keeps
+    /// every digit, so nothing is saved that the user didn't enter, and Save says so (#31).
+    #[test]
+    fn a_number_too_long_to_be_real_is_refused() {
+        catalog();
+        let mut contacts = Contacts::default();
+        contacts.open(None);
+        contacts.form.name = "Ana".into();
+        contacts.form.phone = "5".repeat(24);
+        contacts.format_phone();
+        assert_eq!(contacts.form.phone, "5".repeat(24), "no digit dropped");
+        assert!(says(&contacts.missing().unwrap(), "contacts:errors.phoneInvalid"));
+
+        let Imported::Open { phone, .. } = imported(Pick::Picked { name: "Ana".into(), phone: "+44 1234 5678 901234".into() }, &[]) else {
+            panic!("the import opens the form");
+        };
+        contacts.form.phone = phone;
+        assert!(says(&contacts.missing().unwrap(), "contacts:errors.phoneInvalid"));
+
+        contacts.form.phone = "+44 1234 5678 90123".into();
+        assert_eq!(contacts.missing(), None, "15 digits");
+        contacts.form.phone = "555-123-4567 x12".into();
+        contacts.format_phone();
+        assert_eq!(contacts.form.phone, "(555) 123-4567 ext. 12", "an extension kept apart");
+        assert_eq!(contacts.missing(), None);
+    }
+
+    /// An extension typed on the phone pad, "#" then its digits, stays an extension: the "#" is
+    /// kept until a digit follows it, so the digits never join the number (#31).
+    #[test]
+    fn an_extension_can_be_typed() {
+        catalog();
+        let mut contacts = Contacts::default();
+        contacts.open(None);
+        contacts.form.name = "Ana".into();
+        for key in "5551234567#123456".chars() {
+            contacts.form.phone.push(key);
+            contacts.format_phone();
+        }
+        assert_eq!(contacts.form.phone, "(555) 123-4567 ext. 123456");
+        assert_eq!(contacts.missing(), None);
+
+        // Backspace past the extension's digits and its "ext." leaves the number.
+        for _ in 0..7 {
+            contacts.form.phone.pop();
+            contacts.format_phone();
+        }
+        assert_eq!(contacts.form.phone, "(555) 123-4567");
     }
 
     /// The picked number opens the form; one without a number or name, or one already saved, is

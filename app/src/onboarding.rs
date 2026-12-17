@@ -484,8 +484,8 @@ ferrotwin::screen! {
         }
 
         /// Checks the form, then saves the contact and completes the step: Ok(false) when the form
-        /// says what's missing (both fields; a number of 3 digits or more, as nijii's b357f4b),
-        /// an error under the fields when the store fails.
+        /// says what's missing (both fields; a number of 3 digits or more, as nijii's b357f4b, and
+        /// no more than a real number has, #31), an error under the fields when the store fails.
         fn save_in(&mut self, store: &Store) -> Result<bool, StoreError> {
             if !self.complete() {
                 self.error = t!("onboarding:contact.required");
@@ -683,6 +683,22 @@ mod tests {
         assert_eq!(empty.save_in(&store).unwrap(), false);
         assert!(says(&empty.error, "onboarding:contact.required"), "{}", empty.error);
         assert!(store.contacts().unwrap().is_empty());
+    }
+
+    /// More than 15 digits is no real number (E.164): Continue says so and saves nothing, and
+    /// every digit typed stays to be corrected (#31).
+    #[test]
+    fn a_contact_number_too_long_to_be_real_is_refused() {
+        let store = store();
+        let mut contact = Contact { name: "John".into(), phone: "5".repeat(24), ..Default::default() };
+        contact.format_phone();
+        assert_eq!(contact.phone, "5".repeat(24), "no digit dropped");
+        assert_eq!(contact.save_in(&store).unwrap(), false);
+        assert!(says(&contact.error, "onboarding:contact.phoneInvalid"), "{}", contact.error);
+        assert!(store.contacts().unwrap().is_empty());
+
+        contact.phone = "5".repeat(15);
+        assert_eq!(contact.save_in(&store).unwrap(), true, "15 digits");
     }
 
     /// Continue again (back from the next step, or after the step failed to complete) updates the

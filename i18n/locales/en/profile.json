@@ -107,6 +107,7 @@
   "cameraUnavailableTitle": "Camera Not Available",
   "errors": {
     "nameRequired": "Name is required.",
-    "photoSaveFailed": "Failed to save photo. Please try again."
+    "photoSaveFailed": "Failed to save photo. Please try again.",
+    "hotlineInvalid": "Enter a MedicAlert hotline with 3 to 15 digits."
   }
 }
