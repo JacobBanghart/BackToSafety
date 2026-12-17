@@ -401,7 +401,10 @@ ferrotwin::screen! {
         }
 
         /// The write Save makes, with `saving` set; None when Save can't (nothing loaded, a save
-        /// running, an empty name, which is said: name is NOT NULL, nijii's F-38).
+        /// running, an empty name, which is said: name is NOT NULL, nijii's F-38; a MedicAlert
+        /// hotline edited into one no phone could dial, said with its section opened to show it).
+        /// A hotline as it was loaded is never checked: one an older app saved must not stop the
+        /// rest of the profile, a medication say, from being saved.
         fn start_save(&mut self) -> Option<impl FnOnce(&Store) -> Result<(), StoreError> + Send + 'static> {
             if !self.can_save() {
                 return None;
@@ -409,6 +412,13 @@ ferrotwin::screen! {
             let f = self.form.clone();
             if f.name.trim().is_empty() {
                 ferrotwin::dialog::alert(&t!("common:required"), &t!("profile:errors.nameRequired"), &t!("common:ok"));
+                return None;
+            }
+            let hotline = f.medic_alert_hotline.trim();
+            let edited = f.medic_alert_hotline != self.loaded_as.0.medic_alert_hotline;
+            if edited && !hotline.is_empty() && !nijii_core::phone::is_usable_phone(hotline) {
+                self.expanded = "devices".into();
+                ferrotwin::dialog::alert(&t!("common:error"), &t!("profile:errors.hotlineInvalid"), &t!("common:ok"));
                 return None;
             }
             self.saving = true;
@@ -788,6 +798,40 @@ mod tests {
         let saved = store.profile_entity().unwrap().unwrap();
         assert_eq!((saved.name.as_str(), saved.medical_conditions.as_deref()), ("Maggie Smith", Some("Dementia")));
         assert_eq!(saved.photo_uri.as_deref(), Some("file:///data/profile_photo_1.jpg"));
+    }
+
+    /// A MedicAlert hotline edited to more digits than a real number (E.164's 15) is refused on
+    /// Save, as a contact's number is, and nothing is written; an empty one is fine, and so is one
+    /// as it was loaded (#31).
+    #[test]
+    fn a_hotline_too_long_to_be_real_is_refused() {
+        let store = stored();
+        let mut profile = Profile::default();
+        profile.load(store.profile_entity());
+        profile.form.medic_alert_hotline = "5".repeat(16);
+        profile.format_hotline();
+        assert_eq!(profile.form.medic_alert_hotline, "5".repeat(16), "no digit dropped");
+        assert!(profile.start_save().is_none(), "Save refused");
+        assert!(!profile.saving);
+        assert_eq!(profile.expanded, "devices", "the field is shown");
+        assert_eq!(store.profile_entity().unwrap().unwrap().medic_alert_hotline, None);
+
+        profile.form.medic_alert_hotline = "1-888-633-4298".into();
+        profile.format_hotline();
+        profile.start_save().expect("saves")(&store).unwrap();
+        assert_eq!(store.profile_entity().unwrap().unwrap().medic_alert_hotline.as_deref(), Some("(888) 633-4298"));
+
+        profile.saving = false;
+        profile.form.medic_alert_hotline.clear();
+        assert!(profile.start_save().is_some(), "no hotline");
+
+        // One an older app saved doesn't stop the rest of the profile from being saved.
+        store.save_profile(|p| ProfileEntity { medic_alert_hotline: Some("5".repeat(20)), ..p }).unwrap();
+        let mut older = Profile::default();
+        older.load(store.profile_entity());
+        older.form.medications = "Donepezil".into();
+        older.start_save().expect("saves")(&store).unwrap();
+        assert_eq!(store.profile_entity().unwrap().unwrap().medications.as_deref(), Some("Donepezil"));
     }
 
     /// The form survives the OS ending the app as text (#[saved]); text that isn't one of its

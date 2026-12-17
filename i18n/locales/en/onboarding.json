@@ -102,7 +102,7 @@
     "skip": "Skip for now",
     "continue": "Continue",
     "required": "Name and phone number are required",
-    "phoneInvalid": "Enter a phone number with at least 3 digits"
+    "phoneInvalid": "Enter a phone number with 3 to 15 digits"
   },
   "complete": {
     "icon": "✓",

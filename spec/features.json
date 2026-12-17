@@ -450,9 +450,11 @@
     },
     {
       "id": "profile.save",
-      "description": "Save persists and returns; unsaved changes prompt before leaving.",
+      "description": "Save persists and returns; a MedicAlert hotline no phone could dial is refused; unsaved changes prompt before leaving.",
       "coverage": {
-        "vectors": [],
+        "vectors": [
+          "phone.json#isUsablePhone"
+        ],
         "flows": [
           "maestro/flows/profile.yaml"
         ]

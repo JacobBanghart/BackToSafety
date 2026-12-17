@@ -80,7 +80,71 @@ fn group_us(local: &str) -> String {
     }
 }
 
+/// The most digits a phone number can have: E.164's 15, country code included. An extension is
+/// dialed after the call connects, so its digits don't count.
+pub const MAX_PHONE_DIGITS: usize = 15;
+
+/// The longest international dialing prefix (0011, from Australia), which E.164 doesn't count.
+const MAX_DIALING_PREFIX_DIGITS: usize = 4;
+
+fn digit_count(text: &str) -> usize {
+    text.chars().filter(char::is_ascii_digit).count()
+}
+
+/// How many digits `number` (no extension) may have. Written with a "+" or as a local number it's
+/// [`MAX_PHONE_DIGITS`]; one that starts with 0 may be dialed with an international prefix
+/// instead (00, 011, 0011), so it may also carry that prefix's digits.
+fn digit_limit(number: &str) -> usize {
+    let trimmed = number.trim();
+    let prefixed =
+        !trimmed.starts_with('+') && trimmed.chars().find(char::is_ascii_digit) == Some('0');
+    if prefixed {
+        MAX_PHONE_DIGITS + MAX_DIALING_PREFIX_DIGITS
+    } else {
+        MAX_PHONE_DIGITS
+    }
+}
+
+/// What a phone field shows for `value`: US numbers grouped as they're typed, other numbers kept
+/// as their digits, and an extension ("ext. 12") kept apart from the number instead of folded into
+/// it. It never drops a digit (F-2): a number too long to be real stays as entered and
+/// [`is_usable_phone`] refuses it, since cutting it to fit would save a number nobody entered.
 pub fn format_phone_input(value: &str) -> String {
+    // A service code ("*67", "#31#") isn't a number with an extension; leave it as it was.
+    let service_code = value.trim_start().starts_with(['*', '#']);
+    if let (number, Some(ext)) = split_extension(value) {
+        if !service_code && digit_count(number) >= 3 {
+            return format!("{} ext. {ext}", format_number_input(number).trim_end());
+        }
+    }
+    // An extension is typed keyword first ("x" or "#" on the phone pad), digits after: keep the
+    // keyword until they come, or its digits would join the number.
+    if let Some(number) = pending_extension(value).filter(|n| !service_code && digit_count(n) >= 3)
+    {
+        let shown = format!("{} ext. ", format_number_input(number).trim_end());
+        // Backspace over that trailing space leaves "ext.": the keyword is being deleted.
+        return if value == shown.trim_end() {
+            format_number_input(number)
+        } else {
+            shown
+        };
+    }
+    format_number_input(value)
+}
+
+/// The number before a trailing extension keyword that has no digits after it yet.
+fn pending_extension(value: &str) -> Option<&str> {
+    let trimmed = value.trim_end_matches(is_space);
+    let lower = trimmed.to_ascii_lowercase();
+    ["extension", "ext.", "ext", "x", "#"]
+        .iter()
+        .find(|keyword| lower.ends_with(*keyword))
+        .map(|keyword| trimmed[..trimmed.len() - keyword.len()].trim_end_matches(is_space))
+        .filter(|number| !number.is_empty())
+}
+
+/// [`format_phone_input`] for a number without an extension.
+fn format_number_input(value: &str) -> String {
     let has_country_code = value.trim_start().starts_with('+');
     let d = digits(value);
 
@@ -144,17 +208,16 @@ pub fn dial_string(phone: &str) -> String {
     }
 }
 
-/// Whether `phone` can be saved as a contact's number: its number (an extension doesn't count)
-/// has at least three digits. A "+", a few punctuation marks or a lone digit would be saved and
-/// then dropped from the emergency text, and nothing could dial it. Three is the shortest real
+/// Whether `phone` can be saved as a number to call or text (a contact's, the MedicAlert
+/// hotline): its number (an extension doesn't count) has at least three digits and no more than a
+/// real number can (E.164's 15, plus an international dialing prefix if it starts with one). A
+/// "+", a few punctuation marks or a lone digit would be saved and then dropped from the emergency
+/// text, and nothing could dial it; nor could anything dial 24 digits. Three is the shortest real
 /// number, an emergency or service code such as 911 or 112, so the rule stays out of the way of
 /// numbers from anywhere; the as-you-type format already does the rest of the shaping.
 pub fn is_usable_phone(phone: &str) -> bool {
-    normalize_sms_recipient(phone)
-        .chars()
-        .filter(char::is_ascii_digit)
-        .count()
-        >= 3
+    let number = split_extension(phone).0;
+    (3..=digit_limit(number)).contains(&digit_count(number))
 }
 
 pub fn normalize_sms_recipient(phone: &str) -> String {
