@@ -131,12 +131,13 @@ flows need an emulator and run on a dev machine.
 
 ### Bumping ferrotwin
 
-1. Read what changed in ferrotwin between the two commits (its CHANGELOG.md, **Breaking** first).
-2. Put the new tag (`tag = "v…"`, or `rev = "<commit>"` between releases) on every
-   ferrotwin crate in `app/Cargo.toml`, the same on all of them; doctor fails when they come
-   from more than one. Then `cargo fetch` in `app/` updates `Cargo.lock` (scripts/check
-   builds `--locked`, so it won't).
-3. `scripts/check`. scripts/ferrotwin installs the new commit's CLI by itself. It compares
+1. Read what changed in ferrotwin between the two releases (its CHANGELOG.md, **Breaking** first).
+2. Put the new release (`"=0.6.0"`, from crates.io) on every ferrotwin crate in
+   `app/Cargo.toml`, the same on all of them; doctor fails when they come from more than one
+   release or source. Between releases a git commit works too (`{ git = "https://github.com/JacobBanghart/ferrotwin",
+   rev = "<commit>" }` on every one). Then `cargo fetch` in `app/` updates `Cargo.lock`
+   (scripts/check builds `--locked`, so it won't).
+3. `scripts/check`. scripts/ferrotwin installs the matching CLI by itself. It compares
    `Cargo.lock` with ferrotwin's own: UniFFI must be the same version (`cargo update -p uniffi
    --precise <ferrotwin's>`), and it lists any other crate both lock at different versions.
 4. A difference in `golden/` is what the new emitters write for this app: read it, then

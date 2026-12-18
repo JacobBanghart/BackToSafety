@@ -11,12 +11,14 @@ cd "$app"
 export CARGO_TARGET_DIR="$app/target"
 cargo() { nice -n 10 mise exec -- env CARGO_TARGET_DIR="$app/target" cargo "$@"; }
 # nijii-core and ferrotwin must share UniFFI (one library, one set of bindings), and the crates both
-# lock should be the versions ferrotwin is tested with: compare with ferrotwin's own Cargo.lock, in the
-# checkout cargo made of the commit this app uses.
+# lock should be the versions ferrotwin is tested with: compare with ferrotwin's own Cargo.lock, in its
+# crates.io package (each has one) or, for a git ferrotwin, the checkout cargo made of its commit.
 ferrotwin_lock="$(cargo metadata --locked --format-version 1 | python3 -I -c '
 import json, sys, pathlib
 p = next(p for p in json.load(sys.stdin)["packages"] if p["name"] == "ferrotwin")
-print(pathlib.Path(p["manifest_path"]).parents[2] / "Cargo.lock")')"
+manifest = pathlib.Path(p["manifest_path"])
+packaged = manifest.parent / "Cargo.lock"
+print(packaged if (p.get("source") or "").startswith("registry+") and packaged.exists() else manifest.parents[2] / "Cargo.lock")')"
 python3 -I - "$ferrotwin_lock" Cargo.lock <<'PY'
 import sys, tomllib
 def versions(path):
