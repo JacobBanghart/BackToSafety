@@ -1,5 +1,5 @@
-# cargo fetches ferrotwin (and `cargo install --git` the CLI) with the git CLI, so git's own settings
-# (a proxy, an insteadOf) apply.
+# cargo fetches git dependencies (a ferrotwin commit between releases, and `cargo install --git` its
+# CLI) with the git CLI, so git's own settings (a proxy, an insteadOf) apply.
 [net]
 git-fetch-with-cli = true
 

@@ -1,28 +1,43 @@
 #!/usr/bin/env bash
-# The ferrotwin CLI of the commit this app uses (Cargo.lock's ferrotwin), installed on first use and run
-# with these arguments. The CLI's version check refuses an app whose ferrotwin is another commit, so
-# a bump (README.md, "The ferrotwin app") needs no reinstall by hand: the next call installs that
-# commit's CLI beside the others.
+# The ferrotwin CLI of the ferrotwin this app uses (Cargo.lock's: a crates.io release, or a git
+# commit), installed on first use and run with these arguments. The CLI's version check refuses an
+# app whose ferrotwin is another one, so a bump (README.md, "Bumping ferrotwin") needs no reinstall
+# by hand: the next call installs the matching CLI beside the others.
 #
 #   scripts/ferrotwin build android --abis x86_64      --app defaults to this app
 #   scripts/ferrotwin --version
 #
-# FERROTWIN_CLI_HOME (default ~/.cache/ferrotwin-cli) holds one install per commit. cargo fetches ferrotwin
-# with the git CLI (.cargo/config.toml), so git's own settings (a proxy, an insteadOf) apply.
+# FERROTWIN_CLI_HOME (default ~/.cache/ferrotwin-cli) holds one install per release or commit. cargo
+# fetches a git ferrotwin with the git CLI (.cargo/config.toml), so git's own settings apply.
 set -euo pipefail
 app="$(cd "$(dirname "$0")/.." && pwd)"
-# git+https://github.com/JacobBanghart/ferrotwin?rev=<sha>#<sha>
-source="$(awk '/^name = "ferrotwin"$/ { found = 1 } found && /^source = / { print; exit }' "$app/Cargo.lock")"
-rev="$(sed 's/.*#//; s/"$//' <<<"$source")"
-url="$(sed 's/^source = "git+//; s/[?#].*//' <<<"$source")"
-[ -n "$rev" ] && [ -n "$url" ] || { echo "scripts/ferrotwin: no git ferrotwin in $app/Cargo.lock" >&2; exit 1; }
-root="${FERROTWIN_CLI_HOME:-$HOME/.cache/ferrotwin-cli}/${rev:0:12}"
+# Cargo.lock's ferrotwin: its version, and its source, "registry+…" (crates.io) or
+# "git+https://github.com/JacobBanghart/ferrotwin?tag=v0.6.0#<sha>".
+entry="$(awk '/^name = "ferrotwin"$/ { found = 1 } found && /^(version|source) = / { print } found && /^source = / { exit }' "$app/Cargo.lock")"
+version="$(sed -n 's/^version = "\(.*\)"$/\1/p' <<<"$entry")"
+source="$(sed -n 's/^source = "\(.*\)"$/\1/p' <<<"$entry")"
+case "$source" in
+  registry+*)
+    [ -n "$version" ] || { echo "scripts/ferrotwin: no ferrotwin version in $app/Cargo.lock" >&2; exit 1; }
+    root="${FERROTWIN_CLI_HOME:-$HOME/.cache/ferrotwin-cli}/v$version"
+    what="ferrotwin $version from crates.io"
+    install=(ferrotwin-cli --version "=$version")
+    ;;
+  git+*)
+    rev="${source##*#}"
+    url="$(sed 's/^git+//; s/[?#].*//' <<<"$source")"
+    root="${FERROTWIN_CLI_HOME:-$HOME/.cache/ferrotwin-cli}/${rev:0:12}"
+    what="${rev:0:7}"
+    install=(--git "$url" --rev "$rev" ferrotwin-cli)
+    ;;
+  *) echo "scripts/ferrotwin: no crates.io or git ferrotwin in $app/Cargo.lock" >&2; exit 1 ;;
+esac
 if [ ! -x "$root/bin/ferrotwin" ]; then
-  echo "scripts/ferrotwin: installing the ferrotwin CLI of ${rev:0:7} into $root" >&2
+  echo "scripts/ferrotwin: installing the ferrotwin CLI of $what into $root" >&2
   # From the app's directory, for its .cargo/config.toml; in a target directory of its own, not
   # mixed with the app's builds.
-  (cd "$app" && nice -n 10 mise exec -- cargo install --locked --quiet --git "$url" --rev "$rev" \
-    --root "$root" --target-dir "$root/target" ferrotwin-cli)
+  (cd "$app" && nice -n 10 mise exec -- cargo install --locked --quiet "${install[@]}" \
+    --root "$root" --target-dir "$root/target")
   rm -rf "$root/target"
 fi
 # --app is this app unless given, so it runs from anywhere in the repository.
